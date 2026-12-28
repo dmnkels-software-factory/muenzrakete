@@ -49,6 +49,7 @@ import 'package:muenzrakete/ui/widgets/anzeige_bild.dart';
 import 'package:muenzrakete/ui/widgets/hud.dart';
 import 'package:muenzrakete/ui/widgets/minigame_karte.dart';
 import 'package:muenzrakete/ui/widgets/reward.dart';
+import 'package:muenzrakete/ui/routes.dart';
 import 'package:muenzrakete/ui/widgets/screen_scaffold.dart';
 import 'package:muenzrakete/ui/widgets/spiel_geruest.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
@@ -1242,6 +1243,218 @@ void gruppeWorldScreen() {
       expect(find.byKey(const Key('welt_zurueck_button')), findsOneWidget);
       expect(find.byKey(const Key('ort_zurueck_button')), findsNothing);
     });
+  });
+
+  // Issue „Alters-Dialog: ohne Auswahl nicht schließbar“, AP2: Der Knopf oben
+  // rechts (`kosmo_knopf`) zeigt das gespeicherte Alter als Zahl statt der
+  // Rakete – rund, mindestens 48 dp, die Zahl in AppText.karte, auch „10“
+  // vollständig – und öffnet weiterhin den Charakterbogen.
+  group(
+      'Knopf oben rechts zeigt das Alter als Zahl (Issue „Alters-Dialog: ohne '
+      'Auswahl nicht schließbar“, AP2)', () {
+    final knopf = find.byKey(const Key('kosmo_knopf'));
+
+    /// Der Text im Knopf – die Alters-Zahl.
+    final zahl = find.descendant(of: knopf, matching: find.byType(Text));
+
+    /// Startet die App mit einem Spielstand (Alter [alter]) – mit Alter steht
+    /// das Kind in der Spielwelt.
+    Future<void> appStarten(WidgetTester tester, {required int alter}) async {
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(persistenz: persistenz);
+      await stand.charakterErstellen(const Character(frisur: Frisur.locken));
+      await stand.alterSetzen(alter);
+      await tester.pumpWidget(
+        MuenzRaketeApp(
+          sound: FakeSoundService(),
+          sprache: FakeSpeechService(),
+          persistenz: persistenz,
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('welt_zurueck_button')), findsOneWidget,
+          reason: 'Das Kind steht in der Spielwelt.');
+    }
+
+    /// Prüft den Knopf mit dem Alter [alter] auf der Größe [groesse]:
+    /// vorhanden, antippbar, rund, mindestens [AppTouch.min], die Zahl in
+    /// [AppText.karte] vollständig im Kreis, kein Bild (Rakete) mehr.
+    void pruefeKnopf(WidgetTester tester, {required int alter, required String wo}) {
+      expect(knopf, findsOneWidget,
+          reason: '$wo: Der Knopf oben rechts behält den Key kosmo_knopf (AK5).');
+      expect(knopf.hitTestable(), findsOneWidget,
+          reason: '$wo: Der Knopf oben rechts ist antippbar (AK5).');
+      final groesse = tester.getSize(knopf);
+      expect(groesse.width, greaterThanOrEqualTo(AppTouch.min),
+          reason: '$wo: Der Knopf ist mindestens ${AppTouch.min} dp breit (AK5).');
+      expect(groesse.height, greaterThanOrEqualTo(AppTouch.min),
+          reason: '$wo: Der Knopf ist mindestens ${AppTouch.min} dp hoch (AK5).');
+      expect(groesse.width, closeTo(groesse.height, 0.5),
+          reason: '$wo: Der Knopf ist rund – Breite und Höhe gleich (AK5).');
+
+      // Rund: die Kreisfläche des Knopfs (wie beim BackCircleButton).
+      final flaeche = find.descendant(
+        of: knopf,
+        matching: find.byType(DecoratedBox),
+      );
+      expect(flaeche, findsOneWidget,
+          reason: '$wo: Der Knopf hat genau eine Kreisfläche.');
+      final deko = tester.widget<DecoratedBox>(flaeche).decoration;
+      expect(deko, isA<BoxDecoration>(),
+          reason: '$wo: Die Fläche ist eine BoxDecoration mit Kreisform.');
+      expect((deko as BoxDecoration).shape, BoxShape.circle,
+          reason: '$wo: Die Fläche des Knopfs ist ein Kreis (AK5).');
+      expect(deko.color, AppColors.karte,
+          reason: '$wo: Die Kreisfläche hat die Farbe der runden Knöpfe.');
+
+      // Statt der Rakete: die Zahl als Text in AppText.karte.
+      expect(zahl, findsOneWidget,
+          reason: '$wo: Der Knopf zeigt genau einen Text – das Alter (AK5).');
+      final text = tester.widget<Text>(zahl);
+      expect(text.data, '$alter',
+          reason: '$wo: Das gespeicherte Alter $alter steht als Zahl im Knopf (AK5).');
+      expect(text.style, AppText.karte,
+          reason: '$wo: Die Zahl steht in AppText.karte (AK5).');
+      final knopfRect = tester.getRect(knopf);
+      final textRect = tester.getRect(zahl);
+      expect(
+        knopfRect.contains(textRect.topLeft) &&
+            knopfRect.contains(textRect.bottomRight),
+        isTrue,
+        reason: '$wo: Die Zahl ist vollständig im Knopf (nicht beschnitten): '
+            '$textRect in $knopfRect.',
+      );
+      expect(
+        find.descendant(of: knopf, matching: find.byType(Image)),
+        findsNothing,
+        reason: '$wo: Keine Rakete (kosmo.png) und kein anderes Bild im Knopf (AK5).',
+      );
+      expect(
+        find.descendant(of: knopf, matching: find.byType(SymbolBild)),
+        findsNothing,
+        reason: '$wo: Kein Symbol (Rakete) im Knopf – die Zahl ist der Inhalt (AK5).',
+      );
+    }
+
+    for (final variante in pruefgroessen) {
+      for (final alter in const [6, 10]) {
+        testWidgets(
+          'Spielwelt: Der Knopf oben rechts ist rund, behält den Key '
+          'kosmo_knopf und zeigt das Alter $alter als Zahl in AppText.karte '
+          'statt der Rakete, mindestens 48 dp — ${variante.name} (AK5)',
+          (tester) async {
+            final waechter = LayoutWaechter();
+            addTearDown(waechter.stoppen);
+            alsAufloesung(tester, variante.groesse);
+            await appStarten(tester, alter: alter);
+
+            pruefeKnopf(tester, alter: alter, wo: 'Spielwelt (${variante.name})');
+
+            // Für den Screenreader ist der Knopf ein Knopf mit Label.
+            final semantik = tester.ensureSemantics();
+            final daten = tester.getSemantics(knopf).getSemanticsData();
+            expect(daten.flagsCollection.isButton, isTrue,
+                reason: 'Der Screenreader erkennt den Knopf als Knopf.');
+            expect(daten.label, contains('Dein Alter ändern'),
+                reason: 'Der Semantik-Knoten des Knopfs nennt seinen Zweck.');
+            semantik.dispose();
+            waechter.pruefen();
+          },
+        );
+      }
+    }
+
+    testWidgets(
+      'Spielwelt: Auch im kompakten Phone-Querformat zeigt der Knopf das Alter '
+      '10 vollständig und bleibt antippbar — quer_844x390 (AK5)',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        setzePruefViewport(tester, phoneQuer844);
+        await appStarten(tester, alter: 10);
+        pruefeKnopf(tester, alter: 10, wo: 'Spielwelt (quer_844x390)');
+        waechter.pruefen();
+      },
+    );
+
+    testWidgets(
+      'Spielwelt: Ein Tipp auf den Knopf oben rechts öffnet den '
+      'Charakterbogen; nach der Änderung zeigt der Knopf das neue Alter (AK6)',
+      (tester) async {
+        alsAufloesung(tester, aufloesungNormal.groesse);
+        await appStarten(tester, alter: 7);
+        expect(find.byKey(const Key('alter_karte')), findsNothing,
+            reason: 'Vorab: Kein Bogen offen.');
+
+        await tester.tap(knopf);
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('alter_karte')), findsOneWidget,
+            reason: 'AK6: Der Knopf oben rechts öffnet den Charakterbogen.');
+        expect(find.byKey(const Key('charakterbogen_kopf')), findsOneWidget,
+            reason: 'AK6: Der Bogen zeigt den Kopf aus Figur und Alter.');
+        expect(find.byKey(AltersDialog.schliessKnopf), findsOneWidget,
+            reason: 'AK6: Es ist der abbrechbare Bogen (AP1).');
+
+        // Das Kind ändert das Alter wie bisher: Zahl tippen, „Los geht's!“.
+        await tester.tap(find.byKey(AltersPicker.schluessel(9)));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        await tester.tap(find.byKey(AltersDialog.weiterKnopf));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('alter_karte')), findsNothing,
+            reason: '„Los geht\'s!“ schließt den Bogen.');
+        expect(tester.widget<Text>(zahl).data, '9',
+            reason: 'AK6: Der Knopf zeigt das neue Alter – ohne Neustart.');
+      },
+    );
+
+    testWidgets(
+      'Spielwelt: Ohne gespeichertes Alter (Altstand) zeigt der Knopf den '
+      'Strich „–“ und öffnet den Bogen mit der Frage wie beim ersten Mal',
+      (tester) async {
+        alsAufloesung(tester, aufloesungNormal.groesse);
+        // Ein Altstand von vor der Altersabfrage (Spielstand mit Figur, aber
+        // ohne Alter) wie in der Pflichtabfrage: Die App startet mit der
+        // Abfrage; die Spielwelt wird wie über ihre Route betreten.
+        final persistenz = InMemoryPersistence();
+        final altstand = GameState(
+          persistenz: persistenz,
+          character: const Character(frisur: Frisur.locken),
+        );
+        await persistenz.speichern(
+          () => {...altstand.toJson(), 'alter': null},
+        );
+        await tester.pumpWidget(
+          MuenzRaketeApp(
+            sound: FakeSoundService(),
+            sprache: FakeSpeechService(),
+            persistenz: persistenz,
+          ),
+        );
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('alters_abfrage_screen')), findsOneWidget,
+            reason: 'Ohne Alter startet die App mit der Pflichtabfrage.');
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .pushNamed(MrRoutes.welt);
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('welt_zurueck_button')), findsOneWidget,
+            reason: 'Das Kind steht in der Spielwelt.');
+
+        expect(zahl, findsOneWidget,
+            reason: 'Der Knopf zeigt auch ohne Alter einen Text.');
+        expect(tester.widget<Text>(zahl).data, '–',
+            reason: 'Ohne Alter steht der Strich im Knopf (wie im Kopf des Bogens).');
+        expect(knopf.hitTestable(), findsOneWidget,
+            reason: 'Der Knopf ist antippbar.');
+
+        await tester.tap(knopf);
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(find.byKey(const Key('alter_karte')), findsOneWidget,
+            reason: 'Der Knopf öffnet auch ohne Alter den Charakterbogen.');
+        expect(find.text(KosmoTexte.alterFragen), findsOneWidget,
+            reason: 'Ohne bisheriges Alter fragt Kosmo wie beim ersten Mal.');
+      },
+    );
   });
 }
 
