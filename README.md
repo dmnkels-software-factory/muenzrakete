@@ -835,17 +835,23 @@ lib/
                                 ≥ 72 dp, nur Antippen, kein Textfeld
     widgets/alters_dialog.dart  Alters-Dialog (AP2a): Kosmo fragt „Wie alt
                                 bist du?“ mit Sprachausgabe, darunter der
-                                Picker; nicht wegklickbar, erst die Zahl dann
-                                „Los geht's!“; zeigeAltersDialog liefert das
-                                Alter – Einbindung in den Start-Ablauf folgt
-                                mit AP2b. Karte intrinsisch hoch, vertikal und
-                                horizontal mittig (Issue „Alters-Dialog im
-                                Querformat“, AP1); bei knapper Höhe engere
-                                Abstände statt kleinere Schriften
+                                Picker; erst die Zahl dann „Los geht's!“;
+                                zeigeAltersDialog liefert das Alter. Zwei
+                                Modi (Parameter `abbrechbar`): Pflichtabfrage
+                                (Standard) nicht wegklickbar; der abbrechbare
+                                Dialog mit Schließen-Knopf (Key
+                                `alter_schliessen`), Zurück-Geste und Tipp
+                                daneben – nie mit geändertem Alter. Karte
+                                intrinsisch hoch, vertikal und horizontal
+                                mittig (Issue „Alters-Dialog im Querformat“,
+                                AP1); bei knapper Höhe engere Abstände statt
+                                kleinere Schriften
     widgets/charakterbogen.dart  Charakterbogen (Issue „Sechs neue Welten“, AP3):
                                 AltersDialog im Änder-Modus mit Kopf aus Figur
                                 und Alter (zeigeCharakterbogen, CharakterKopf);
-                                Testschlüssel des Entwurfs mit Vorsatz `cb_`
+                                als abbrechbarer Dialog geöffnet (Tipp neben
+                                die Karte schließt); Testschlüssel des
+                                Entwurfs mit Vorsatz `cb_`
     widgets/planeten_karte.dart Planet in der Planeten-Leiste (AP4/AP5) mit
                                 FortschrittsRing; gesperrt: 55 % Deckkraft,
                                 Schloss statt Rakete, Semantik mit Hinweis
@@ -1648,6 +1654,37 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Charakterbogen-Dialog schließbar machen, Pflichtabfrage bleibt**
+  (Issue „Alters-Dialog: ohne Auswahl nicht schließbar“, umgesetzt):
+  `AltersDialog` (`lib/ui/widgets/alters_dialog.dart`) hat den Parameter
+  `abbrechbar` (Standard `false`): `PopScope(canPop: abbrechbar)`, und nur
+  bei `abbrechbar: true` oben in der Karte ein `BackCircleButton` mit
+  `Symbol.pfeilLinks` (Key `alter_schliessen`, Label „Schließen“), der den
+  Dialog per `Navigator.pop` ohne Ergebnis beendet. `zeigeCharakterbogen`
+  (`lib/ui/widgets/charakterbogen.dart`) öffnet den Bogen mit
+  `barrierDismissible: true` und `abbrechbar: true` – Schließen-Knopf,
+  Zurück-Geste und Tipp neben die Karte schließen ihn, das Alter bleibt
+  unverändert. Die Pflichtabfrage ohne gespeichertes Alter
+  (`start_screen.dart`, `alters_abfrage_screen.dart`) ist unverändert: kein
+  Schließen-Knopf, kein Wegklicken; ihre Goldens (`alters_dialog_quer_*`)
+  sind pixelgleich. Bei knapper Höhe (Phone im Querformat) steht der
+  Schließen-Knopf wie der Kopf in der kompakten Reihe neben Kosmo, damit die
+  Karte nicht über das Bild läuft; auf den Tablets ist es eine eigene Zeile
+  oben links. Keine neuen Pakete, keine Material-Icons, Werte aus
+  `lib/ui/theme.dart`. Goldens `charakterbogen_quer_{1920x1200,1280x800,
+  2576x1189}.png` neu erzeugt und gesichtet. Tests: Gruppe „Charakterbogen
+  schließbar“ in `test/unit/widgets_test.dart` (neu: Schließen per Knopf,
+  per `handlePopRoute`, per Rand-Tipp – Alter in Stand und Datei unverändert;
+  Pflichtabfrage ohne `alter_schliessen`, Zurück und Rand-Tipp wirkungslos;
+  Schließen-Knopf in der Karte, über dem Kopf, ≥ 48 dp, ohne Überlappung);
+  die bestehenden Charakterbogen-Layout-Tests prüfen den Knopf mit
+  (interaktiv, in der Karte, Überlappung auch in der kompakten Reihe);
+  `test/unit/kern_modell_test.dart` erwartet jetzt das Schließen per
+  Rand-Tipp. Der Abnahmetest `test/abnahme/welten_ap3_alter_aendern_test.dart`
+  schreibt noch das alte Verhalten fest („Antippen neben der Karte schließt
+  den Bogen nicht“, „Die Zurück-Taste schließt den Bogen nicht“) und ist
+  damit überholt – gemeldet an die Rolle Test. Offen: AP2 (Knopf oben rechts
+  zeigt das Alter als Zahl statt der Rakete) folgt im nächsten Paket.
 - **AP1 – Startbildschirm kompakt: Begrüßung, Rakete und Knopf ohne
   Überlappung** (Issue „Startbildschirm: ‚Los geht's!‘ verdeckt die
   Begrüßung“, umgesetzt): `lib/ui/screens/start_screen.dart` baut die
