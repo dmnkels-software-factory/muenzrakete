@@ -1,0 +1,75 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:muenzrakete/core/state/game_state.dart';
+import 'package:muenzrakete/ui/widgets/hud.dart';
+
+/// HUD der Spielwelt (AP8, AK27): Sterne, Level, XP und Taschengeld sind
+/// jederzeit ablesbar.
+void main() {
+  testWidgets(
+    'HUD zeigt Sterne, Level, XP-Fortschritt und Taschengeld (AK27)',
+    (tester) async {
+      final stand = GameState(sterne: 5, xp: 130, taschengeldCent: 340);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ZustandScope(
+            spielstand: stand,
+            child: const Scaffold(body: Center(child: HudBar())),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('hud')), findsOneWidget);
+      expect(find.text('5'), findsOneWidget, reason: 'Fünf gesammelte Sterne.');
+      expect(
+        find.text('Level 2'),
+        findsOneWidget,
+        reason: '130 XP bedeuten Level 2.',
+      );
+      expect(
+        find.text('30/100 XP'),
+        findsOneWidget,
+        reason: 'XP zählen ins aktuelle Level (130 % 100).',
+      );
+      expect(find.byKey(const Key('hud_xp_balken')), findsOneWidget);
+      expect(
+        find.text('3,40 €'),
+        findsOneWidget,
+        reason: 'Das Taschengeld steht im Geld-Chip.',
+      );
+    },
+  );
+
+  testWidgets('HUD baut mit jedem Fortschritt neu auf', (tester) async {
+    final stand = GameState(persistenz: null);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ZustandScope(
+          spielstand: stand,
+          child: const Scaffold(body: Center(child: HudBar())),
+        ),
+      ),
+    );
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('Level 1'), findsOneWidget);
+    expect(
+      find.text('2,00 €'),
+      findsOneWidget,
+      reason: 'Startgeld laut Spezifikation.',
+    );
+
+    // Eine Belohnung ändert alle Ablese-Werte sofort (AK16 → AK27).
+    await stand.gibBelohnung(xpGewinn: 40, centGewinn: 50, sterneGewinn: 3);
+    await tester.pumpAndSettle();
+
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('40/100 XP'), findsOneWidget);
+    expect(
+      find.text('2,50 €'),
+      findsOneWidget,
+      reason: 'Startgeld 2,00 € plus 0,50 € Belohnung.',
+    );
+  });
+}

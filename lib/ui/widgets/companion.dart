@@ -1,0 +1,618 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/fortschritt/freischaltung_regeln.dart';
+import '../../core/rakete/raketenteil.dart';
+import '../../core/services/service_scope.dart';
+import '../../core/services/speech.dart';
+import '../../core/welten/welt_id.dart';
+import '../../core/welten/welt_katalog.dart';
+import '../theme.dart';
+import 'companion_text_override.dart';
+import 'symbol_bild.dart';
+
+/// Kosmos Hinweise (AP4). An einem Ort, als kurzer Dialog – kindgerecht,
+/// ohne lange Sätze, damit auch das Vorlesen kurz bleibt.
+class KosmoTexte {
+  KosmoTexte._();
+
+  /// Begrüßung in der Spielwelt-Übersicht.
+  static const String welt =
+      'Hallo! Ich bin Kosmo, deine Rakete. Tippe auf einen Ort, dann fliegen wir los!';
+
+  /// Begrüßung im Ort Geldstadt.
+  static const String geldstadt =
+      'Willkommen in der Geldstadt! Hier wohnen die Münzen und Scheine.';
+
+  /// Begrüßung im Einkaufsladen.
+  static const String einkaufsladen =
+      'Willkommen im Laden! Hier gibt es viele schöne Sachen.';
+
+  /// Begrüßung in der Bank.
+  static const String bank =
+      'Das ist dein Sparschwein. Zieh Münzen aus deinem Geldsack und wirf sie hinein!';
+
+  /// Anleitung des Geldstadt-Minispiels, Phase 1: Zuordnen (AK14).
+  static const String geldstadtZuordnen =
+      'Zieh jedes Geldstück in die Kiste mit der gleichen Zahl!';
+
+  /// Anleitung des Geldstadt-Minispiels, Phase 2: Sortieren (AK14).
+  static const String geldstadtSortieren =
+      'Lege das Geld ins Regal: links der kleinste Wert, dann immer größer!';
+
+  /// Freundlicher Tipp, wenn ein Geldstück in der falschen Kiste landet
+  /// (AK15: erklären, nicht bestrafen).
+  static const String geldstadtTippKiste =
+      'Fast! Schau auf die Zahl – dieses Geldstück gehört in eine andere Kiste.';
+
+  /// Tipp beim Sortieren: Das Stück gehört weiter nach rechts (größerer Wert).
+  static const String geldstadtTippRechts =
+      'Dieses Geldstück ist noch größer – es gehört weiter nach rechts!';
+
+  /// Tipp beim Sortieren: Das Stück gehört weiter nach links (kleinerer Wert).
+  static const String geldstadtTippLinks =
+      'Dieses Geldstück ist kleiner – es gehört weiter nach links!';
+
+  /// Anleitung des Laden-Minispiels, Phase 1: Ware wählen (AK19, AP6).
+  static const String einkaufsladenWaehlen =
+      'Such dir eine Sache aus und tippe sie an!';
+
+  /// Anleitung des Laden-Minispiels, Phase 2: Bezahlen (AK17, AK19).
+  static const String einkaufsladenBezahlen =
+      'Zieh Münzen auf die Kasse, bis der Preis bezahlt ist!';
+
+  /// Anleitung des Laden-Minispiels, Phase 3: Wechselgeld holen (AK18, AK19).
+  static const String einkaufsladenWechselgeld =
+      'Du hast zu viel bezahlt! Zieh dir dein Wechselgeld aus der Schublade zurück!';
+
+  /// Freundlicher Tipp, wenn das zurückgenommene Wechselgeld zu groß ist
+  /// (AK20: erklären, nicht bestrafen).
+  static const String einkaufsladenTippZuViel =
+      'Das ist zu viel Wechselgeld! Nimm lieber eine kleinere Münze.';
+
+  /// Anleitung des Sparabenteuer-Minispiels (AK25, AP7): Münzen ins
+  /// Sparschwein werfen, bis das Runden-Ziel erreicht ist.
+  static const String sparabenteuerAnleitung =
+      'Wirf die Münzen in dein Sparschwein, bis das Sparziel voll ist!';
+
+  /// Freundlicher Tipp, wenn eine zu große Münze geworfen wird (AK25):
+  /// erklären, nicht bestrafen – die Münze bleibt liegen.
+  static const String sparabenteuerTippZuGross =
+      'Diese Münze ist zu groß! Sie passt nicht mehr ganz ins Sparschwein. Nimm eine kleinere!';
+
+  /// Freundlicher Tipp, wenn die Uhr eines Minispiels abgelaufen ist (Issue
+  /// „Sechs neue Welten …“, AP7 – Zeitdruck ab 8 Jahren): erklären, nicht
+  /// bestrafen – die Uhr beginnt von vorn, nichts geht verloren.
+  static const String zeitUm =
+      'Die Uhr ist um! Kein Problem: Sie beginnt wieder von vorn.';
+
+  /// Feier beim Erreichen des Sparziels (AK23) – im Minispiel und in der Bank.
+  static const String sparzielErreicht =
+      'Juhu! Du hast dein Sparziel erreicht! Du bist ein Spar-Star!';
+
+  /// Begrüßung in der Garderobe (AP8): Charakter ankleiden.
+  static const String ankleide =
+      'Das ist deine Garderobe! Tippe eine Sache an, dann ziehst du sie an.';
+
+  /// Freundlicher Hinweis auf ein noch gesperrtes Outfit-Teil (AK29):
+  /// erklären, wie es freigeschaltet wird – kein Vorwurf, kein Kauf.
+  static const String outfitGesperrt =
+      'Diese Sache gibt es noch nicht! Sammle mehr Sterne und Level, dann gehört sie dir.';
+
+  /// Feier beim Level-Aufstieg (AK28); [level] ist das neue Level.
+  static String levelAufstieg(int level) =>
+      'Juhu! Du bist jetzt auf Level $level! Deine Rakete fliegt immer höher!';
+
+  /// Lob im Belohnungs-Overlay (AK16).
+  static const String belohnung =
+      'Geschafft! Du bekommst Sterne, Punkte und Taschengeld!';
+
+  /// Frage nach dem Alter (Issue „Sechs neue Welten …“, AP2, R6): im
+  /// Alters-Dialog bei der Charaktererstellung und bei der einmaligen Abfrage
+  /// alter Spielstände. Keine Zahl im Satz – die Zahlen stehen auf den
+  /// Knöpfen ([AltersPicker]).
+  static const String alterFragen = 'Wie alt bist du? Tippe auf deine Zahl.';
+
+  /// Bestätigung nach der Wahl (AP2); [alter] ist das gewählte Alter.
+  static String alterBestaetigt(int alter) =>
+      'Du bist $alter. Ich passe die Spiele für dich an.';
+
+  /// Aufruf zum späteren Ändern (Issue „Sechs neue Welten …“, AP3, R6): im
+  /// Charakterbogen, den der Kosmo-Knopf der Spielwelt öffnet. Das bisherige
+  /// Alter ist dort hervorgehoben; die Zahl steht auf den Knöpfen.
+  static const String alterAendern = 'Tippe dein neues Alter an.';
+
+  /// Kosmo stellt die sechs neuen Welten vor, sobald das Kind sie betritt
+  /// (Issue „Sechs neue Welten …“, AP5 und R4; Entwurf Abschnitt 4). Die
+  /// bisherige Welt hat ihre Begrüßung in [welt]; [weltIntro] liefert je Welt
+  /// den passenden Satz.
+  static const String weltIntroWunschmond =
+      'Willkommen auf dem Wunschmond! Hier lernst du: Wer spart, erfüllt sich große Wünsche.';
+  static const String weltIntroBrauchwas =
+      'Willkommen auf Brauchwas! Hier fragst du: Brauche ich das wirklich?';
+  static const String weltIntroSchnaepchenStern =
+      'Willkommen auf dem Schnäppchen-Stern! Hier findest du, wo alles am günstigsten ist.';
+  static const String weltIntroFleissStern =
+      'Willkommen auf dem Fleißstern! Hier verdienst du dir Geld mit Arbeiten.';
+  static const String weltIntroZinsinsel =
+      'Willkommen auf der Zinsinsel! Hier kann Geld wachsen, wenn du es anlegst.';
+  static const String weltIntroHerzstern =
+      'Willkommen auf dem Herzstern! Hier lernst du: Schenken macht glücklich.';
+
+  /// Das Intro der [welt]: die Begrüßung der bisherigen Welt oder der
+  /// Vorstellungs-Satz eines neuen Planeten.
+  static String weltIntro(WeltId welt) => switch (welt) {
+    WeltId.welt1 => KosmoTexte.welt,
+    WeltId.wunschmond => weltIntroWunschmond,
+    WeltId.brauchwas => weltIntroBrauchwas,
+    WeltId.schnaepchenStern => weltIntroSchnaepchenStern,
+    WeltId.fleissStern => weltIntroFleissStern,
+    WeltId.zinsinsel => weltIntroZinsinsel,
+    WeltId.herzstern => weltIntroHerzstern,
+  };
+
+  /// Gesperrt-Hinweis (Issue „Sechs neue Welten …“, AP5, R2; Annahme A5):
+  /// Tippt das Kind einen gesperrten Planeten an, sagt Kosmo kindgerecht, was
+  /// noch fehlt – ohne Vorwurf. [grund] kommt aus `FreischaltungsRegeln`.
+  ///
+  /// Beispiel: „Zinsinsel ist noch geschlossen. Auf dem Wunschmond musst du
+  /// noch zwei Orte schaffen.“
+  static String weltGesperrt(GesperrtGrund grund) {
+    final wo = grund.aktuelleWelt.auf;
+    final orte = grund.offeneOrte <= 1
+        ? 'noch einen Ort'
+        : 'noch ${grund.offeneOrte} Orte';
+    return '${grund.welt.name} ist noch geschlossen. '
+        '${wo[0].toUpperCase()}${wo.substring(1)} musst du $orte schaffen.';
+  }
+
+  /// Lob zum Abschluss einer Welt (Issue „Sechs neue Welten …“, AP6, R3;
+  /// Entwurf Abschnitt 4): Kosmo freut sich und nennt das neue Raketenteil.
+  /// Gesprochen wird beides in **einem** Satz, denn ein zweiter `speak`-
+  /// Aufruf würde den ersten abbrechen; auf der Feier-Karte stehen beide
+  /// Teile je in einer Zeile ([weltLob], [raketenteilLob]).
+  static String weltGefeiert(WeltId welt, Raketenteil teil) =>
+      '${weltLob(welt)} ${raketenteilLob(teil)}';
+
+  /// Die erste Zeile des Lobs: „Juhu! Du hast … komplett geschafft!“
+  static String weltLob(WeltId welt) =>
+      'Juhu! Du hast ${WeltKatalog.welt(welt).name} komplett geschafft!';
+
+  /// Die zweite Zeile des Lobs: „Deine Rakete bekommt Flügel!“ – das Teil
+  /// so, wie Kosmo es ausspricht ([Raketenteil.anrede]).
+  static String raketenteilLob(Raketenteil teil) =>
+      'Deine Rakete bekommt ${teil.anrede}!';
+}
+
+/// Die Begleitfigur „Kosmo“ mit Sprechblase (AK11).
+///
+/// Kosmo ist eine kleine Münz-Rakete mit Gesicht. Er zeigt jeden Hinweis als
+/// kurze Sprechblase mit Text **und** Lautsprecher-Symbol und liest ihn
+/// automatisch vor; ein Tipp auf die Blase (oder den Lautsprecher) wiederholt
+/// die Sprachausgabe – so verstehen Kinder ohne Lesekenntnisse jede
+/// Anleitung (Anforderung 5 und 6).
+///
+/// Die Sprachausgabe läuft über den [SpeechService]: als Parameter injiziert
+/// (Widget-Tests) oder aus dem umliegenden [ServiceScope] geholt
+/// (Produktiv-Code und Abnahmetests).
+///
+/// Animiert ist Kosmo nur **endlich** (~2,4 s pro Hinweis): Endlose
+/// Animationen würden `pumpAndSettle` in Tests niemals enden lassen.
+///
+/// Als Leiste (UI-Überholung 2, Teil 2 – AP3, Entwurf `02_welt_*`) füllt
+/// [Companion] die Breite, die der Screen ihr gibt: Kosmo links, die Blase
+/// rechts daneben bis zum Rand. Ein Satz, der in eine Zeile passt, steht in
+/// einer Zeile; längere brechen an Wortgrenzen um. Ein Element rechts neben
+/// der Leiste (Bild-Demo, Spiel-Knopf) legt der Screen in eine `Row` neben
+/// die Leiste (`Expanded`) – die Blase nimmt die Breite dazwischen.
+///
+/// Für Screens mit **reservierter** Kosmo-Fläche ([CompanionFlaeche], Issue
+/// „Kosmo überlappt interaktive Elemente“) begrenzt der Aufrufer die Blase:
+/// [maxLines] kürzt längere Texte auf dem Bildschirm mit Auslassung, und
+/// [blasenHoehe] gibt ihr eine feste, nur aus dem Textstil berechnete Höhe –
+/// die Fläche wächst nie mit dem Text und kann nichts verdecken. Ohne diese
+/// Parameter verhält sich die Leiste wie bisher (Mindesthöhe [size], kein
+/// Umbruchlimit). Die Vorlesefunktion bekommt immer den vollständigen Text.
+///
+/// Wann Kosmo spricht (Issue „Spielstand sicher speichern …“, AP10 – Kosmo
+/// wiederholt denselben Tipp): beim Auftauchen, bei einem Tipp auf die Blase
+/// und bei jedem **neuen Ereignis** – ein anderer Text oder, bei gleichem
+/// Text, eine neue [ereignisNr]. So hört das Kind einen Tipp auch dann
+/// wieder, wenn es denselben Fehler gleich noch einmal macht.
+class Companion extends StatefulWidget {
+  const Companion({
+    super.key,
+    required this.text,
+    this.ereignisNr,
+    this.sprache,
+    this.size = 104,
+    this.figurBreite,
+    this.maxLines,
+    this.blasenHoehe,
+    this.abstand = AppSpacing.s4,
+    this.richtung = Axis.horizontal,
+    this.textStil,
+    this.kompakt = false,
+  });
+
+  /// Der Hinweistext; er erscheint in der Sprechblase und wird vorgelesen.
+  /// In Widget-Tests kann die Anzeige über [CompanionTextOverride] ersetzt
+  /// werden – vorgelesen wird dieser Text hier stets.
+  final String text;
+
+  /// Nummer des Hinweis-Ereignisses: Die auslösende Stelle zählt jede
+  /// Fehler-Situation fortlaufend (0 = noch keine). Ändert sie sich, liest
+  /// Kosmo den Hinweis erneut vor, auch wenn [text] derselbe bleibt (AK21).
+  /// `null` (Standard) → nur ein neuer Text löst das Vorlesen aus, wie bisher
+  /// (Begrüßungen und Anleitungen).
+  final int? ereignisNr;
+
+  /// Sprachausgabe; `null` → aus dem [ServiceScope] genommen.
+  final SpeechService? sprache;
+
+  /// Größe (Höhe) der Kosmo-Figur in dp; zugleich Mindesthöhe der Blase im
+  /// regulären Modus.
+  final double size;
+
+  /// Optionale Breite des Raketen-Slots in dp; `null` → quadratisch ([size]).
+  final double? figurBreite;
+
+  /// Höchstens so viele Zeilen zeigt die Blase; mehr werden mit „…“
+  /// abgekürzt. `null` → kein Limit (Text bricht frei um).
+  final int? maxLines;
+
+  /// Feste Höhe (bzw. bei [kompakt] maximale Höhe) der Blase in dp. Muss zu
+  /// [maxLines] passen – [blasenHoeheFuer] rechnet sie aus dem Textstil.
+  final double? blasenHoehe;
+
+  /// Abstand zwischen Kosmo-Figur und Blase in dp.
+  final double abstand;
+
+  /// Anordnung: Kosmo links, Blase rechts (Standard) – oder in der
+  /// Seitenpalte Kosmo oben, Blase darunter ([Axis.vertical]).
+  final Axis richtung;
+
+  /// Optionaler Textstil des Hinweises; `null` → [kosmoBlasenStil].
+  final TextStyle? textStil;
+
+  /// Kompakte Darstellung für die 64-dp-Fußzeile im Phone-Querformat:
+  /// vertikal mittig, Blase ab [AppTouch.min] (48 dp) bis [blasenHoehe] hoch,
+  /// kompakter Innenabstand und Lautsprecher.
+  final bool kompakt;
+
+  @override
+  State<Companion> createState() => _CompanionState();
+}
+
+/// Textstil des Hinweises in der Sprechblase (Fließtext, halbfett). Die
+/// reservierte Fläche rechnet ihre Höhe mit demselben Stil
+/// ([blasenHoeheFuer] in `companion_flaeche.dart`).
+TextStyle get kosmoBlasenStil =>
+    AppText.fliessFett.copyWith(fontWeight: FontWeight.w500);
+
+class _CompanionState extends State<Companion>
+    with SingleTickerProviderStateMixin {
+  static const Duration _dauer = Duration(milliseconds: 2400);
+
+  late final AnimationController _wippe = AnimationController(
+    vsync: this,
+    duration: _dauer,
+  );
+  Timer? _sprichtZurueck;
+  bool _spricht = false;
+  bool _bereitsVorgestellt = false;
+
+  /// Das Ereignis (Text und Nummer), das Kosmo zuletzt vorgelesen hat –
+  /// Vergleichsmaßstab für [_neuesEreignis]. Vor dem ersten Vorlesen ist es
+  /// nicht gesetzt; der erste Hinweis läuft über [didChangeDependencies].
+  (String, int?)? _zuletztGesprochen;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Der ServiceScope steht erst hier bereit – der erste Hinweis wird
+    // genau einmal vorgelesen, sobald Kosmo auftaucht.
+    if (!_bereitsVorgestellt) {
+      _bereitsVorgestellt = true;
+      _sprechen();
+    }
+  }
+
+  @override
+  void didUpdateWidget(Companion old) {
+    super.didUpdateWidget(old);
+    if (_neuesEreignis) _sprechen();
+  }
+
+  @override
+  void dispose() {
+    _sprichtZurueck?.cancel();
+    _wippe.dispose();
+    super.dispose();
+  }
+
+  SpeechService? get _dienst =>
+      widget.sprache ?? ServiceScope.maybeOf(context)?.sprache;
+
+  /// Neues Ereignis seit dem letzten Vorlesen? Entweder ein anderer Text –
+  /// oder, bei gleichem Text, eine andere Ereignis-Nummer: dieselbe
+  /// Fehler-Situation noch einmal (AP10, AK21). Bleibt beides gleich, schweigt
+  /// Kosmo (ein Neuaufbau des Parents ist kein neues Ereignis).
+  bool get _neuesEreignis =>
+      _zuletztGesprochen != (widget.text, widget.ereignisNr);
+
+  void _sprechen() {
+    // Sprich den Hinweis vor (AK11). Schlägt der Dienst fehl, bleibt der
+    // Text samt Lautsprecher-Symbol trotzdem sichtbar.
+    final dienst = _dienst;
+    if (dienst != null) unawaited(dienst.speak(widget.text));
+    _zuletztGesprochen = (widget.text, widget.ereignisNr);
+    _sprichtZurueck?.cancel();
+    setState(() => _spricht = true);
+    _wippe.forward(from: 0);
+    _sprichtZurueck = Timer(_dauer, () {
+      if (mounted) setState(() => _spricht = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Nur die Anzeige kann in Widget-Tests überschrieben werden
+    // (CompanionTextOverride); Vorlesen und Semantik bleiben beim Quelltext.
+    final angezeigt = CompanionTextOverride.von(context) ?? widget.text;
+    return Semantics(
+      label: 'Kosmo sagt: ${widget.text}',
+      // Die Kosmo-Leiste füllt die Breite, die der Screen ihr gibt: Kosmo
+      // links, die Sprechblase rechts daneben bis zum Rand (Entwurf
+      // `02_welt_*`, UI-Überholung 2, Teil 2 – AP3). Elemente rechts neben
+      // der Leiste (Bild-Demo, Spiel-Knopf) nimmt der aufrufende Screen in
+      // einer Row neben der Leiste auf – die Blase bekommt die Breite
+      // dazwischen. In der Seitenpalte ([richtung] vertikal) steht Kosmo
+      // oben und die Blase füllt die Breite darunter.
+      child: LayoutBuilder(
+        builder: (context, mass) {
+          final figur = _KosmoFigur(
+            size: widget.size,
+            breite: widget.figurBreite,
+            wippe: _wippe,
+            spricht: _spricht,
+          );
+          if (widget.richtung == Axis.vertical) {
+            return Column(
+              key: const Key('companion'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                figur,
+                SizedBox(height: widget.abstand),
+                SizedBox(width: double.infinity, child: _blase(angezeigt)),
+              ],
+            );
+          }
+          // Ohne Breitengrenze des Elternteils (z. B. in einem FittedBox)
+          // gibt es keinen „Rest“ zu füllen; die Blase schrumpft dann auf
+          // ihren Text. Alle Screens geben der Leiste eine Breite.
+          final fuellend = mass.hasBoundedWidth;
+          return Row(
+            key: const Key('companion'),
+            mainAxisSize: fuellend ? MainAxisSize.max : MainAxisSize.min,
+            crossAxisAlignment: widget.kompakt
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.end,
+            children: [
+              figur,
+              SizedBox(width: widget.abstand),
+              if (fuellend)
+                Expanded(child: _blase(angezeigt))
+              else
+                Flexible(child: _blase(angezeigt)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _blase(String angezeigt) => _Sprechblase(
+    text: angezeigt,
+    pulse: _wippe,
+    wiederholen: _sprechen,
+    minHoehe: widget.size,
+    hoehe: widget.blasenHoehe,
+    maxLines: widget.maxLines,
+    textStil: widget.textStil,
+    kompakt: widget.kompakt,
+  );
+}
+
+/// Kosmo selbst (Münz-Rakete mit Gesicht). Nur die Figur wippt und hüpft
+/// beim Sprechen – nicht die Leiste: Die Blase füllt die ganze Breite, eine
+/// Drehung um die Leisten-Mitte ließe ihre Enden weit ausschlagen.
+class _KosmoFigur extends StatelessWidget {
+  const _KosmoFigur({
+    required this.size,
+    required this.wippe,
+    required this.spricht,
+    this.breite,
+  });
+
+  /// Höhe der Figur in dp.
+  final double size;
+
+  /// Optionale Breite des Raketen-Slots in dp (`null` → quadratisch [size]).
+  final double? breite;
+
+  /// Endliche Sprech-Animation (0 → 1).
+  final Animation<double> wippe;
+
+  /// Spricht Kosmo gerade? Nur dann gibt es Ausschlag.
+  final bool spricht;
+
+  @override
+  Widget build(BuildContext context) {
+    // RepaintBoundary um die Wipp-Animation (Entwurf Abschnitt 6): Kosmo
+    // bewegt sich andauernd – ohne Grenze würde bei jedem Frame die ganze
+    // Szene dahinter mit neu gezeichnet.
+    return SizedBox(
+      key: const Key('maskottchen'),
+      width: breite ?? size,
+      height: size,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: wippe,
+          builder: (context, kind) {
+            // Kosmo wippt beim Sprechen und beruhigt sich dann wieder.
+            final t = wippe.value;
+            final ausschlag = spricht ? (1 - t) : 0.0;
+            final drehung = math.sin(t * math.pi * 4) * 0.10 * ausschlag;
+            final hop = math.sin(t * math.pi * 6) * 3.0 * ausschlag;
+            return Transform.translate(
+              offset: Offset(0, -hop),
+              child: Transform.rotate(angle: drehung, child: kind),
+            );
+          },
+          child: RepaintBoundary(
+            child: Image.asset(
+              'assets/images/kosmo.png',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sprechblase mit Text und Lautsprecher-Symbol: Tippen wiederholt die
+/// Sprachausgabe (Anforderung 6: Anweisung ohne Lesekenntnisse). Während des
+/// Vorlesens pulsiert das Lautsprecher-Symbol im Takt der [pulse]-Animation.
+///
+/// Die Blase füllt die Breite, die die Leiste ihr lässt (AP3), und ist
+/// mindestens [minHoehe] hoch – so behält die Leiste ihre Höhe, egal ob der
+/// Hinweis eine oder drei Zeilen braucht: Nichts springt, wenn Kosmo einen
+/// anderen Text sagt. Der Text bricht an Wortgrenzen um, nur wenn er nicht in
+/// eine Zeile passt; abgeschnitten wird nie – außer der Aufrufer begrenzt die
+/// Blase (reservierte Fläche, [CompanionFlaeche]): Dann hat sie die feste
+/// Höhe [hoehe], der Text höchstens [maxLines] Zeilen mit Auslassung, und
+/// die Blase schneidet hart als Sicherheitsnetz (Entwurf Abschnitt 6).
+class _Sprechblase extends StatelessWidget {
+  const _Sprechblase({
+    required this.text,
+    required this.pulse,
+    required this.wiederholen,
+    required this.minHoehe,
+    this.hoehe,
+    this.maxLines,
+    this.textStil,
+    this.kompakt = false,
+  });
+
+  final String text;
+  final Animation<double> pulse;
+  final VoidCallback wiederholen;
+
+  /// Mindesthöhe der Blase (Höhe der Kosmo-Figur im regulären Modus).
+  final double minHoehe;
+
+  /// Feste Höhe (bzw. bei [kompakt] Maximalhöhe) der Blase; `null` → nur
+  /// [minHoehe] als Untergrenze.
+  final double? hoehe;
+
+  /// Zeilenlimit des Texts mit Auslassung; `null` → keins.
+  final int? maxLines;
+
+  /// Optionaler Textstil des Hinweises; `null` → [kosmoBlasenStil].
+  final TextStyle? textStil;
+
+  /// Kompakte Darstellung für die 64-dp-Fußzeile im Phone-Querformat.
+  final bool kompakt;
+
+  @override
+  Widget build(BuildContext context) {
+    final begrenzt = maxLines != null;
+    final innenPadding = kompakt
+        ? const EdgeInsets.fromLTRB(
+            AppSpacing.s12,
+            AppSpacing.s4,
+            AppSpacing.s8,
+            AppSpacing.s4,
+          )
+        : const EdgeInsets.fromLTRB(AppSpacing.s16, 10, 10, 10);
+    final lautsprecherPadding = kompakt ? AppSpacing.s4 : AppSpacing.s8;
+    final lautsprecherGroesse = kompakt ? 24.0 : 32.0;
+
+    return KeyedSubtree(
+      key: const Key('hinweis-leiste'),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: kompakt ? AppTouch.min : (hoehe ?? minHoehe),
+          maxHeight: hoehe ?? double.infinity,
+        ),
+        child: Material(
+          key: const Key('companion_sprechblase'),
+          color: AppColors.karte,
+          clipBehavior: begrenzt ? Clip.hardEdge : Clip.none,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.karte),
+            side: const BorderSide(color: AppColors.glassRand),
+          ),
+          child: InkWell(
+            onTap: wiederholen,
+            borderRadius: BorderRadius.circular(AppRadius.karte),
+            child: Padding(
+              padding: innenPadding,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      key: const Key('companion_text'),
+                      text,
+                      maxLines: maxLines,
+                      overflow: begrenzt ? TextOverflow.ellipsis : null,
+                      softWrap: true,
+                      style: textStil ?? kosmoBlasenStil,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  // Lautsprecher-Symbol pulsiert, während vorgelesen wird.
+                  AnimatedBuilder(
+                    animation: pulse,
+                    builder: (context, kind) {
+                      final laeuft = pulse.isAnimating;
+                      final skalierung =
+                          1.0 +
+                          0.15 * math.sin(pulse.value * math.pi * 8).abs();
+                      return Transform.scale(
+                        scale: laeuft ? skalierung : 1.0,
+                        child: kind,
+                      );
+                    },
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: AppColors.karte,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(lautsprecherPadding),
+                        child: SymbolBild(
+                          Symbol.lautsprecher,
+                          key: const Key('companion_vorlesen'),
+                          groesse: lautsprecherGroesse,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

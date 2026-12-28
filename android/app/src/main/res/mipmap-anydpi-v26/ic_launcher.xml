@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive Icon (Android 8+, minSdk 28): Hintergrund in Weltraum-Violett
+     (@color/ic_launcher_background), Vordergrund das freigegebene Symbol
+     aus mipmap-xxxhdpi/ic_launcher_foreground.png (Issue „Neue Bilder
+     übernehmen“; die PNG-Mipmaps sind vom Owner freigegeben und werden nicht
+     mehr von tools/gen_icon.dart erzeugt). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

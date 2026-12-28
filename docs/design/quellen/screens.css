@@ -1,0 +1,180 @@
+@font-face{font-family:P;src:url(Poppins-Regular.ttf);font-weight:400}
+@font-face{font-family:P;src:url(Poppins-Medium.ttf);font-weight:500}
+@font-face{font-family:P;src:url(Poppins-Bold.ttf);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{overflow:hidden;font-family:P;color:#fff;position:relative;
+ background:radial-gradient(900px 600px at 15% 10%,#6A4CFF 0%,transparent 60%),radial-gradient(800px 600px at 100% 100%,#FF5FA2 0%,transparent 55%),linear-gradient(160deg,#2B1A7A,#1A1250)}
+.P{background:radial-gradient(700px 600px at 10% 5%,#6A4CFF 0%,transparent 60%),radial-gradient(700px 700px at 100% 100%,#FF5FA2 0%,transparent 55%),linear-gradient(170deg,#2B1A7A,#1A1250)}
+.stars{position:absolute;inset:0;width:100%;height:100%}
+img{display:block}
+.glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px)}
+/* HUD */
+.top{position:absolute;top:24px;left:32px;right:32px;height:56px;display:flex;align-items:center;gap:12px}
+.pill{height:52px;border-radius:26px;display:flex;align-items:center;gap:10px;padding:0 18px 0 6px;font-weight:700;font-size:20px;white-space:nowrap}
+.ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700}
+.circle{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none}
+.lv{font-size:12px;font-weight:500;opacity:.75;line-height:1}
+.bar{width:120px;height:8px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:62%;background:linear-gradient(90deg,#7CF2C8,#3DDCFF);border-radius:4px}
+.P .top{left:24px;right:24px;gap:8px}.P .avatar{display:none}.P .pill{font-size:18px}.P .bar{width:84px}
+/* Kosmo */
+.kosmo{position:absolute;left:32px;right:32px;bottom:28px;height:84px;display:flex;align-items:center;gap:16px}
+.kimg{height:86px;width:auto;margin-top:-18px}
+.bubble{height:72px;border-radius:24px;display:flex;align-items:center;gap:14px;padding:0 24px 0 12px;font-size:18px;font-weight:500;flex:1}
+.bubble b{font-weight:700}
+.spk{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.P .kosmo{left:24px;right:24px}.P .bubble{font-size:17px;padding-right:18px}
+/* Rahmen */
+.main{position:absolute;left:32px;right:32px;top:104px;bottom:124px;display:flex;gap:20px}
+.P .main{left:24px;right:24px}
+.main.row{flex-direction:row}.P .main.row{flex-direction:column}
+.main.col{flex-direction:column}
+.lbl{font-size:14px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;opacity:.7}
+.coin,.schein{filter:drop-shadow(0 6px 8px rgba(10,5,40,.4))}
+.small{font-size:14px;font-weight:500;opacity:.85}
+.cta{height:72px;border-radius:24px;background:#fff;color:#E2533F;display:flex;align-items:center;justify-content:center;gap:12px;font-size:24px;font-weight:700;box-shadow:0 8px 0 rgba(120,30,20,.25);flex:none}
+.cta.big{height:84px;font-size:28px;padding:0 44px}
+.track{height:16px;border-radius:8px;background:rgba(255,255,255,.28);overflow:hidden}
+.track i{display:block;height:100%;border-radius:8px;background:#fff;box-shadow:0 0 18px rgba(255,255,255,.8)}
+.row2{display:flex;justify-content:space-between;font-weight:700;font-size:17px;margin-bottom:10px}
+/* Charakter + Ankleide */
+.stage{position:relative;border-radius:36px;flex:1;display:flex;align-items:center;justify-content:center;overflow:visible}
+.halo{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,0) 68%)}
+.plate{position:absolute;bottom:56px;width:300px;height:36px;border-radius:50%;background:rgba(10,5,40,.3);filter:blur(6px)}
+.stage .kid{position:relative;z-index:2;margin-top:-30px}
+.sname{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:20px;font-weight:700}
+.panel{width:520px;border-radius:36px;padding:30px 32px;display:flex;flex-direction:column;gap:10px;flex:none}
+.P .panel{width:auto}.P .stage{flex:none;height:560px}
+.panel h2{font-size:30px;font-weight:700;margin-bottom:6px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{height:50px;padding:0 22px;border-radius:25px;background:rgba(255,255,255,.14);font-weight:700;font-size:18px;display:flex;align-items:center}
+.chip.on{background:#fff;color:#4B2FD0}
+.sws{display:flex;gap:14px}
+.sw{width:52px;height:52px;border-radius:50%;border:4px solid rgba(255,255,255,.35)}
+.sw.on{border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.25),0 6px 14px rgba(10,5,40,.4)}
+.panel .cta{margin-top:auto}
+.otiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.otile{position:relative;border-radius:26px;background:rgba(255,255,255,.12);border:2px solid transparent;padding:12px 16px 14px;display:flex;flex-direction:column;align-items:center;gap:0}
+.otile .oimg{height:130px;overflow:hidden;display:flex;align-items:flex-end}
+.otile b{font-size:19px;margin-top:6px}.otile span{font-size:13px;opacity:.75;font-weight:500}
+.otile.on{background:rgba(255,255,255,.22);border-color:#fff;box-shadow:0 0 28px rgba(255,255,255,.35)}
+.otile.lock .oimg{opacity:.35;filter:grayscale(.6)}
+.otile .lk{position:absolute;top:50px;left:50%;margin-left:-26px;width:52px;height:52px;border-radius:50%;background:rgba(26,18,80,.8);display:grid;place-items:center}
+/* Welt */
+.main.welt{display:grid;grid-template-columns:520px 1fr;grid-template-rows:auto 1fr;column-gap:32px;row-gap:12px}
+.P .main.welt{grid-template-columns:1fr;grid-template-rows:380px auto 1fr}
+.hero{grid-row:1/3;position:relative;border-radius:36px;overflow:hidden;background:linear-gradient(165deg,#FFB547 0%,#FF7A45 55%,#F2557A 100%);box-shadow:0 30px 60px rgba(10,5,40,.45)}
+.P .hero{grid-row:1}
+.hrocket{position:absolute;right:-14px;top:70px;height:290px;transform:rotate(14deg);filter:drop-shadow(0 20px 20px rgba(120,30,20,.35))}
+.P .hrocket{top:20px;height:250px;right:20px}
+.hero .h1{position:absolute;left:36px;top:34px;font-size:15px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;opacity:.85}
+.hero .h2{position:absolute;left:36px;top:60px;font-size:38px;line-height:1.1;font-weight:700;width:300px}
+.goal{position:absolute;left:36px;bottom:132px;right:36px}
+.P .goal{bottom:112px}
+.goal .row2{font-size:18px}.goal .track{height:18px}.goal .sub{margin-top:10px;font-size:15px;font-weight:500;opacity:.9}
+.play{position:absolute;left:36px;right:36px;bottom:36px;height:76px;border-radius:24px;background:#fff;color:#E2533F;display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px;font-weight:700;box-shadow:0 8px 0 rgba(120,30,20,.25)}
+.P .play{height:68px;bottom:28px}
+.sec{font-size:15px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;opacity:.7;align-self:end}
+.places{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:20px}
+.P .places{grid-template-rows:230px 230px}
+.tile{border-radius:30px;position:relative;overflow:hidden;padding:22px 24px;box-shadow:0 20px 40px rgba(10,5,40,.35)}
+.tile h3{font-size:26px;font-weight:700;position:relative}.tile p{font-size:15px;font-weight:500;opacity:.88;position:relative;margin-top:2px}
+.tile .art{position:absolute}
+.tag{position:absolute;left:24px;bottom:22px;height:34px;padding:0 14px;border-radius:17px;background:rgba(255,255,255,.22);font-weight:700;font-size:14px;display:flex;align-items:center}
+/* Orte */
+.main.ort{flex-direction:row}.P .main.ort{flex-direction:column}
+.szene{flex:1;border-radius:36px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 30px 60px rgba(10,5,40,.4)}
+.ortname{position:absolute;left:32px;top:28px;height:52px;padding:0 26px;border-radius:26px;background:#2B1A4A;color:#FFE27A;font-weight:700;font-size:22px;display:flex;align-items:center;letter-spacing:1px;text-transform:uppercase;z-index:3}
+.fullart{width:92%;height:auto;margin-top:36px;border-radius:24px;box-shadow:0 20px 40px rgba(10,5,40,.35)}
+.startkarte{width:380px;border-radius:36px;padding:32px;display:flex;flex-direction:column;justify-content:space-between;flex:none}
+.P .startkarte{width:auto;flex-direction:row;align-items:center;gap:28px;padding:28px 32px}
+.sk-txt h2{font-size:30px;line-height:1.15;margin:8px 0 10px}.sk-txt p{font-size:17px;opacity:.88;font-weight:500;line-height:1.4}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.tg{height:32px;padding:0 14px;border-radius:16px;background:rgba(255,255,255,.18);font-weight:700;font-size:14px;display:flex;align-items:center}
+.P .szene{min-height:0}
+/* Spiele */
+.main.game{gap:16px}
+.stepper{align-self:center;display:flex;gap:6px;padding:6px;border-radius:30px;flex:none}
+.st{height:46px;padding:0 22px 0 8px;border-radius:23px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;opacity:.6}
+.st i{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-style:normal;font-size:16px}
+.st i svg{width:20px;height:20px}
+.st.on{background:#fff;color:#4B2FD0;opacity:1}.st.on i{background:#6A4CFF;color:#fff}
+.st.done{opacity:1}.st.done i{background:#3FCF8E}
+.aufgabe{text-align:center;font-size:26px;font-weight:700;padding:4px 20px;line-height:1.25}
+.P .aufgabe{font-size:23px}
+.ablage{border-radius:30px;padding:22px 28px;display:flex;align-items:center;justify-content:center;gap:34px;min-height:150px;flex:none;flex-wrap:wrap}
+.stk{transform:rotate(-3deg)}.stk:nth-child(even){transform:rotate(4deg)}
+.big-no{position:relative;opacity:.95}.big-no:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:4px dashed #FF8A8A}
+.kisten{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;flex:1;min-height:0}
+.P .kisten{grid-template-columns:1fr 1fr}
+.kiste{border-radius:28px;background:linear-gradient(180deg,#FFE3B0,#EFA95E);color:#6A3B10;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;position:relative;box-shadow:0 14px 0 rgba(120,60,10,.35),0 24px 36px rgba(10,5,40,.35);margin-bottom:14px}
+.kz{height:60px;min-width:120px;padding:0 24px;border-radius:30px;background:#fff;font-weight:700;font-size:34px;display:grid;place-items:center;color:#4B2FD0}
+.kb{flex:1;display:flex;align-items:center}
+.kd{width:70%;height:12px;border-radius:6px;background:rgba(120,60,10,.25)}
+.kiste.voll{background:linear-gradient(180deg,#B5F5D4,#46C98A);box-shadow:0 14px 0 rgba(10,90,50,.35),0 0 40px rgba(124,242,200,.5)}
+.regal{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:16px;flex:1;min-height:0;padding:26px 28px 40px;border-radius:30px;background:linear-gradient(180deg,#F3D6A6,#D9A15F);box-shadow:0 14px 0 rgba(120,60,10,.35),0 24px 36px rgba(10,5,40,.35);margin-bottom:12px}
+.fach{border-radius:22px;background:linear-gradient(180deg,#7A4B22,#9C6531);box-shadow:inset 0 10px 18px rgba(40,15,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12px;position:relative}
+.fb{flex:1;display:flex;align-items:center}
+.fz{height:44px;min-width:92px;padding:0 14px;border-radius:22px;background:#fff;color:#4B2FD0;font-weight:700;font-size:22px;display:grid;place-items:center;transform:translateY(34px)}
+.fach.voll{box-shadow:inset 0 10px 18px rgba(40,15,0,.5),0 0 0 4px #7CF2C8}
+.regalbrett{position:absolute;left:0;right:0;bottom:0;height:22px;border-radius:0 0 30px 30px;background:linear-gradient(#EFC081,#C98B47)}
+.P .regal{grid-template-columns:repeat(5,1fr);gap:8px;padding:20px 14px 40px}.P .fz{min-width:0;width:100%;font-size:18px;padding:0 4px}
+.kasse{display:flex;gap:20px;flex:1;min-height:0}
+.P .kasse{flex-direction:column}
+.ware{flex:1;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(255,255,255,.2)}
+.preis{display:flex;align-items:center;gap:4px;background:#fff;color:#2B2350;border-radius:26px;padding:6px 22px 6px 12px}
+.preis b{font-size:30px;margin-left:10px}
+.preis .coin{filter:none}
+.kassenfeld{flex:1;border-radius:32px;padding:28px 32px;display:flex;flex-direction:column}
+.disp{margin-top:6px;font-size:54px;font-weight:700;background:#0F2A2A;color:#8FFFD0;border-radius:18px;padding:6px 22px;text-align:right;font-variant-numeric:tabular-nums;box-shadow:inset 0 4px 10px rgba(0,0,0,.5)}
+.disp.rot{color:#FF9D9D}
+.slot{margin-top:auto;height:90px;border-radius:26px;border:4px dashed rgba(255,255,255,.55);display:grid;place-items:center;font-size:20px;font-weight:700;opacity:.9}
+/* Sparabenteuer */
+.sparziel{border-radius:26px;padding:18px 26px 20px;flex:none}
+.sparziel .row2{margin-bottom:10px}
+.arena{position:relative;flex:1;min-height:0;border-radius:36px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04));overflow:hidden}
+.pig{position:absolute;width:420px;right:150px;bottom:20px;filter:drop-shadow(0 30px 24px rgba(10,5,40,.4))}
+.P .pig{width:400px;right:130px}
+.bahn{position:absolute;left:40px;bottom:30px;width:56%;height:80%}
+.fly{position:absolute;left:34%;top:18%;transform:rotate(20deg)}
+.fuell{position:absolute;right:36px;top:40px;bottom:40px;width:64px;border-radius:32px;overflow:hidden;display:flex;align-items:flex-end}
+.fuell i{display:block;width:100%;border-radius:32px;background:linear-gradient(0deg,#FFC23D,#FFE27A)}
+/* Bank */
+.bankszene{flex:1;border-radius:36px;position:relative;overflow:hidden;box-shadow:0 30px 60px rgba(10,5,40,.4);min-height:0}
+.pig2{position:absolute;left:5%;bottom:-10px;height:88%;filter:drop-shadow(0 30px 24px rgba(120,10,60,.35))}
+.konto{position:absolute;right:32px;top:100px;width:360px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:28px;padding:22px 26px}
+.konto .disp{margin:6px 0 16px}.konto .small{margin-top:10px}
+.P .pig2{left:-4%;height:62%}.P .konto{right:24px;top:auto;bottom:30px;left:24px;width:auto}
+/* Belohnung */
+.confetti{position:absolute;inset:0}.confetti i{position:absolute;width:20px;height:11px;border-radius:3px}
+.main.center{top:40px;bottom:40px;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center}
+.burst{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,122,.45),rgba(255,226,122,0) 62%);top:50%;left:50%;transform:translate(-50%,-50%)}
+.lvlup{position:relative;height:48px;padding:0 28px;border-radius:24px;background:linear-gradient(135deg,#7CF2C8,#3DDCFF);color:#1A1250;font-weight:700;font-size:22px;letter-spacing:3px;display:flex;align-items:center}
+.main.center h1{position:relative;font-size:96px;line-height:1;font-weight:700;text-shadow:0 6px 0 rgba(10,5,40,.3)}
+.lead{position:relative;font-size:28px;font-weight:500}
+.trio{position:relative;display:flex;align-items:flex-end;gap:30px;margin:10px 0}
+.P .trio{gap:10px}.P .trio img:nth-child(1),.P .trio img:nth-child(3){height:150px!important}.P .trio img:nth-child(2){height:240px!important}
+.rew{position:relative;height:60px;border-radius:30px;padding:0 28px 0 10px;display:flex;align-items:center;gap:14px;font-size:21px;font-weight:700}
+.main.center .cta{position:relative;margin-top:12px}
+
+/* Korrekturen Runde 2 */
+.tile .art{z-index:0}.tag{z-index:2;background:rgba(20,10,60,.35)}
+.P .hrocket{top:14px;height:190px;right:30px}
+.P .stage{height:420px}.P .halo{width:340px;height:340px}.P .plate{bottom:44px}
+.P .panel{padding:24px 26px;gap:8px}.P .panel h2{font-size:26px}
+.otile .oimg{height:104px;align-items:center}.otile{padding:10px 12px 12px}
+.P .otiles{grid-template-columns:repeat(4,1fr);gap:10px}.P .otile b{font-size:16px}.P .otile span{font-size:12px}
+.otile .lk{top:36px}
+.fach{justify-content:space-between;padding:14px 6px 12px}.fz{transform:none;height:40px;font-size:20px;min-width:80px}
+.drow{display:grid;grid-template-columns:1fr 1fr;gap:16px}.disp{font-size:42px;padding:4px 18px}
+.slot{height:auto;flex:1;margin-top:16px;min-height:60px}
+.kassenfeld{padding:22px 26px}.ware{gap:12px}
+.P .kasse{flex-direction:row}.P .ware{flex:.8}.P .drow{grid-template-columns:1fr}.P .disp{font-size:36px}
+.ablage{min-height:130px;padding:16px 24px}
+.pig{width:330px;right:130px;bottom:16px}.P .pig{width:380px;right:110px}
+.P .pig2{left:50%;transform:translateX(-50%);top:90px;bottom:auto;height:40%}
+.P .konto{bottom:24px}
+/* Runde 3 */
+.preis{white-space:nowrap}.P .preis{padding:4px 14px 4px 8px}.P .preis .coin{width:38px!important;height:38px!important}.P .preis b{font-size:24px}
+.pig{width:250px;right:140px;bottom:8px}.P .pig{width:380px}
+.spar .ablage .coin{transform:scale(.85)}.spar .ablage{min-height:110px;padding:8px 24px}
+.otile .oimg{height:92px}.P .stage .kid{margin-top:-10px}

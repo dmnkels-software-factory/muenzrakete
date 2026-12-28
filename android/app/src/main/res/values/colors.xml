@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Farben der App (siehe lib/ui/theme.dart) für Android-Resourcen.
+     ic_launcher_background: Hintergrund des Adaptive Icon, dunkles
+     Weltraum-Violett passend zum freigegebenen Symbol (Issue „Neue Bilder
+     übernehmen“). -->
+<resources>
+    <color name="mr_himmel">#BDE8FF</color>
+    <color name="ic_launcher_background">#3B1F8F</color>
+</resources>

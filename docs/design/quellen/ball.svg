@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 210">
+<!-- Wasserball (Ware im Laden). Erzeugt aus docs/design/quellen/ball.svg -->
+<defs>
+ <clipPath id="k"><circle cx="90" cy="108" r="78"/></clipPath>
+ <radialGradient id="licht" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2B1A4A" stop-opacity=".35"/></radialGradient>
+ <radialGradient id="schatten" r="50%"><stop offset="0" stop-color="#140C2E" stop-opacity=".35"/><stop offset="1" stop-color="#140C2E" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="90" cy="194" rx="62" ry="9" fill="url(#schatten)"/>
+<g clip-path="url(#k)">
+ <rect x="0" y="20" width="180" height="180" fill="#fff"/>
+ <path d="M64 62Q131.6 118.6 193.2 76.1L185.5 158.4Q111.9 144.9 64 62z" fill="#FF6B5E"/><path d="M64 62Q111.9 144.9 185.5 158.4L121.9 211.2Q79.4 149.6 64 62z" fill="#FFFFFF"/><path d="M64 62Q79.4 149.6 121.9 211.2L39.6 203.5Q53.1 129.9 64 62z" fill="#FFD447"/><path d="M64 62Q53.1 129.9 39.6 203.5L-13.2 139.9Q48.4 97.4 64 62z" fill="#FFFFFF"/><path d="M64 62Q48.4 97.4 -13.2 139.9L-5.5 57.6Q68.1 71.1 64 62z" fill="#4F8BFF"/><path d="M64 62Q68.1 71.1 -5.5 57.6L58.1 4.8Q100.6 66.4 64 62z" fill="#FFFFFF"/><path d="M64 62Q100.6 66.4 58.1 4.8L140.4 12.5Q126.9 86.1 64 62z" fill="#3FCF8E"/><path d="M64 62Q126.9 86.1 140.4 12.5L193.2 76.1Q131.6 118.6 64 62z" fill="#FFFFFF"/>
+ <circle cx="64" cy="62" r="11" fill="#fff"/><circle cx="64" cy="62" r="11" fill="none" stroke="#DCD5F2" stroke-width="2.5"/>
+ <circle cx="90" cy="108" r="78" fill="url(#licht)"/>
+</g>
+<circle cx="90" cy="108" r="77" fill="none" stroke="#2B1A4A" stroke-opacity=".15" stroke-width="2"/>
+<path d="M118 46c14 6 26 18 32 32" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".6"/>
+</svg>

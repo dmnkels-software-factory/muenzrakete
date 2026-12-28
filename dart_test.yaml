@@ -1,0 +1,25 @@
+# Testlauf-Konfiguration für `flutter test` (und `dart test`).
+#
+# Parallelität der Testprozesse: Ohne `-j/--concurrency` nutzt der Test-Runner
+# standardmäßig `numberOfProcessors ~/ 2` – auf einem 2-Kern-Runner also 1, die
+# ganze Suite (rund 1100 Tests, viele echte Screen-Abläufe) läuft dann strikt
+# nacheinander und dauert dort 25–37 Minuten; ein Kern bleibt ungenutzt. Mit 2
+# laufen zwei Testdateien zugleich und der zweite Kern wird genutzt.
+#
+# Der Wert ändert keine Prüfung: dieselben Tests, dieselbe Zeitgrenze je Test,
+# nur ihre Reihenfolge der Ausführung. Ein explizites `-j` am Aufruf überschreibt
+# diese Datei.
+concurrency: 2
+
+# Tag „langsam“ (Issue „Testsuite verschlanken“, AP1): Bildschirmfoto-Tests in
+# weiteren Auflösungen tragen `@Tags(['langsam'])` und liegen unter
+# `test/langsam/`. Sie laufen nur vor dem Release:
+#
+#   flutter test --exclude-tags langsam   # normaler Lauf (ohne die Tag-Tests)
+#   flutter test --tags langsam           # nur die getaggten Tests
+#
+# Ein bloßes `flutter test` (und `flutter test test/abnahme`, `flutter test
+# test/ui`) läuft wie bisher alles bzw. alles im Ordner – das Tag selbst
+# überspringt nichts.
+tags:
+  langsam:

@@ -1,0 +1,57 @@
+name: muenzrakete
+description: "MünzRakete – spielbarer Prototyp der Finanzlern-App für Grundschulkinder (Android-Tablets, komplett offline)."
+publish_to: 'none'
+# 0.2.0 = Release der UI-Überholung (AP1–AP6); +2 > +1, damit die APK
+# als Update über v0.1.0 installierbar ist.
+version: 0.2.0+2
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  audioplayers: ^6.8.1
+  flutter:
+    sdk: flutter
+  flutter_tts: ^4.2.5
+  # Material-Bibliothek der App: In diesem Flutter-SDK (>= 3.47) ist
+  # package:flutter/material.dart selbst deprecated, material_ui ist die
+  # kanonische Import-Adresse für Material-Widgets und ThemeData. Die App
+  # braucht sie deshalb (UI-Überholung AP1, Entscheidung im Issue begründet).
+  material_ui: ^1.1.0
+  path_provider: ^2.1.5
+  # Fehlerberichte an Sentry (Abstürze, Fehler): nur mit Schlüssel aus dem
+  # Bau aktiv (FEHLERBERICHTE_DSN), sonst startet die App ohne Sentry.
+  sentry_flutter: ^10.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # Nur für tools/android_sdk_setup.dart (Bootstrap des Android-SDK auf dem
+  # Build-Runner): ZIP-Entpacken in reinem Dart. Keine App-Abhängigkeit.
+  archive: ^4.0.0
+  # Nur für Tests: SHA-256-Prüfsummen der übernommenen Bilder (Issue „Neue
+  # Bilder übernehmen“, K7/K13 – byte-identisch zu den Vorlagen). War schon
+  # als transitive Abhängigkeit aufgelöst; keine App-Abhängigkeit.
+  crypto: ^3.0.8
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sounds/
+    - assets/images/
+    - assets/images/charakter/
+    - assets/images/rakete/
+    - assets/images/symbole/
+    - assets/audio/kosmo/
+    - assets/fonts/OFL-Poppins.txt
+  # Poppins (SIL Open Font License 1.1), Quelle: Google Fonts.
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700

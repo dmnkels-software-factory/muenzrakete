@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<!-- Weltraum-Hintergrund aller Screens: Verlauf, violetter Schein oben links, rosa Glut unten rechts, Sterne.
+     Wird als JPEG gerendert und mit BoxFit.cover gezeigt. -->
+<defs>
+ <linearGradient id="grund" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B1A7A"/><stop offset="1" stop-color="#1A1250"/></linearGradient>
+ <radialGradient id="licht" cx="150.0" cy="100.0" r="900.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6A4CFF" stop-opacity=".9"/><stop offset="1" stop-color="#6A4CFF" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glut" cx="1000" cy="1000" r="850.0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF5FA2" stop-opacity=".9"/><stop offset="1" stop-color="#FF5FA2" stop-opacity="0"/></radialGradient>
+ <radialGradient id="schein" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1000" height="1000" fill="url(#grund)"/>
+<rect width="1000" height="1000" fill="url(#licht)"/>
+<rect width="1000" height="1000" fill="url(#glut)"/>
+<circle cx="480.0" cy="50.0" r="7.39" fill="url(#schein)" opacity="0.8"/><circle cx="480.0" cy="50.0" r="3.08" fill="#fff" opacity="0.8"/><circle cx="550.0" cy="110.0" r="6.05" fill="url(#schein)" opacity="0.6"/><circle cx="550.0" cy="110.0" r="2.52" fill="#fff" opacity="0.6"/><circle cx="920.0" cy="140.0" r="8.06" fill="url(#schein)" opacity="0.7"/><circle cx="920.0" cy="140.0" r="3.36" fill="#fff" opacity="0.7"/><circle cx="440.0" cy="880.0" r="6.05" fill="url(#schein)" opacity="0.5"/><circle cx="440.0" cy="880.0" r="2.52" fill="#fff" opacity="0.5"/><circle cx="700.0" cy="40.0" r="6.05" fill="url(#schein)" opacity="0.6"/><circle cx="700.0" cy="40.0" r="2.52" fill="#fff" opacity="0.6"/><circle cx="970.0" cy="520.0" r="6.72" fill="url(#schein)" opacity="0.6"/><circle cx="970.0" cy="520.0" r="2.80" fill="#fff" opacity="0.6"/><circle cx="20.0" cy="900.0" r="6.05" fill="url(#schein)" opacity="0.5"/><circle cx="20.0" cy="900.0" r="2.52" fill="#fff" opacity="0.5"/><circle cx="450.0" cy="380.0" r="5.38" fill="url(#schein)" opacity="0.5"/><circle cx="450.0" cy="380.0" r="2.24" fill="#fff" opacity="0.5"/><circle cx="120.0" cy="300.0" r="6.05" fill="url(#schein)" opacity="0.5"/><circle cx="120.0" cy="300.0" r="2.52" fill="#fff" opacity="0.5"/><circle cx="850.0" cy="700.0" r="6.05" fill="url(#schein)" opacity="0.5"/><circle cx="850.0" cy="700.0" r="2.52" fill="#fff" opacity="0.5"/><circle cx="300.0" cy="80.0" r="6.05" fill="url(#schein)" opacity="0.6"/><circle cx="300.0" cy="80.0" r="2.52" fill="#fff" opacity="0.6"/><circle cx="600.0" cy="950.0" r="6.72" fill="url(#schein)" opacity="0.5"/><circle cx="600.0" cy="950.0" r="2.80" fill="#fff" opacity="0.5"/>
+</svg>

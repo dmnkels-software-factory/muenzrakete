@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- Symbol „tippen“ (ersetzt ein Material-Icon) -->
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE48A"/><stop offset="1" stop-color="#FFB21E"/></linearGradient>
+ <linearGradient id="koralle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9A86"/><stop offset="1" stop-color="#F0584A"/></linearGradient>
+ <linearGradient id="violett" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A994FF"/><stop offset="1" stop-color="#6A4CFF"/></linearGradient>
+ <linearGradient id="blau" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FA2FF"/><stop offset="1" stop-color="#3A6BFF"/></linearGradient>
+ <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9CF3CF"/><stop offset="1" stop-color="#3FCF8E"/></linearGradient>
+ <linearGradient id="weiss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6E0FA"/></linearGradient>
+ <linearGradient id="holz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E7B27A"/><stop offset="1" stop-color="#B8723A"/></linearGradient>
+ <linearGradient id="haut" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE2BF"/><stop offset="1" stop-color="#F5B27A"/></linearGradient>
+ <linearGradient id="rosa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFA8CB"/><stop offset="1" stop-color="#F26A9E"/></linearGradient>
+ <linearGradient id="silber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2F0FA"/><stop offset="1" stop-color="#AFA8C8"/></linearGradient>
+</defs>
+<circle cx="27" cy="13" r="9" fill="none" stroke="#FFB21E" stroke-width="2.6" opacity=".7"/><path d="M23.5 13a3.5 3.5 0 0 1 7 0v17h1.5v-4a3.3 3.3 0 0 1 6.5 0v4.5a3.3 3.3 0 0 1 6.5 0v3a3.3 3.3 0 0 1 6.5 0V44c0 7-5.5 13-13 13h-3c-5 0-8-2.5-10.5-6.5L16.5 41c-1.7-2.8 1.8-5.8 4.3-3.7l2.7 2.4z" fill="#D48A55" transform="translate(0 1.5)"/><path d="M23.5 13a3.5 3.5 0 0 1 7 0v17h1.5v-4a3.3 3.3 0 0 1 6.5 0v4.5a3.3 3.3 0 0 1 6.5 0v3a3.3 3.3 0 0 1 6.5 0V44c0 7-5.5 13-13 13h-3c-5 0-8-2.5-10.5-6.5L16.5 41c-1.7-2.8 1.8-5.8 4.3-3.7l2.7 2.4z" fill="url(#haut)"/><path d="M27 14v12" stroke-width="2.6" stroke="#fff" stroke-linecap="round" fill="none" opacity=".6"/>
+</svg>

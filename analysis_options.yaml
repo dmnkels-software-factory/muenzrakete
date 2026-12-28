@@ -1,0 +1,16 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+
+linter:
+  rules:
+    # Spitze Klammern in Dokumentationskommentaren: Der Lint meldet sie auch
+    # innerhalb eines Backtick-Spans, der über zwei Zeilen läuft (falsch-
+    # positiv, z. B. `<applicationId>.DYNAMIC_RECEIVER_NOT_` + Zeilenwechsel
+    # in einem Abnahmetest). Die App veröffentlicht keine Dartdoc, und die
+    # Abnahmetests unter test/abnahme/ gehören der Rolle Test – deshalb der
+    # Lint aus, statt die Datei anzufassen. Alle anderen Regeln bleiben an.
+    unintended_html_in_doc_comment: false

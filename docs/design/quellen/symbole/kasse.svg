@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- Symbol „kasse“ (ersetzt ein Material-Icon) -->
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE48A"/><stop offset="1" stop-color="#FFB21E"/></linearGradient>
+ <linearGradient id="koralle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9A86"/><stop offset="1" stop-color="#F0584A"/></linearGradient>
+ <linearGradient id="violett" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A994FF"/><stop offset="1" stop-color="#6A4CFF"/></linearGradient>
+ <linearGradient id="blau" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FA2FF"/><stop offset="1" stop-color="#3A6BFF"/></linearGradient>
+ <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9CF3CF"/><stop offset="1" stop-color="#3FCF8E"/></linearGradient>
+ <linearGradient id="weiss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6E0FA"/></linearGradient>
+ <linearGradient id="holz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E7B27A"/><stop offset="1" stop-color="#B8723A"/></linearGradient>
+ <linearGradient id="haut" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE2BF"/><stop offset="1" stop-color="#F5B27A"/></linearGradient>
+ <linearGradient id="rosa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFA8CB"/><stop offset="1" stop-color="#F26A9E"/></linearGradient>
+ <linearGradient id="silber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2F0FA"/><stop offset="1" stop-color="#AFA8C8"/></linearGradient>
+</defs>
+<path d="M8 40h48v10a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#4B2FD0" transform="translate(0 2.5)"/><path d="M8 40h48v10a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="url(#violett)"/><rect x="26" y="45" width="12" height="3.5" rx="1.75" fill="#3B2B78"/><path d="M14 18a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4v22H14z" fill="#4B2FD0" transform="translate(0 1.5)"/><path d="M14 18a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4v22H14z" fill="url(#violett)"/><rect x="19" y="18" width="26" height="9" rx="2.5" fill="url(#mint)"/><g fill="#C9BDFF"><rect x="19" y="31" width="7" height="5" rx="1.5"/><rect x="28.5" y="31" width="7" height="5" rx="1.5"/><rect x="38" y="31" width="7" height="5" rx="1.5"/></g><circle cx="49" cy="10" r="6" fill="#D98A00"/><circle cx="49" cy="9" r="6" fill="url(#gold)"/>
+</svg>

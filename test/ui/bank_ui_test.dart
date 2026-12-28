@@ -1,0 +1,469 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show RenderBox;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Padding, Rect, Size;
+import 'package:muenzrakete/ui/theme.dart';
+import 'package:muenzrakete/ui/widgets/companion.dart';
+
+import 'helpers/spiel_oeffnen.dart';
+import 'helpers/ui_checks.dart';
+import '../helfer/symbol_finder.dart';
+
+/// UI-Qualität des Bank-Screens „Sparschwein/Bank“ (UI-Überholung AP4,
+/// Kriterien 12–13 der Spezifikation).
+///
+/// Geprüft werden die harten Layout-Regeln auf der kleinsten und größten
+/// Zielauflösung (1280×800 / 1920×1200), beide im Querformat – so läuft die
+/// App auf den Tablets (Issue „Spielstand sicher speichern, …“, AP7):
+///
+/// - jedes interaktive Element sichtbar, an seiner Mitte treffbar, ≥ 48×48 dp
+///   (Zieh-Objekte als „Zieh-Objekte“ sogar ≥ 64×64 dp – Entwurf Abschnitt 4)
+/// - keine zwei interaktiven Elemente überlappen sich (paarweiser Rect-Check)
+/// - kein `RenderFlex overflowed` / Layout-Fehler
+/// - Layout-Regel des Entwurfs: Querformat Geldsack neben Schwein –
+///   Zieh-Objekt und
+///   Drop-Ziel gleichzeitig sichtbar
+/// - SafeArea: mit simulierten Status-/Navigationsleisten liegt kein
+///   interaktives Element in den Systemstreifen
+/// - Kosmo-Blase auf voller Breite (AP3); 12 dp zwischen Kopfzeile, Szene,
+///   Startkarte und Kosmo-Leiste (UI-Überholung 2, Teil 2 – AP8, Kriterium 5)
+///
+/// Dokumentierte Ausnahmen von den 48 dp: keine.
+///
+/// Der Screen wird über den echten Ablauf erreicht (Spielwelt → Bank-Kachel);
+/// die Bank-Aktionen (Münze einzahlen, Sparziel feiern, Minispiel starten,
+/// zurück zur Spielwelt) werden einmal komplett durchgespielt (AP4-Ziel).
+void main() {
+  /// Interaktive Elemente der Bank. Liegt Taschengeld im Geldsack
+  /// ([muenzeImSack]), ist das Zieh-Objekt Teil der Prüfung; nach einer
+  /// vollständigen Einzahlung bleibt der Geldsack leer.
+  Map<String, Finder> interaktiv({required bool muenzeImSack}) => {
+    'Zurück zur Spielwelt': find.byKey(const Key('ort_zurueck_button')),
+    'Auswahl-Karte Sparabenteuer': find.byKey(const Key('bank_minigame_karte')),
+    if (muenzeImSack) 'Zieh-Objekt 2 €': find.byKey(const Key('geldsack_200')),
+    'Drop-Ziel Sparschwein': find.byKey(const Key('sparschwein_einzahlen')),
+    // Das Lautsprecher-Piktogramm (40 dp) liegt IN der tappbaren
+    // Sprechblase – Touch-Target ist die Blase selbst, nicht das Symbol
+    // (dieselbe Konvention wie im Charakter-Screen).
+    'Kosmos Sprechblase': find.byKey(const Key('companion_sprechblase')),
+  };
+
+  void pruefen(WidgetTester tester, {bool muenzeImSack = true}) {
+    for (final eintrag in interaktiv(muenzeImSack: muenzeImSack).entries) {
+      final istZiehObjekt = eintrag.key.startsWith('Zieh-Objekt');
+      pruefeInteraktiv(
+        tester,
+        finder: eintrag.value,
+        name: eintrag.key,
+        minBreite: istZiehObjekt ? AppTouch.ziehObjekt : AppTouch.min,
+        minHoehe: istZiehObjekt ? AppTouch.ziehObjekt : AppTouch.min,
+      );
+    }
+    pruefeKeineUeberlappung(
+      tester,
+      interaktiv: interaktiv(muenzeImSack: muenzeImSack),
+    );
+  }
+
+  /// SafeArea: Kein interaktives Element darf in den simulierten System-
+  /// streifen (Statusleiste oben, Navigationsleiste unten) liegen.
+  void pruefeSafeArea(WidgetTester tester) {
+    final logisch = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final padding = tester.view.padding;
+    final streifen = <String, Rect>{
+      'Statusleiste': Offset.zero & Size(logisch.width, padding.top),
+      'Navigationsleiste':
+          Offset(0, logisch.height - padding.bottom) &
+          Size(logisch.width, padding.bottom),
+    };
+    for (final eintrag in interaktiv(muenzeImSack: true).entries) {
+      final box = globaleBox(tester, eintrag.value);
+      for (final s in streifen.entries) {
+        final schnitt = box.intersect(s.value);
+        final drin =
+            !schnitt.isEmpty && schnitt.width > 0.5 && schnitt.height > 0.5;
+        expect(
+          drin,
+          isFalse,
+          reason: '${eintrag.key} liegt in der ${s.key}: $schnitt.',
+        );
+      }
+    }
+  }
+
+  for (final variant in zielAufloesungen) {
+    testWidgets('Bank: Bedienbarkeit & Layout — ${variant.name}', (
+      tester,
+    ) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, variant.groesse);
+      await bankOeffnen(tester);
+
+      // Mit Startgeld liegt eine Münze im Geldsack …
+      expect(find.byKey(const Key('geldsack_200')), findsOneWidget);
+      expect(find.byKey(const Key('geldsack_leer')), findsNothing);
+      expect(
+        find.text('0,00 € / 5,00 €'),
+        findsOneWidget,
+        reason: 'Der Kontostand startet bei null.',
+      );
+      pruefen(tester);
+
+      // Layout-Regel des Entwurfs: Querformat Geldsack links vom Schwein.
+      final geldsack = globaleBox(tester, find.byKey(const Key('geldsack')));
+      final schwein = globaleBox(
+        tester,
+        find.byKey(const Key('sparschwein_einzahlen')),
+      );
+      expect(
+        geldsack.right,
+        lessThanOrEqualTo(schwein.left + 0.5),
+        reason: 'Querformat: der Geldsack steht links vom Sparschwein.',
+      );
+      waechter.pruefen();
+    });
+  }
+
+  // Kosmo-Leiste (UI-Überholung 2, Teil 2 – AP3, Kriterium 13): Im Querformat
+  // füllt die Blase die Breite zwischen Kosmo und der Startkarte des
+  // Minispiels.
+  group('Kosmo-Sprechblase auf voller Breite (AP3, AK13)', () {
+    for (final variant in zielAufloesungen) {
+      testWidgets(
+        'Bank: Die Blase füllt die Breite neben Kosmo bis zur Startkarte — ${variant.name}',
+        (tester) async {
+          final waechter = LayoutWaechter();
+          alsAufloesung(tester, variant.groesse);
+          await bankOeffnen(tester);
+
+          pruefeKosmoLeiste(
+            tester,
+            text: KosmoTexte.bank,
+            randRechts: variant.groesse.width - AppSpacing.s16,
+            rechtsDaneben: find.byKey(const Key('bank_minigame_karte')),
+            abstandRechts: AppSpacing.s24,
+          );
+          expect(
+            tester
+                .getRect(find.byKey(const Key('bank_minigame_karte')))
+                .right,
+            closeTo(variant.groesse.width - AppSpacing.s16, 0.5),
+            reason:
+                'Querformat: Die Startkarte steht rechts neben der Leiste '
+                'am Rand.',
+          );
+          pruefen(tester);
+          waechter.pruefen();
+        },
+      );
+    }
+  });
+
+  /// Simuliert Status- (32 dp) und Navigationsleiste (48 dp) wie auf dem
+  /// Fire HD 10.
+  void mitSystemleisten(WidgetTester tester) {
+    tester.view.padding = FakeViewPadding(
+      top: 32,
+      bottom: 48,
+      left: 0,
+      right: 0,
+    );
+    tester.view.viewPadding = FakeViewPadding(
+      top: 32,
+      bottom: 48,
+      left: 0,
+      right: 0,
+    );
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+  }
+
+  // SafeArea mit simulierten Systemleisten (Fire HD 10: Statusleiste oben,
+  // Navigationsleiste unten) in der kleinsten Querformat-Auflösung – dem
+  // knappesten Fall.
+  for (final variant in zielAufloesungen.where(
+    (v) => v.name == 'quer_1280x800',
+  )) {
+    testWidgets('Bank: SafeArea mit Systemleisten — ${variant.name}', (
+      tester,
+    ) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, variant.groesse);
+      mitSystemleisten(tester);
+
+      await bankOeffnen(tester);
+      pruefen(tester);
+      pruefeSafeArea(tester);
+      waechter.pruefen();
+    });
+  }
+
+  // 12 dp zwischen getrennten Blöcken (UI-Überholung 2, Teil 2 – AP8,
+  // Kriterium 5): Kopfzeile, Sparziel-Karte, Geldsack, Sparschwein-Karte,
+  // Startkarte „Sparabenteuer“ und Kosmo-Leiste der echten Bank – auch bei
+  // knappem Platz (Querformat mit Systemleisten und vollem Geldsack): Die
+  // Abstände bleiben fest, die Grafiken geben den Platz her.
+  group('12 dp zwischen getrennten Blöcken (AP8, AK5)', () {
+    /// Die Blöcke der Bank über ihre sichtbaren Schlüssel: Kopfzeile aus
+    /// Zurück-Kreis und Titel „Bank“, die drei Karten der Szene, Startkarte
+    /// des Minispiels und Kosmo-Leiste. Die Sparschwein-Karte ist der
+    /// Padding-Vorfahre des Drop-Ziels (Karte = Padding mit 16 dp rundum).
+    Map<String, Rect> bankBloecke(WidgetTester tester) {
+      final kopfzeile = tester
+          .getRect(find.byKey(const Key('ort_zurueck_button')))
+          .expandToInclude(tester.getRect(find.text('Bank')));
+      final schweinKarte = find
+          .ancestor(
+            of: find.byKey(const Key('sparschwein_einzahlen')),
+            matching: find.byType(Padding),
+          )
+          .first;
+      return {
+        'Kopfzeile': kopfzeile,
+        'Sparziel-Karte': tester.getRect(
+          find.byKey(const Key('sparziel_anzeige')),
+        ),
+        'Geldsack': tester.getRect(find.byKey(const Key('geldsack'))),
+        'Sparschwein-Karte': tester.getRect(schweinKarte),
+        'Startkarte „Sparabenteuer“': tester.getRect(
+          find.byKey(const Key('bank_minigame_karte')),
+        ),
+        'Kosmo-Leiste': tester.getRect(find.byKey(const Key('companion'))),
+      };
+    }
+
+    for (final variant in zielAufloesungen) {
+      testWidgets(
+        'Bank: Kopfzeile, Sparziel, Geldsack, Sparschwein, Startkarte und Kosmo-Leiste liegen mindestens 12 dp auseinander — ${variant.name}',
+        (tester) async {
+          final waechter = LayoutWaechter();
+          addTearDown(waechter.stoppen);
+          alsAufloesung(tester, variant.groesse);
+          await bankOeffnen(tester);
+
+          final bloecke = bankBloecke(tester);
+          pruefeMindestAbstand(bloecke, wo: 'Bank (${variant.name})');
+
+          // Der Issue-Fehler 8 ist behoben: Die Startkarte steht klar neben
+          // der Kosmo-Blase – nie 4 dp darüber und nie in ihrer Breite.
+          final karte = bloecke['Startkarte „Sparabenteuer“']!;
+          final kosmo = bloecke['Kosmo-Leiste']!;
+          expect(
+            karte.left,
+            greaterThanOrEqualTo(kosmo.right + AppSpacing.s12 - 0.5),
+            reason:
+                'Querformat: Die Startkarte steht rechts neben der '
+                'Kosmo-Leiste.',
+          );
+          pruefen(tester);
+          waechter.pruefen();
+        },
+      );
+    }
+
+    testWidgets(
+      'Bank bei knappem Platz: Querformat 1280×800 mit Systemleisten und fünf Geldstücken im Sack – die Abstände bleiben mindestens 12 dp, die Szene passt unskaliert',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, const Size(1280, 800));
+        // Mit Systemleisten (80 dp weniger Höhe) und dem vollen Geldsack
+        // (5-€-Schein, 2 €, 50 ct, 10 ct, 5 ct) wird die Szene enger.
+        mitSystemleisten(tester);
+        await bankOeffnen(tester, taschengeldCent: 765);
+        expect(
+          find.byKey(const Key('geldsack_500')),
+          findsOneWidget,
+          reason: 'Der Geldsack zeigt die fünf Geldstücke.',
+        );
+
+        final bloecke = bankBloecke(tester);
+        pruefeMindestAbstand(
+          bloecke,
+          wo: 'Bank (quer 1280×800 mit Systemleisten, voller Geldsack)',
+        );
+
+        // Die Szene ist nicht eingeschraubt (FittedBox-Skalierung 1): Das
+        // Sparschwein ist auf dem Bildschirm so groß wie im Layout – die
+        // Touch-Targets bleiben unverkleinert, der Platz kommt aus der
+        // Grafikgröße des Sparschweins (höchstens 320 dp), nicht aus den
+        // Abständen.
+        final schwein = find.byKey(const Key('sparschwein_einzahlen'));
+        final schweinRect = tester.getRect(schwein);
+        final schweinLayout = tester.renderObject<RenderBox>(schwein).size;
+        expect(
+          schweinRect.width,
+          closeTo(schweinLayout.width, 0.5),
+          reason: 'Das Sparschwein ist auf dem Screen so groß wie im Layout.',
+        );
+        expect(
+          schweinRect.width,
+          greaterThanOrEqualTo(200 - 0.5),
+          reason: 'Das Sparschwein bleibt in seiner Untergrenze (200 dp).',
+        );
+        expect(
+          schweinRect.width,
+          lessThanOrEqualTo(320 + 0.5),
+          reason:
+              'Das Sparschwein wächst nicht über seine Normalgröße (320 dp).',
+        );
+        pruefen(tester);
+        waechter.pruefen();
+      },
+    );
+
+    testWidgets(
+      'Gegenprobe: Die Messung meldet eine Startkarte 4 dp über der Kosmo-Blase und eine Sparziel-Karte, die in den Geldsack ragt',
+      (tester) async {
+        Rect r(double l, double t, double w, double h) =>
+            Rect.fromLTWH(l, t, w, h);
+        // Die Blöcke wie am alten Bank-Screen (Issue, Fehler 8).
+        final alt = abstandBefunde({
+          'Kopfzeile': r(16, 12, 400, 56),
+          'Sparziel-Karte': r(100, 100, 400, 104),
+          'Geldsack': r(100, 200, 400, 280),
+          'Sparschwein-Karte': r(100, 490, 400, 260),
+          'Startkarte „Sparabenteuer“': r(300, 756, 400, 96),
+          'Kosmo-Leiste': r(16, 856, 1248, 104),
+        });
+        expect(
+          alt.any(
+            (b) =>
+                b.contains('Startkarte') &&
+                b.contains('Kosmo-Leiste') &&
+                b.contains('4.0 dp'),
+          ),
+          isTrue,
+          reason: 'Die Messung muss die alten 4 dp melden: ${alt.join(' ')}',
+        );
+        expect(
+          alt.any(
+            (b) =>
+                b.contains('Sparziel-Karte') &&
+                b.contains('Geldsack') &&
+                b.contains('überlappen'),
+          ),
+          isTrue,
+          reason:
+              'Die Messung muss die überlappende Szene melden: ${alt.join(' ')}',
+        );
+        expect(
+          abstandBefunde({
+            'Kopfzeile': r(16, 12, 400, 56),
+            'Sparziel-Karte': r(100, 100, 400, 104),
+            'Geldsack': r(100, 216, 400, 280),
+            'Sparschwein-Karte': r(100, 508, 400, 260),
+            'Startkarte „Sparabenteuer“': r(300, 780, 400, 96),
+            'Kosmo-Leiste': r(16, 888, 1248, 104),
+          }),
+          isEmpty,
+          reason: 'Mit 12 dp überall ist die Messung still.',
+        );
+      },
+    );
+  });
+
+  testWidgets(
+    'Bank-Aktionen: Münze einzahlen, Sparziel feiern, Minispiel starten, zurück (AK22–AK24)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, const Size(1280, 800));
+
+      // 1) Einzahlen: Die 2-€-Münze aus dem Geldsack in das Sparschwein
+      //    ziehen – Kontostand und Füllstand wachsen sofort sichtbar.
+      await bankOeffnen(tester, taschengeldCent: 200, sparzielCent: 500);
+      await ziehe(
+        tester,
+        find.byKey(const Key('geldsack_200')),
+        find.byKey(const Key('sparschwein_einzahlen')),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.text('2,00 € / 5,00 €'),
+        findsOneWidget,
+        reason: 'Der Kontostand wächst mit der Einzahlung.',
+      );
+      expect(
+        find.byKey(const Key('geldsack_leer')),
+        findsOneWidget,
+        reason:
+            'Ohne Taschengeld erklärt der Geldsack freundlich, was zu tun ist.',
+      );
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsNothing,
+        reason: 'Kurz vor dem Ziel wird noch nicht gefeiert.',
+      );
+      pruefen(tester, muenzeImSack: false);
+
+      // 2) Sparziel feiern: Erreicht genau diese Einzahlung das Ziel, erscheint
+      //    die Feier als modales Overlay – nur ihr Weiter-Button ist bedienbar.
+      await bankOeffnen(tester, taschengeldCent: 500, sparzielCent: 500);
+      await ziehe(
+        tester,
+        find.byKey(const Key('geldsack_500')),
+        find.byKey(const Key('sparschwein_einzahlen')),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsOneWidget,
+        reason: 'Das Erreichen des Sparziels wird gefeiert.',
+      );
+      // Die drei Sterne der Feier; der vierte Stern auf dem Screen gehört zur
+      // Schwierigkeit der Minispiel-Karte darunter (vorher ein anderes Glyph).
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('sparziel_feier')),
+          matching: symbol(Symbol.stern),
+        ),
+        findsNWidgets(3),
+      );
+      pruefeInteraktiv(
+        tester,
+        finder: find.byKey(const Key('sparziel_feier_weiter')),
+        name: 'Feier-Weiter-Button',
+      );
+      // Während die Feier offen ist, ist die Bank darunter blockiert.
+      expect(
+        find.byKey(const Key('ort_zurueck_button')).hitTestable(),
+        findsNothing,
+        reason: 'Die Feier verhält sich wie ein Dialog: darunter gesperrt.',
+      );
+      await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('sparziel_feier')), findsNothing);
+      expect(
+        find.text('5,00 € / 5,00 €'),
+        findsOneWidget,
+        reason: 'Nach der Feier bleibt der volle Kontostand sichtbar.',
+      );
+      pruefen(tester, muenzeImSack: false);
+
+      // 3) Minispiel starten: Die Auswahl-Karte öffnet das Sparabenteuer.
+      await tester.tap(find.byKey(const Key('bank_minigame_karte')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('spiel_screen_sparabenteuer_werfen')),
+        findsOneWidget,
+        reason: 'Die Auswahl-Karte muss das Minispiel öffnen.',
+      );
+
+      // 4) Zurück in die Spielwelt – vom Minispiel und von der Bank.
+      await tester.tap(find.byKey(const Key('spiel_zurueck_button')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('ort_screen_bank')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ort_zurueck_button')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('ort_screen_bank')),
+        findsNothing,
+        reason: 'Der Zurück-Kreis führt zurück in die Spielwelt.',
+      );
+      waechter.pruefen();
+    },
+  );
+}

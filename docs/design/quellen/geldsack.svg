@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 120">
+<!-- Geldsack (Bank): Stoffsack mit Zugband und Münze, im Stil der übrigen Grafiken (Verläufe, keine Kontur) -->
+<defs>
+ <radialGradient id="stoff" cx="38%" cy="35%" r="75%"><stop offset="0" stop-color="#F2D29B"/><stop offset=".6" stop-color="#DDAE68"/><stop offset="1" stop-color="#B98243"/></radialGradient>
+ <linearGradient id="kragen" x1="0" x2="1"><stop offset="0" stop-color="#E9C17F"/><stop offset="1" stop-color="#C08A48"/></linearGradient>
+ <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A6B"/><stop offset="1" stop-color="#E8543F"/></linearGradient>
+ <radialGradient id="muenze" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FFF4B8"/><stop offset=".5" stop-color="#FFCB3D"/><stop offset="1" stop-color="#E89A00"/></radialGradient>
+ <radialGradient id="schatten" r="50%"><stop offset="0" stop-color="#140C2E" stop-opacity=".35"/><stop offset="1" stop-color="#140C2E" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="75" cy="113" rx="50" ry="6" fill="url(#schatten)"/>
+<!-- Kragen oben: gerafft, leicht ausgestellt -->
+<path d="M54 14c6 4 10-2 14 2s8-3 12 1 9-2 14 1c-2 10-8 18-10 26H66c-2-8-9-17-12-30z" fill="url(#kragen)"/>
+<path d="M60 20c3 7 6 14 7 22M75 18v24M90 20c-3 7-6 14-7 22" stroke="#A9733A" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" fill="none"/>
+<!-- Bauch -->
+<path d="M66 42C34 48 16 72 18 92c2 14 22 22 57 22s55-8 57-22c2-20-16-44-48-50z" fill="url(#stoff)"/>
+<path d="M34 76c4-14 16-24 30-28" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".45"/>
+<path d="M28 100c14 6 30 8 47 8" stroke="#9C6A33" stroke-opacity=".35" stroke-width="3" stroke-linecap="round" fill="none"/>
+<!-- Zugband mit Schleife -->
+<rect x="60" y="38" width="30" height="9" rx="4.5" fill="url(#band)"/>
+<path d="M75 42c-6-8-18-12-20-6s10 9 20 6z" fill="#FF7A5C"/>
+<path d="M75 42c6-8 18-12 20-6s-10 9-20 6z" fill="#FF7A5C"/>
+<path d="M73 44c-3 6-8 11-12 12M77 44c3 6 8 11 12 12" stroke="#F0624A" stroke-width="4" stroke-linecap="round" fill="none"/>
+<circle cx="75" cy="42" r="4.5" fill="#FFA58C"/>
+<!-- Münze -->
+<circle cx="75" cy="83" r="20" fill="#D88A00"/>
+<circle cx="75" cy="81" r="20" fill="url(#muenze)"/>
+<circle cx="75" cy="81" r="15.5" fill="none" stroke="#E8A41A" stroke-width="2"/>
+<text x="75" y="89" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="22" fill="#A86800">€</text>
+<path d="M64 72c2-3 5-5 8-6" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>
+</svg>

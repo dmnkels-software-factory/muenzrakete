@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- Münz-Symbol für Kontostand-Chips (HUD, Bank) -->
+<defs><radialGradient id="m" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FFF4B8"/><stop offset=".5" stop-color="#FFCB3D"/><stop offset="1" stop-color="#E89A00"/></radialGradient></defs>
+<circle cx="32" cy="34" r="28" fill="#C97F00"/>
+<circle cx="32" cy="31" r="28" fill="url(#m)"/>
+<circle cx="32" cy="31" r="21.5" fill="none" stroke="#E8A41A" stroke-width="2.5"/>
+<text x="32" y="42" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="30" fill="#A86800">€</text>
+<path d="M16 22c3-5 7-8 12-9.5" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".7"/>
+</svg>

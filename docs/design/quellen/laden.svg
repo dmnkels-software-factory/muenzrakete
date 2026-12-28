@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 560 330">
+<!-- Marktstand-Szene. Waren werden von szenen_bauen.py als Bilder eingesetzt ({{apfel}}, {{buch}}, {{ball}}). -->
+<defs>
+ <linearGradient id="wand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6E6"/><stop offset="1" stop-color="#F6E2C6"/></linearGradient>
+ <linearGradient id="brett" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9955A"/><stop offset="1" stop-color="#B36E36"/></linearGradient>
+ <linearGradient id="theke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D99A5E"/><stop offset="1" stop-color="#B8723A"/></linearGradient>
+ <linearGradient id="rot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A7A"/><stop offset="1" stop-color="#F0584A"/></linearGradient>
+ <linearGradient id="kasse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A55B8"/><stop offset="1" stop-color="#4A3790"/></linearGradient>
+ <radialGradient id="ws" r="50%"><stop offset="0" stop-color="#7A4A1E" stop-opacity=".3"/><stop offset="1" stop-color="#7A4A1E" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="560" height="330" fill="url(#wand)"/>
+<!-- Markise: gestreift, mit Bogenkante -->
+<g>
+ <rect width="560" height="44" fill="#fff"/>
+ <g fill="url(#rot)">
+  <rect x="0" width="70" height="44"/><rect x="140" width="70" height="44"/><rect x="280" width="70" height="44"/><rect x="420" width="70" height="44"/>
+ </g>
+ <g>
+  <path d="M0 44h70a35 22 0 0 1-70 0z" fill="#F0584A"/><path d="M70 44h70a35 22 0 0 1-70 0z" fill="#FFFFFF"/>
+  <path d="M140 44h70a35 22 0 0 1-70 0z" fill="#F0584A"/><path d="M210 44h70a35 22 0 0 1-70 0z" fill="#FFFFFF"/>
+  <path d="M280 44h70a35 22 0 0 1-70 0z" fill="#F0584A"/><path d="M350 44h70a35 22 0 0 1-70 0z" fill="#FFFFFF"/>
+  <path d="M420 44h70a35 22 0 0 1-70 0z" fill="#F0584A"/><path d="M490 44h70a35 22 0 0 1-70 0z" fill="#FFFFFF"/>
+ </g>
+ 
+</g>
+<!-- Regal oben -->
+<ellipse cx="96" cy="140" rx="30" ry="4" fill="url(#ws)"/><ellipse cx="176" cy="140" rx="30" ry="4" fill="url(#ws)"/>
+<ellipse cx="270" cy="140" rx="26" ry="4" fill="url(#ws)"/><ellipse cx="370" cy="140" rx="30" ry="4" fill="url(#ws)"/><ellipse cx="464" cy="140" rx="30" ry="4" fill="url(#ws)"/>
+<image x="66" y="78" width="60" height="63" href="{{apfel}}"/>
+<image x="146" y="78" width="60" height="63" href="{{apfel}}"/>
+<image x="246" y="76" width="48" height="63" href="{{buch}}"/>
+<image x="340" y="73" width="60" height="70" href="{{ball}}"/>
+<image x="434" y="73" width="60" height="70" href="{{ball}}"/>
+<rect x="40" y="140" width="480" height="12" rx="6" fill="url(#brett)"/>
+<rect x="48" y="150" width="8" height="10" rx="2" fill="#A0602E"/><rect x="504" y="150" width="8" height="10" rx="2" fill="#A0602E"/>
+<!-- Regal unten (endet vor der Kasse) -->
+<ellipse cx="96" cy="226" rx="26" ry="4" fill="url(#ws)"/><ellipse cx="184" cy="226" rx="30" ry="4" fill="url(#ws)"/><ellipse cx="276" cy="226" rx="30" ry="4" fill="url(#ws)"/>
+<image x="72" y="163" width="48" height="63" href="{{buch}}"/>
+<image x="154" y="159" width="60" height="70" href="{{ball}}"/>
+<image x="246" y="164" width="60" height="63" href="{{apfel}}"/>
+<rect x="40" y="226" width="300" height="12" rx="6" fill="url(#brett)"/>
+<rect x="48" y="236" width="8" height="10" rx="2" fill="#A0602E"/><rect x="324" y="236" width="8" height="10" rx="2" fill="#A0602E"/>
+<!-- Theke -->
+<rect x="0" y="262" width="560" height="68" fill="url(#theke)"/>
+<rect x="0" y="256" width="560" height="14" rx="4" fill="#F0C089"/>
+<g stroke="#A8652F" stroke-opacity=".35" stroke-width="3"><path d="M0 296h560"/></g>
+<!-- Kasse steht auf der Theke -->
+<rect x="384" y="244" width="140" height="14" rx="5" fill="#3B2B78"/>
+<rect x="392" y="170" width="124" height="80" rx="14" fill="url(#kasse)"/>
+<rect x="404" y="182" width="100" height="32" rx="8" fill="#8EF0C6"/>
+<text x="496" y="205" text-anchor="end" font-family="Poppins" font-weight="700" font-size="20" fill="#14553E">2,50 €</text>
+<g fill="#8F7BE0"><rect x="408" y="224" width="20" height="10" rx="3"/><rect x="434" y="224" width="20" height="10" rx="3"/><rect x="460" y="224" width="20" height="10" rx="3"/><rect x="486" y="224" width="18" height="10" rx="3"/></g>
+</svg>
