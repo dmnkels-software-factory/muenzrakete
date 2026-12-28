@@ -43,7 +43,8 @@ import 'welten_kit.dart';
 ///    der Geldstadt, tippt in der Spielwelt rechts oben auf den Kosmo-Knopf,
 ///    sieht im Charakterbogen seine Figur und sein bisheriges Alter, hört
 ///    Kosmos Aufruf („Tippe dein neues Alter an.“), tippt die neue Zahl 10 an
-///    (ohne Tastatur, ≥ 72 dp, nicht wegklickbar), bestätigt mit „Los geht's!“
+///    (ohne Tastatur, ≥ 72 dp; ohne Wahl schließt der Bogen, das Alter bleibt),
+///    bestätigt mit „Los geht's!“
 ///    und startet die App neu: Alter 10, Charakter und Fortschritt kommen aus
 ///    der Datei zurück; im Charakterbogen steht 10 hervorgehoben.
 /// 2. Nebenzweige: Tippen des bisherigen Alters speichert nicht doppelt;
@@ -247,7 +248,9 @@ void main() {
   /// Figur und bisheriges [erwartetesAlter], Kosmos Aufruf als Text und
   /// Sprachausgabe, genau die fünf Zahlenknöpfe 6–10 (≥ 72 dp, ohne
   /// Überlappung, [erwartetesAlter] hervorgehoben), keine Tastatur, kein
-  /// Weiter vor der Wahl, nicht wegklickbar.
+  /// Weiter vor der Wahl. Ohne Wahl schließt der Bogen gefahrlos (Tipp neben
+  /// die Karte, Zurück-Geste – das Alter bleibt); der Bogen ist danach wieder
+  /// geöffnet, die folgenden Schritte tippen weiter in ihm.
   Future<void> pruefeCharakterbogen(
     WidgetTester tester, {
     required int erwartetesAlter,
@@ -344,25 +347,68 @@ void main() {
       reason: '$grund: Keine Tastatur angemeldet.',
     );
 
-    // Vor der Wahl kein Weiter-Knopf; Antippen daneben / Zurück schließt nicht.
+    // Vor der Wahl kein Weiter-Knopf. Ohne Wahl lässt sich der Bogen schließen
+    // (Issue „Alters-Dialog: ohne Auswahl nicht schließbar“): Der Tipp neben
+    // die Karte und die Zurück-Geste schließen ihn, ohne das Alter zu ändern;
+    // danach ist die Spielwelt bedienbar und der Bogen öffnet erneut.
     expect(
       find.byKey(AltersDialog.weiterKnopf),
       findsNothing,
       reason: '$grund: Vor dem Tipp gibt es kein „Los geht\'s!“.',
     );
+    expect(
+      find.byKey(AltersDialog.schliessKnopf),
+      findsOneWidget,
+      reason: '$grund: Der Bogen zeigt den Schließen-Knopf.',
+    );
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     expect(
       karte,
+      findsNothing,
+      reason: '$grund: Antippen neben der Karte schließt den Bogen.',
+    );
+    expect(
+      find.byKey(const Key('welt_zurueck_button')).hitTestable(),
       findsOneWidget,
-      reason: '$grund: Antippen neben der Karte schließt den Bogen nicht.',
+      reason: '$grund: Nach dem Schließen ist die Spielwelt bedienbar.',
+    );
+    expect(
+      hauptdateiLesen()!['alter'],
+      erwartetesAlter,
+      reason: '$grund: Schließen per Tipp neben der Karte ändert das Alter '
+          'nicht.',
+    );
+    await tester.tap(find.byKey(const Key('kosmo_knopf')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(
+      karte,
+      findsOneWidget,
+      reason: '$grund: Der Bogen lässt sich nach dem Schließen erneut öffnen.',
     );
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     expect(
       karte,
+      findsNothing,
+      reason: '$grund: Die Zurück-Taste schließt den Bogen.',
+    );
+    expect(
+      hauptdateiLesen()!['alter'],
+      erwartetesAlter,
+      reason: '$grund: Schließen per Zurück-Taste ändert das Alter nicht.',
+    );
+    await tester.tap(find.byKey(const Key('kosmo_knopf')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(
+      karte,
       findsOneWidget,
-      reason: '$grund: Die Zurück-Taste schließt den Bogen nicht.',
+      reason: '$grund: Der Bogen ist nach dem Schließen wieder offen.',
+    );
+    expect(
+      bogenAlterText(tester),
+      '$erwartetesAlter',
+      reason: '$grund: Das Alter im Kopf ist nach dem Schließen unverändert.',
     );
   }
 
