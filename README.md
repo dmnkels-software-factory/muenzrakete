@@ -992,7 +992,10 @@ lib/
     screens/alters_abfrage/    AltersAbfrageScreen: Start-Route bei Spielstand
                                 ohne Alter (AP2) – Kosmo fragt das Alter einmalig
     screens/start_screen.dart   Start-Screen; erster Start = Charaktererstellung
-                                (zuvor Altersabfrage, AP2)
+                                (zuvor Altersabfrage, AP2); Begrüßung mit
+                                Spielstand im Handy-Querformat kompakt (Rakete
+                                96 statt 180 dp, Kopf-Rakete 48, 8 dp Abstand,
+                                FittedBox scaleDown; Tablets unverändert)
     screens/character_creation/ Bedienfeld: Live-Vorschau-Karte und Auswahl-Karte
                                 mit Auswahl-Chips für Frisur und Gesicht statt
                                 Pfeil-Karussells (AP6 der UI-Überholung 2,
@@ -1506,6 +1509,15 @@ test/abnahme/figur_oben_rechts_ap1_test.dart Abnahme AP1 des Issues
                                 Garderobe nicht, Tipp auf den Kleidungs-Knopf
                                 öffnet sie, Garderobe und Kosmo-Knopf laufen
                                 weiter – 5 Tests auf 1280×800 und 1920×1200
+test/abnahme/start_screen_kompakt_test.dart Layout-Test zu AP1 des Issues
+                                „Startbildschirm: ‚Los geht's!‘ verdeckt die
+                                Begrüßung“ (laut Issue von Entwicklung
+                                angelegt): Start-Begrüßung auf dem Pixel 7 Pro
+                                (891×411 dp, Status- und Gestenleiste 24/24) –
+                                Begrüßung, große Rakete (96 dp) und „Los geht's!“
+                                überlappen sich nicht, liegen im Bild, kein
+                                Overflow; Gegenprobe Tablet 1280×800: Rakete
+                                180 dp, Layout unverändert
 test/REGRESSION.md              Entfernte Abnahme-Dateien mit dem verbleibenden
                                 Test derselben Abdeckung (Issue „Testsuite
                                 verschlanken“; abgeschlossen für alle sechs
@@ -1636,6 +1648,36 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Startbildschirm kompakt: Begrüßung, Rakete und Knopf ohne
+  Überlappung** (Issue „Startbildschirm: ‚Los geht's!‘ verdeckt die
+  Begrüßung“, umgesetzt): `lib/ui/screens/start_screen.dart` baut die
+  Begrüßung mit vorhandenem Spielstand im kompakten Phone-Querformat
+  (verfügbare Höhe unter 480 dp, derselbe Breakpoint wie das Gerüst der
+  Spiel-Screens) mit kleinerer Rakete (96 statt 180 dp), kleinerer Kopf-Rakete
+  (48 statt 74 dp) und 8 statt 24 dp Abstand; die Column aus Rakete und
+  Begrüßung sitzt in `FittedBox(fit: BoxFit.scaleDown)` mit
+  `MainAxisSize.min`, der Startknopf bleibt außerhalb (seine Trefferfläche
+  skaliert nie mit). Auf dem Pixel 7 Pro (891×411 dp, je 24 dp Status- und
+  Gestenleiste) lief die Begrüßungs-Column vorher 39 dp über den Knopf
+  („RenderFlex overflowed by 39 pixels“, der Satz lag unter „Los geht's!“);
+  jetzt steht alles getrennt im Bild. Tablets (1280×800, 1920×1200) bleiben
+  pixelgleich: Rakete 180, Abstand 24, Kopf-Rakete 74, die bestehenden
+  Goldens (`start_begruessung_*`, `start_erstellung_*`) bestehen ohne
+  Neu-Erzeugung. Eine Abweichung vom Issue in einem Punkt: Der Start-Screen
+  hängt nicht im `SpielGerüst`, deshalb sieht `SpielGeruest.istKompakt`
+  seinen Scope nie – die Kompaktentscheidung kommt aus
+  `istSpielGeruestKompaktAuf(context)` (dieselbe Schwelle 480 dp, wie
+  `world_screen.dart` und die Level-Feier sie nutzen). Keine neuen Pakete,
+  keine Material-Icons, Werte aus `lib/ui/theme.dart` (`AppSpacing.s8` war
+  vorhanden). Tests: `test/abnahme/start_screen_kompakt_test.dart` (neu, laut
+  Issue von Entwicklung angelegt: 891×411 mit 24/24-dp-Leisten – Rechtecke von
+  Begrüßung, großer Rakete und `start_button` paarweise ohne Überlappung und
+  im Bild, Rakete ≤ 96 dp, kein Overflow, „Los geht's!“ startet in die
+  Spielwelt; gegen den Stand vorher rot – „RenderFlex overflowed by 39
+  pixels“ – jetzt grün; dazu die Gegenprobe Tablet 1280×800 mit Rakete
+  180 dp). Offen: Der Zweig mit Charaktererstellung hat laut Issue denselben
+  Platzmangel im Handy-Querformat, ist aber ausdrücklich außerhalb des
+  Umfangs (nur die Kopf-Rakete teilt sich die kompakte Größe).
 - **AP3 und AP4 – Neue Charakter-Bilder** (Issue „Neue Bilder übernehmen
   (App-Symbol, Münzen, Charakter)“, umgesetzt): Die 61 Ebenen unter
   `assets/images/charakter/` sind byte-identisch aus den freigegebenen Vorlagen
