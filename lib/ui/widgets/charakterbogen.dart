@@ -18,12 +18,19 @@ import 'companion.dart';
 /// die Figur des Kindes mit dem Alter als große Zahl. Die getippte Zahl
 /// speichert [GameState.alterSetzen] sofort (lokal, überlebt den Neustart);
 /// „Los geht's!“ schließt den Bogen und die Spielwelt ist wieder bedienbar.
+///
+/// Anders als die Pflichtabfrage ohne gespeichertes Alter lässt sich der
+/// Bogen ohne Wahl schließen (Issue „Alters-Dialog: ohne Auswahl nicht
+/// schließbar“): über den Schließen-Knopf der Karte
+/// ([AltersDialog.schliessKnopf]), die Zurück-Geste oder einen Tipp neben die
+/// Karte – das Alter bleibt dabei unverändert. Ein Kind, das den Knopf oben
+/// rechts versehentlich antippt, muss so kein Alter wählen.
 void zeigeCharakterbogen(BuildContext context, GameState stand) {
   showGeneralDialog<void>(
     context: context,
-    // Wie beim Alters-Dialog: ohne Wahl geht es nicht weiter. Das bisherige
-    // Alter steht bereits hervorgehoben – ein Tipp darauf ändert nichts.
-    barrierDismissible: false,
+    // Ein Tipp neben die Karte schließt den Bogen – gefahrlos, weil das Alter
+    // nur durch das Antippen einer Zahl geändert wird, nie durch Schließen.
+    barrierDismissible: true,
     barrierColor: AppColors.scrim,
     barrierLabel: 'Dein Alter',
     transitionDuration: const Duration(milliseconds: 300),
@@ -36,7 +43,9 @@ void zeigeCharakterbogen(BuildContext context, GameState stand) {
 }
 
 /// Charakterbogen (AP3): der [AltersDialog] im Änder-Modus über dem Kopf
-/// aus Figur und Alter ([CharakterKopf]).
+/// aus Figur und Alter ([CharakterKopf]) – als abbrechbarer Dialog
+/// (`abbrechbar: true`): Schließen-Knopf, Zurück-Geste und Tipp daneben
+/// beenden ihn, ohne das Alter zu ändern.
 class Charakterbogen extends StatelessWidget {
   const Charakterbogen({super.key, required this.stand});
 
@@ -60,6 +69,8 @@ class Charakterbogen extends StatelessWidget {
       // Querformat“, AP1): `cb_alters_karte`, `cb_kosmo_text`,
       // `cb_alters_knopf_6` …
       schluesselPraefix: schluesselPraefix,
+      // Der Bogen ist die optionale Abfrage: schließbar ohne Wahl.
+      abbrechbar: true,
       kopf: (wahl) => CharakterKopf(
         character: stand.character,
         outfits: stand.angezogeneOutfits,

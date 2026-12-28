@@ -5,6 +5,7 @@ import '../../core/services/sound.dart';
 import '../../core/services/speech.dart';
 import '../theme.dart';
 import 'alters_picker.dart';
+import 'back_circle_button.dart';
 import 'companion.dart';
 import 'dialog_karte.dart';
 import 'symbol_bild.dart';
@@ -56,6 +57,16 @@ const double _kopfHoehe = 96;
 /// plus Innenabstand um das 36-dp-Symbol).
 const double _weiterHoehe = 60;
 
+/// Höhe des Schließen-Knopfs des abbrechbaren Dialogs in dp: der Standard-
+/// Durchmesser des [BackCircleButton] ([AppTouch.comfort]), der nicht
+/// umgestylt wird (Entwurf „Alters-Dialog: ohne Auswahl nicht schließbar“,
+/// Abschnitt 5).
+const double _schliessHoehe = AppTouch.comfort;
+
+/// Abstand zwischen der Schließen-Zeile und dem Inhalt darunter in dp
+/// (Entwurf, Abschnitt 5: eigene Zeile oben in der Karte, linksbündig).
+const double _abstandSchliessen = AppSpacing.s16;
+
 /// Öffnet den [AltersDialog] modal über den aktuellen Screen und liefert das
 /// gewählte Alter – oder `null`, wenn die Route ohne Wahl geschlossen wird
 /// (passiert regulär nicht: Der Dialog lässt sich nicht wegklicken).
@@ -102,9 +113,18 @@ Future<int?> zeigeAltersDialog(
 /// „Alter wählen“): Kosmo fragt „Wie alt bist du?“ – als Sprechblase **und**
 /// per Sprachausgabe (das Kind muss nicht lesen können) –, darunter der
 /// [AltersPicker] mit den fünf Zahlenknöpfen. Erst die Zahl, dann „Los
-/// geht's!“: Ohne Wahl gibt es keinen Weiter-Knopf, die Karte lässt sich
-/// nicht wegklicken (barrierDismissible fals) und die Zurück-Taste schließt
-/// sie nicht ([PopScope]).
+/// geht's!“: Ohne Wahl gibt es keinen Weiter-Knopf.
+///
+/// Zwei Modi ([abbrechbar], Issue „Alters-Dialog: ohne Auswahl nicht
+/// schließbar“): Die **Pflichtabfrage** (Standard, `abbrechbar: false`; die
+/// einmalige Abfrage ohne gespeichertes Alter und die Charaktererstellung)
+/// lässt sich nicht wegklicken – weder die Zurück-Geste ([PopScope]) noch ein
+/// Tipp neben die Karte (der Aufrufer öffnet sie mit `barrierDismissible:
+/// false`) –, und sie zeigt keinen Schließen-Knopf. Der **abbrechbare Dialog**
+/// (nur der [Charakterbogen] über den Knopf oben rechts, `abbrechbar: true`)
+/// hat oben in der Karte einen Schließen-Knopf ([schliessKnopf]) und lässt
+/// sich per Knopf, Zurück-Geste und Tipp neben die Karte schließen – in
+/// allen drei Fällen ohne Ergebnis und ohne das Alter zu ändern.
 ///
 /// Nach der Wahl liest Kosmo die Bestätigung vor („Du bist 7. Ich passe die
 /// Spiele für dich an.“) und die Zahl bleibt hervorgehoben; der Weiter-Knopf
@@ -127,6 +147,13 @@ Future<int?> zeigeAltersDialog(
 /// kompakten Reihe) – nie die Schriften (Kosmo-Text, große Zahlen) und nie
 /// die Trefffläche der Knöpfe. So liegen alle fünf Zahlenknöpfe in jedem
 /// Format vollständig in der Karte, ohne Scrollen.
+///
+/// Der Schließen-Knopf des abbrechbaren Dialogs steht in einer eigenen,
+/// linksbündigen Zeile oben in der Karte (Entwurf, Abschnitt 5); bei
+/// `abbrechbar: false` entsteht kein Leerraum – die Pflichtabfrage bleibt
+/// pixelidentisch. Reicht die Höhe nicht aus (kompakte Anordnung), rückt er
+/// wie der Kopf in die kompakte Reihe neben Kosmo, statt die Karte zu
+/// über das Bild zu bringen.
 class AltersDialog extends StatefulWidget {
   const AltersDialog({
     super.key,
@@ -138,6 +165,7 @@ class AltersDialog extends StatefulWidget {
     this.frage = KosmoTexte.alterFragen,
     this.kopf,
     this.schluesselPraefix = '',
+    this.abbrechbar = false,
   });
 
   /// Bisheriges Alter (hervorgehoben, ohne Weiter-Knopf) oder `null`.
@@ -176,8 +204,24 @@ class AltersDialog extends StatefulWidget {
   /// `alter_weiter`) bleiben unverändert.
   final String schluesselPraefix;
 
+  /// `true` → der Dialog lässt sich ohne Wahl schließen (Issue „Alters-Dialog:
+  /// ohne Auswahl nicht schließbar“, Akzeptanzkriterium 1–3): ein
+  /// [BackCircleButton] mit [Symbol.pfeilLinks] oben in der Karte
+  /// ([schliessKnopf], Label „Schließen“) ruft `Navigator.pop`, die
+  /// Zurück-Geste ([PopScope]) und ein Tipp neben die Karte beenden ihn ebenfalls
+  /// – immer ohne Ergebnis, das Alter bleibt unverändert. `false` (Standard) →
+  /// Pflichtabfrage: kein Schließen-Knopf, kein Wegklicken; die einmalige
+  /// Abfrage ohne gespeichertes Alter bleibt Pflicht.
+  final bool abbrechbar;
+
   /// Testschlüssel des Weiter-Knopfs.
   static const Key weiterKnopf = Key('alter_weiter');
+
+  /// Testschlüssel des Schließen-Knopfs (nur bei [abbrechbar]).
+  static const Key schliessKnopf = Key('alter_schliessen');
+
+  /// Label des Schließen-Knopfs (Semantik, Screenreader).
+  static const String schliessLabel = 'Schließen';
 
   /// Testschlüssel der Karten-Hülle (`<praefix>alters_karte`).
   static Key kartenSchluessel([String praefix = '']) =>
@@ -196,13 +240,15 @@ class AltersDialog extends StatefulWidget {
     required bool mitWeiter,
     required double innen,
     required double kosmo,
+    bool mitSchliessen = false,
   }) =>
       2 * innen +
       kosmo +
       (mitKopf ? _kopfHoehe + _abstandKopf : 0) +
       _abstandPicker +
       AltersPicker.knopfGroesse +
-      (mitWeiter ? _abstandWeiter + _weiterHoehe : 0);
+      (mitWeiter ? _abstandWeiter + _weiterHoehe : 0) +
+      (mitSchliessen ? _schliessHoehe + _abstandSchliessen : 0);
 
   @override
   State<AltersDialog> createState() => _AltersDialogState();
@@ -231,13 +277,23 @@ class _AltersDialogState extends State<AltersDialog> {
     Navigator.of(context).pop(alter);
   }
 
+  /// Schließen-Knopf des abbrechbaren Dialogs: beendet den Dialog **ohne**
+  /// Ergebnis. Das Schließen selbst ändert das Alter nicht (eine vorher
+  /// getippte Zahl ist – wie bisher – schon beim Tipp gespeichert).
+  void _schliessen() {
+    _sound?.play(SoundEffekt.klick);
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final wahl = _wahl ?? widget.gewaehlt;
     final bestaetigt = _wahl != null;
     final praefix = widget.schluesselPraefix;
     return PopScope(
-      canPop: false,
+      // Pflichtabfrage: die Zurück-Geste schließt nicht. Abbrechbarer Dialog:
+      // sie schließt – ohne Ergebnis, das Alter bleibt.
+      canPop: widget.abbrechbar,
       child: SafeArea(
         child: Center(
           child: Padding(
@@ -258,6 +314,7 @@ class _AltersDialogState extends State<AltersDialog> {
                           mitWeiter: true,
                           innen: _innenAbstand,
                           kosmo: _kosmoGroesse,
+                          mitSchliessen: widget.abbrechbar,
                         );
                 final innen = eng ? _innenAbstandEng : _innenAbstand;
                 // Nur bei begrenzter Höhe dürfen die Lücken nachgeben
@@ -279,6 +336,18 @@ class _AltersDialogState extends State<AltersDialog> {
                     kompakt: eng,
                   ),
                 );
+                // Schließen-Knopf nur im abbrechbaren Dialog (Entwurf: der
+                // BackCircleButton bleibt, wie er ist – Kreisfläche, Pfeil,
+                // Press-Feedback). In der Pflichtabfrage entsteht kein
+                // Leerraum.
+                final schliessen = widget.abbrechbar
+                    ? BackCircleButton(
+                        key: AltersDialog.schliessKnopf,
+                        symbol: Symbol.pfeilLinks,
+                        semantischesLabel: AltersDialog.schliessLabel,
+                        onTap: _schliessen,
+                      )
+                    : null;
                 return ConstrainedBox(
                   constraints: _kartenBreite.copyWith(maxHeight: verfuegbar),
                   child: KeyedSubtree(
@@ -292,15 +361,32 @@ class _AltersDialogState extends State<AltersDialog> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             if (widget.kopf != null && eng)
+                              // Knappe Höhe: Schließen-Knopf und Kopf stehen
+                              // neben Kosmo in einer Reihe (wie bisher nur
+                              // der Kopf) – die Karte wird nicht höher.
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
+                                  if (schliessen != null) ...[
+                                    schliessen,
+                                    const SizedBox(width: AppSpacing.s16),
+                                  ],
                                   widget.kopf!(wahl),
                                   const SizedBox(width: AppSpacing.s16),
                                   Expanded(child: kosmo),
                                 ],
                               )
                             else ...[
+                              if (schliessen != null) ...[
+                                // Eigene Zeile oben in der Karte, linksbündig.
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: schliessen,
+                                ),
+                                luecke(
+                                  eng ? _abstandEng : _abstandSchliessen,
+                                ),
+                              ],
                               if (widget.kopf != null) ...[
                                 widget.kopf!(wahl),
                                 luecke(_abstandKopf),

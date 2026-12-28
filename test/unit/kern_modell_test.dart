@@ -4269,18 +4269,38 @@ void gruppeAlter() {
           reason: 'Das Alter $alter ist antippbar.',
         );
       }
-      // Ohne Wahl lässt sich der Bogen nicht wegklicken.
+      // Ein Tipp neben die Karte schließt den Bogen seit Issue „Alters-Dialog:
+      // ohne Auswahl nicht schließbar“ – ohne Wahl und ohne Änderung.
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(
         find.byKey(const Key('alter_karte')),
+        findsNothing,
+        reason: 'Antippen neben der Karte schließt den Bogen.',
+      );
+      expect(
+        find.byKey(const Key('welt_zurueck_button')),
         findsOneWidget,
-        reason: 'Antippen neben der Karte schließt nichts.',
+        reason: 'Das Kind steht wieder in der Spielwelt.',
       );
       expect(
         (await persistenz.load())?['alter'],
         7,
         reason: 'Ohne Wahl ist das Alter unverändert.',
+      );
+      // Der Bogen öffnet wieder; die Zahl ist weiter hervorgehoben.
+      await tester.tap(find.byKey(const Key('kosmo_knopf')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('alter_karte')),
+        findsOneWidget,
+        reason: 'Der Kosmo-Knopf öffnet den Charakterbogen erneut.',
+      );
+      expect(
+        grosseZahl(),
+        '7',
+        reason: 'Nach dem Schließen ohne Wahl zeigt der Bogen weiter das '
+            'bisherige Alter.',
       );
 
       // Die neue Zahl tippen: sofort gespeichert, Kosmo bestätigt, die Zahl

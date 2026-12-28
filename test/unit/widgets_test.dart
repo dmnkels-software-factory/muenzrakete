@@ -43,6 +43,7 @@ import 'package:muenzrakete/core/services/service_scope.dart';
 import 'package:muenzrakete/core/state/alter_stufe.dart';
 import 'package:muenzrakete/ui/widgets/alters_dialog.dart';
 import 'package:muenzrakete/ui/widgets/alters_picker.dart';
+import 'package:muenzrakete/ui/widgets/back_circle_button.dart';
 import 'package:muenzrakete/ui/widgets/charakterbogen.dart';
 import 'package:muenzrakete/ui/widgets/anzeige_bild.dart';
 import 'package:muenzrakete/ui/widgets/hud.dart';
@@ -1371,6 +1372,12 @@ void gruppeAltersDialog() {
           findsNothing,
           reason: 'Ohne Wahl gibt es keinen Weiter-Knopf.',
         );
+        expect(
+          find.byKey(AltersDialog.schliessKnopf),
+          findsNothing,
+          reason: 'Die Pflichtabfrage zeigt keinen Schließen-Knopf (Issue '
+              '„Alters-Dialog: ohne Auswahl nicht schließbar“).',
+        );
         expect(find.byType(TextField), findsNothing);
         for (final alter in wahlbareAlter) {
           pruefeInteraktiv(
@@ -1461,8 +1468,10 @@ void gruppeAltersDialog() {
           reason: 'Der Kosmo-Knopf öffnet den Charakterbogen.');
     }
 
-    /// Die interaktiven Elemente des Bogens nach der Wahl.
+    /// Die interaktiven Elemente des Bogens nach der Wahl – seit Issue
+    /// „Alters-Dialog: ohne Auswahl nicht schließbar“ auch der Schließen-Knopf.
     Map<String, Finder> interaktiv() => {
+      'Schließen': find.byKey(AltersDialog.schliessKnopf),
       for (final alter in wahlbareAlter)
         'Alter $alter': find.byKey(AltersPicker.schluessel(alter)),
       'Los geht\'s!': find.byKey(AltersDialog.weiterKnopf),
@@ -1552,9 +1561,9 @@ void gruppeAltersDialog() {
               reason: '„${widget.data}“ ist nicht unterstrichen (Fehlerstil).',
             );
           }
-          // Vor der Wahl: nur die fünf Knöpfe sind interaktiv.
+          // Vor der Wahl: nur die fünf Zahlenknöpfe sind interaktiv.
           for (final eintrag in interaktiv().entries
-              .where((e) => e.key != 'Los geht\'s!')) {
+              .where((e) => e.key.startsWith('Alter '))) {
             pruefeInteraktiv(
               tester,
               finder: eintrag.value,
@@ -1571,16 +1580,17 @@ void gruppeAltersDialog() {
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
           final elemente = interaktiv();
           for (final eintrag in elemente.entries) {
+            // Die fünf Zahlenknöpfe ≥ 72 dp; „Los geht's!“ und der
+            // Schließen-Knopf ≥ 48 dp.
+            final minimum = eintrag.key.startsWith('Alter ')
+                ? AltersPicker.knopfGroesse
+                : AppTouch.min;
             pruefeInteraktiv(
               tester,
               finder: eintrag.value,
               name: eintrag.key,
-              minBreite: eintrag.key == 'Los geht\'s!'
-                  ? AppTouch.min
-                  : AltersPicker.knopfGroesse,
-              minHoehe: eintrag.key == 'Los geht\'s!'
-                  ? AppTouch.min
-                  : AltersPicker.knopfGroesse,
+              minBreite: minimum,
+              minHoehe: minimum,
             );
           }
           pruefeKeineUeberlappung(tester, interaktiv: elemente);
@@ -1597,6 +1607,205 @@ void gruppeAltersDialog() {
         },
       );
     }
+  });
+
+  // Issue „Alters-Dialog: ohne Auswahl nicht schließbar“, AP1: Der über den
+  // Kosmo-Knopf geöffnete Charakterbogen lässt sich ohne Wahl auf drei Wegen
+  // schließen – Schließen-Knopf (Key `alter_schliessen`), Zurück-Geste und
+  // Tipp neben die Karte –, ohne dass sich das Alter ändert. Die Pflichtabfrage
+  // ohne gespeichertes Alter (`alters_abfrage_screen.dart`, unverändert)
+  // zeigt keinen Schließen-Knopf und schließt auf keinem der Wege.
+  group(
+      'Charakterbogen schließbar (Issue „Alters-Dialog: ohne Auswahl nicht '
+      'schließbar“)', () {
+    /// Startet die App mit Spielstand (Alter [alter]) – das Kind steht in der
+    /// Spielwelt – und öffnet den Bogen über den Kosmo-Knopf; liefert den
+    /// Spielstand und die Persistenz für die Altersprüfung.
+    Future<(GameState, InMemoryPersistence)> bogenOeffnen(
+      WidgetTester tester, {
+      int alter = 7,
+    }) async {
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(persistenz: persistenz);
+      await stand.charakterErstellen(const Character(frisur: Frisur.locken));
+      await stand.alterSetzen(alter);
+      await tester.pumpWidget(
+        MuenzRaketeApp(
+          sound: FakeSoundService(),
+          sprache: FakeSpeechService(),
+          persistenz: persistenz,
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('welt_zurueck_button')), findsOneWidget,
+          reason: 'Mit Alter startet die App in der Spielwelt.');
+      await tester.tap(find.byKey(const Key('kosmo_knopf')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('alter_karte')), findsOneWidget,
+          reason: 'Der Kosmo-Knopf öffnet den Charakterbogen.');
+      expect(find.byKey(AltersDialog.schliessKnopf), findsOneWidget,
+          reason: 'Der Bogen zeigt den Schließen-Knopf.');
+      return (stand, persistenz);
+    }
+
+    /// Prüft, dass der Bogen zu ist, die Spielwelt wieder bedienbar ist und
+    /// das Alter [alter] unverändert ist – im Spielstand und in der Datei.
+    Future<void> pruefeGeschlossen(
+      WidgetTester tester,
+      (GameState, InMemoryPersistence) app,
+      int alter, {
+      required String wo,
+    }) async {
+      final (stand, persistenz) = app;
+      expect(find.byKey(const Key('alter_karte')), findsNothing,
+          reason: '$wo: Der Bogen ist geschlossen.');
+      expect(find.byKey(AltersDialog.schliessKnopf), findsNothing,
+          reason: '$wo: Der Schließen-Knopf ist mit dem Bogen weg.');
+      expect(find.byKey(const Key('welt_zurueck_button')).hitTestable(),
+          findsOneWidget,
+          reason: '$wo: Das Kind steht wieder in der bedienbaren Spielwelt.');
+      expect(stand.alter, alter,
+          reason: '$wo: Das Alter im Spielstand ist unverändert.');
+      expect((await persistenz.load())?['alter'], alter,
+          reason: '$wo: Auch in der Datei ist das Alter unverändert.');
+    }
+
+    testWidgets(
+      'Charakterbogen: Der Schließen-Knopf (alter_schliessen, „Schließen“) '
+      'steht oben links in der Karte, ist ≥ 48 dp treffbar und schließt den '
+      'Bogen – das Alter bleibt (AK1)',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, aufloesungNormal.groesse);
+        final app = await bogenOeffnen(tester);
+
+        final knopf = find.byKey(AltersDialog.schliessKnopf);
+        final button = tester.widget<BackCircleButton>(knopf);
+        expect(button.symbol, Symbol.pfeilLinks,
+            reason: 'Der Knopf zeigt den Pfeil nach links.');
+        expect(button.semantischesLabel, AltersDialog.schliessLabel,
+            reason: 'Das Label lautet „Schließen“ (auch für den Screenreader).');
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('alter_karte')),
+            matching: knopf,
+          ),
+          findsOneWidget,
+          reason: 'Der Schließen-Knopf hängt in der Karte.',
+        );
+        // Eigene Zeile oben in der Karte, linksbündig (Entwurf, Abschnitt 5):
+        // über dem Kopf, am linken Innenrand der Karte.
+        final karte = tester.getRect(find.byKey(const Key('alter_karte')));
+        final rect = tester.getRect(knopf);
+        expect(karte.contains(rect.topLeft) && karte.contains(rect.bottomRight),
+            isTrue, reason: 'Der Schließen-Knopf liegt in der Karte: $rect.');
+        final kopf = tester.getRect(
+          find.byKey(const Key('charakterbogen_kopf')),
+        );
+        expect(rect.bottom <= kopf.top, isTrue,
+            reason: 'Der Schließen-Knopf steht über dem Kopf: $rect, $kopf.');
+        expect(rect.left, closeTo(karte.left + AppSpacing.s24, 0.5),
+            reason: 'Der Knopf sitzt linksbündig am Innenrand der Karte.');
+        pruefeInteraktiv(tester, finder: knopf, name: 'Schließen');
+        pruefeKeineUeberlappung(tester, interaktiv: {
+          'Schließen': knopf,
+          for (final alter in wahlbareAlter)
+            'Alter $alter': find.byKey(
+              AltersPicker.huellenSchluessel(
+                alter,
+                Charakterbogen.schluesselPraefix,
+              ),
+            ),
+        });
+        waechter.pruefen();
+
+        await tester.tap(knopf);
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+        await pruefeGeschlossen(tester, app, 7, wo: 'Schließen per Knopf');
+      },
+    );
+
+    testWidgets(
+      'Charakterbogen: Die Zurück-Geste (handlePopRoute) schließt den Bogen – '
+      'das Alter bleibt (AK2)',
+      (tester) async {
+        alsAufloesung(tester, aufloesungNormal.groesse);
+        final app = await bogenOeffnen(tester);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+        await pruefeGeschlossen(tester, app, 7, wo: 'Schließen per Zurück');
+      },
+    );
+
+    testWidgets(
+      'Charakterbogen: Ein Tipp neben die Karte schließt den Bogen – das Alter '
+      'bleibt (AK3)',
+      (tester) async {
+        alsAufloesung(tester, aufloesungNormal.groesse);
+        final app = await bogenOeffnen(tester);
+
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+        await pruefeGeschlossen(tester, app, 7, wo: 'Schließen per Rand-Tipp');
+      },
+    );
+
+    testWidgets(
+      'Pflichtabfrage ohne gespeichertes Alter: kein Schließen-Knopf, weder '
+      'Zurück-Geste noch Tipp daneben schließt sie (AK4)',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, aufloesungNormal.groesse);
+        // Ein Altstand von vor der Altersabfrage: Spielstand mit Figur, aber
+        // ohne Alter – die App startet mit der Pflichtabfrage.
+        final persistenz = InMemoryPersistence();
+        final altstand = GameState(
+          persistenz: persistenz,
+          character: const Character(frisur: Frisur.locken),
+        );
+        await persistenz.speichern(
+          () => {...altstand.toJson(), 'alter': null},
+        );
+        await tester.pumpWidget(
+          MuenzRaketeApp(
+            sound: FakeSoundService(),
+            sprache: FakeSpeechService(),
+            persistenz: persistenz,
+          ),
+        );
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        final karte = find.byKey(const Key('alter_karte'));
+        expect(find.byKey(const Key('alters_abfrage_screen')), findsOneWidget,
+            reason: 'Ohne Alter startet die App mit der Pflichtabfrage.');
+        expect(karte, findsOneWidget, reason: 'Die Alters-Karte steht.');
+        expect(find.byKey(AltersDialog.schliessKnopf), findsNothing,
+            reason: 'AK4: Die Pflichtabfrage zeigt keinen Schließen-Knopf.');
+
+        // Zurück-Geste: bleibt.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(karte, findsOneWidget,
+            reason: 'AK4: Die Zurück-Geste schließt die Pflichtabfrage nicht.');
+
+        // Tipp neben die Karte: bleibt.
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(karte, findsOneWidget,
+            reason: 'AK4: Ein Tipp neben die Karte schließt die Pflichtabfrage '
+                'nicht.');
+        expect(find.byKey(const Key('welt_zurueck_button')), findsNothing,
+            reason: 'Vor der Wahl steht die Spielwelt nicht.');
+        expect((await persistenz.load())?['alter'], isNull,
+            reason: 'Ohne Wahl ist kein Alter gespeichert.');
+        waechter.pruefen();
+      },
+    );
   });
 
   // Issue „Alters-Dialog im Querformat“, AP1: Im Querformat ragten die
@@ -1711,11 +1920,15 @@ void gruppeAltersDialog() {
       expect((oben - unten).abs(), lessThanOrEqualTo(1.0),
           reason: '$wo (AK2): Die Karte ist vertikal mittig '
               '(oben $oben, unten $unten).');
-      // Kopf, Kosmo und Picker liegen in der Karte.
+      // Kopf, Kosmo und Picker liegen in der Karte – im Charakterbogen auch
+      // der Schließen-Knopf (Issue „Alters-Dialog: ohne Auswahl nicht
+      // schließbar“), in jeder Anordnung.
       for (final schlussel in [
         'companion',
         'alters_picker',
         if (praefix == Charakterbogen.schluesselPraefix) 'charakterbogen_kopf',
+        if (praefix == Charakterbogen.schluesselPraefix)
+          'alter_schliessen',
       ]) {
         final rect = tester.getRect(
           find.descendant(
@@ -1929,13 +2142,31 @@ void gruppeAltersDialog() {
               minBreite: AppTouch.min,
               minHoehe: AppTouch.min,
             );
-            // Nichts überlappt: die fünf Knöpfe und „Los geht's!“.
+            // Nichts überlappt: die fünf Knöpfe, „Los geht's!“ und – im
+            // Charakterbogen – der Schließen-Knopf, der hier in der kompakten
+            // Reihe neben Kopf und Kosmo steht.
+            final schliessen = find.byKey(AltersDialog.schliessKnopf);
+            if (bogen) {
+              final rect = tester.getRect(schliessen);
+              expect(
+                karte.contains(rect.topLeft) && karte.contains(rect.bottomRight),
+                isTrue,
+                reason: '$wo: Der Schließen-Knopf liegt in der Karte: '
+                    '$rect in $karte.',
+              );
+              pruefeInteraktiv(
+                tester,
+                finder: schliessen,
+                name: 'Schließen',
+              );
+            }
             pruefeKeineUeberlappung(tester, interaktiv: {
               for (final alter in wahlbareAlter)
                 'Alter $alter': find.byKey(
                   AltersPicker.huellenSchluessel(alter, praefix),
                 ),
               'Los geht\'s!': weiter,
+              if (bogen) 'Schließen': schliessen,
             });
             waechter.pruefen();
           },
