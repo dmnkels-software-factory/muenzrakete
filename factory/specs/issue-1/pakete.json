@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Startbildschirm kompakt: Begrüßung, Rakete und Knopf ohne Überlappung",
+    "ziel": "Im Handy-Querformat (891×411 dp) zeigt der Startbildschirm Begrüßung, Rakete und Startknopf getrennt und vollständig im Bild, auf Tablets bleibt alles wie bisher.",
+    "kriterien": [
+      "Bei 891×411 dp (Padding 24/24) überlappen sich Begrüßung, Rakete und Startknopf nicht und liegen vollständig im Bild. [test]",
+      "Auf Tablets (1280×800) bleibt das Startbild unverändert; die bestehenden Tablet-Goldens bestehen ohne Neu-Erzeugung. [schritt:flutter test --exclude-tags langsam, schritt:flutter test --tags langsam]",
+      "Der neue Layout-Test in test/abnahme/ schlägt fehl, wenn die Kompakt-Änderung in start_screen.dart fehlt, und besteht mit ihr. [test]",
+      "flutter analyze läuft ohne Befunde. [schritt:flutter analyze]",
+      "Die Testsuite flutter test --exclude-tags langsam läuft grün, inklusive der Abnahmetests in test/abnahme/. [schritt:flutter test --exclude-tags langsam]"
+    ],
+    "braucht": []
+  }
+]
