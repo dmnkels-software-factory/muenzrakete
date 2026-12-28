@@ -1,0 +1,26 @@
+[
+  {
+    "id": "AP1",
+    "name": "Charakterbogen-Dialog schließbar machen, Pflichtabfrage bleibt",
+    "ziel": "Der über den Knopf geöffnete Alters-Dialog lässt sich auf drei Wegen gefahrlos schließen, ohne das Alter zu ändern, während die Pflichtabfrage unberührt weiter besteht.",
+    "kriterien": [
+      "Wird der Dialog über den Knopf oben rechts geöffnet, lässt er sich per Schließen-Knopf (Key alter_schliessen, Label „Schließen“) schließen; das Alter bleibt unverändert. [test]",
+      "Wird der Dialog über den Knopf oben rechts geöffnet, lässt er sich per Zurück-Geste (handlePopRoute) schließen; das Alter bleibt unverändert. [test]",
+      "Wird der Dialog über den Knopf oben rechts geöffnet, lässt er sich per Tipp neben den Dialog schließen; das Alter bleibt unverändert. [test]",
+      "Die einmalige Abfrage ohne gespeichertes Alter bleibt Pflicht: Sie zeigt keinen Schließen-Knopf und lässt sich weder per Zurück-Geste noch per Tipp daneben schließen. [test]",
+      "Die von der Dialog-Änderung betroffenen Goldens in test/ui und test/langsam sind neu erzeugt; die Golden-Tests laufen grün. [schritt:flutter test --tags langsam]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Knopf oben rechts zeigt Alter als Zahl statt Rakete",
+    "ziel": "Der Knopf oben rechts in der Welt zeigt das gespeicherte Alter als Zahl und öffnet weiterhin den Charakterbogen.",
+    "kriterien": [
+      "Der Knopf oben rechts ist rund, behält den Key kosmo_knopf und zeigt das gespeicherte Alter als Zahl (auch zweistellig, z. B. „10“) in AppText.karte statt der Rakete; seine Größe ist mindestens AppTouch.min. [test]",
+      "Ein Tipp auf den Knopf oben rechts öffnet weiterhin den Charakterbogen. [test]",
+      "Die von der Knopf-Änderung betroffenen Goldens in test/ui und test/langsam sind neu erzeugt; die Golden-Tests laufen grün. [schritt:flutter test --tags langsam]"
+    ],
+    "braucht": []
+  }
+]
