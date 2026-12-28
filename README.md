@@ -859,8 +859,13 @@ lib/
                                 CircularProgressIndicator, Füllung 600 ms;
                                 `fuellenAnimieren: false` → sofort
                                 geschlossen, so in der Welt-Feier)
-    widgets/kosmo_knopf.dart    Runder Kosmo-Knopf 48 dp (AP3): öffnet aus der
-                                Spielwelt den Charakterbogen
+    widgets/kosmo_knopf.dart    Runder Kosmo-Knopf 48 dp (AP3): zeigte Kosmos
+                                Gesicht und öffnete aus der Spielwelt den
+                                Charakterbogen; seit AP2 zu „Alters-Dialog:
+                                ohne Auswahl nicht schließbar“ wird er nicht
+                                mehr eingebaut – der Knopf oben rechts
+                                (`kosmo_knopf` in `screens/world/`) zeigt jetzt
+                                das Alter als Zahl
     widgets/charakter_anzeige.dart  Die eigene Figur oben rechts in der
                                 Spielwelt als reine Anzeige (48-dp-Kreis, Key
                                 `charakter_anzeige`, Semantik „Deine Figur“) –
@@ -1015,9 +1020,13 @@ lib/
     screens/world/              Spielwelt-Übersicht (UI-Überholung AP1):
                                 Kopfzeile aus Zurück-Button, HUD und
                                 Charakter-Mini mit Garderoben-Knopf (12 dp
-                                auseinander), Planeten-Leiste mit den sieben
-                                Welten unter der Kopfzeile (AP4/AP5: freie
-                                wählbar, gesperrte mit Schloss und Kosmo-
+                                auseinander), ganz rechts der runde Alter-Knopf
+                                (Key `kosmo_knopf`, 48 dp, zeigt das gespeicherte
+                                Alter als Zahl in AppText.karte und öffnet den
+                                Charakterbogen – AP2 zu „Alters-Dialog: ohne
+                                Auswahl nicht schließbar“), Planeten-Leiste mit
+                                den sieben Welten unter der Kopfzeile (AP4/AP5:
+                                freie wählbar, gesperrte mit Schloss und Kosmo-
                                 Hinweis), Kachel-Raster der Orte der
                                 ausgewählten Welt (bisherige Welt: Registry),
                                 füllt die Fläche bis zur Kosmo-Leiste (AP2),
@@ -1654,6 +1663,33 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP2 – Knopf oben rechts zeigt Alter als Zahl statt Rakete** (Issue
+  „Alters-Dialog: ohne Auswahl nicht schließbar“, umgesetzt): Der Knopf oben
+  rechts in der Spielwelt-Kopfzeile (`lib/ui/screens/world/world_screen.dart`,
+  privater `_AlterKnopf`) behält Key `kosmo_knopf`, Position (12 dp rechts vom
+  Garderoben-Knopf, 16 dp zum Rand; 8 dp im kompakten Phone-Querformat) und
+  Tipp (öffnet den Charakterbogen), zeigt aber statt Kosmos Gesicht das
+  gespeicherte Alter als Zahl – Durchmesser genau `AppTouch.min` (48 dp),
+  Kreisfläche und Rand wie der `BackCircleButton` daneben (`AppColors.karte`,
+  `AppColors.glassRand`), die Zahl in `AppText.karte` zentriert in einer
+  `FittedBox(scaleDown)` („10“ passt unverkürzt, nichts wird beschnitten), für
+  Screenreader ein Knopf mit Label „Dein Alter ändern“; ohne gespeichertes
+  Alter (Altstand) steht der Strich „–“ wie im Kopf des Bogens. Die Zahl
+  folgt dem Spielstand sofort (nach „Los geht's!“ im Bogen steht das neue
+  Alter im Knopf, ohne Neustart). `lib/ui/widgets/kosmo_knopf.dart` ist seit
+  dem nicht mehr eingebaut (unverändert im Repo, nicht unter den im Issue
+  genannten Dateien). Keine neuen Pakete, keine Material-Icons, keine neue
+  Grafik, Werte aus `lib/ui/theme.dart`. Goldens neu erzeugt und gesichtet:
+  `welt_quer_{1920x1200,1280x800}`, `charakterbogen_quer_{1920x1200,1280x800,
+  2576x1189}`, `levelup_feier_quer_{1920x1200,1280x800,2576x1189}` (die
+  Spielwelt hinter dem Abdunkler). Tests: Gruppe „Knopf oben rechts zeigt das
+  Alter als Zahl“ in `test/unit/widgets_test.dart` (neu: Key, rund, ≥ 48 dp,
+  Kreisform, Zahl 6 und 10 in `AppText.karte` vollständig im Kreis, kein Bild
+  und kein Symbol mehr im Knopf – auf 1280×800, 1920×1200 und im kompakten
+  844×390; Tipp öffnet den Bogen und nach der Änderung steht das neue Alter
+  im Knopf; Altstand ohne Alter zeigt „–“); gegen den Stand vorher rot
+  („Found 0 widgets with type Text“ im Knopf). Abnahmetests zu diesem Paket
+  legt die Rolle Test an.
 - **AP1 – Charakterbogen-Dialog schließbar machen, Pflichtabfrage bleibt**
   (Issue „Alters-Dialog: ohne Auswahl nicht schließbar“, umgesetzt):
   `AltersDialog` (`lib/ui/widgets/alters_dialog.dart`) hat den Parameter
@@ -1683,8 +1719,8 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   Rand-Tipp. Der Abnahmetest `test/abnahme/welten_ap3_alter_aendern_test.dart`
   schreibt noch das alte Verhalten fest („Antippen neben der Karte schließt
   den Bogen nicht“, „Die Zurück-Taste schließt den Bogen nicht“) und ist
-  damit überholt – gemeldet an die Rolle Test. Offen: AP2 (Knopf oben rechts
-  zeigt das Alter als Zahl statt der Rakete) folgt im nächsten Paket.
+  damit überholt – gemeldet an die Rolle Test. AP2 (Knopf oben rechts zeigt
+  das Alter als Zahl statt der Rakete) ist der Eintrag darüber.
 - **AP1 – Startbildschirm kompakt: Begrüßung, Rakete und Knopf ohne
   Überlappung** (Issue „Startbildschirm: ‚Los geht's!‘ verdeckt die
   Begrüßung“, umgesetzt): `lib/ui/screens/start_screen.dart` baut die

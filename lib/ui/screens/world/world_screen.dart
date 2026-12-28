@@ -23,7 +23,6 @@ import '../../widgets/charakter_anzeige.dart';
 import '../../widgets/charakterbogen.dart';
 import '../../widgets/companion.dart';
 import '../../widgets/hud.dart';
-import '../../widgets/kosmo_knopf.dart';
 import '../../widgets/levelup_feier.dart';
 import '../../widgets/planeten_karte.dart';
 import '../../widgets/raketen_ansicht.dart';
@@ -45,9 +44,11 @@ import '../../widgets/welt_feier.dart';
 /// links den Weg zurück zum Start, das HUD mit Sternen, Level, XP und Geld
 /// (AK27) und rechts die eigene Figur als reine Anzeige neben dem
 /// Garderoben-Knopf (AK29/AK30) – nur der Knopf öffnet die Garderobe (Issue
-/// „Garderobe oben rechts“, Variante A). Ganz rechts öffnet der Kosmo-Knopf
-/// den Charakterbogen, in dem das Kind sein Alter später ändert (Issue „Sechs
-/// neue Welten …“, AP3).
+/// „Garderobe oben rechts“, Variante A). Ganz rechts steht der runde
+/// Alter-Knopf ([_AlterKnopf], Key `kosmo_knopf`): Er zeigt das gespeicherte
+/// Alter als Zahl statt einer Rakete (Issue „Alters-Dialog: ohne Auswahl
+/// nicht schließbar“, AP2) und öffnet den Charakterbogen, in dem das Kind
+/// sein Alter später ändert (Issue „Sechs neue Welten …“, AP3).
 /// Kosmo (AP4) begrüßt das Kind unten mit Text und Sprachausgabe.
 ///
 /// Planeten-Leiste (Issue „Sechs neue Welten …“, AP5, R2): Alle sieben
@@ -109,10 +110,11 @@ class _WorldScreenState extends State<WorldScreen> {
     Navigator.of(context).pushNamed(MrRoutes.ankleide);
   }
 
-  /// Öffnet den Charakterbogen (Issue „Sechs neue Welten …“, AP3, R6): Kosmo
-  /// ruft zum Ändern des Alters auf; die Zahl, die das Kind tippt, speichert
-  /// der Spielstand sofort. Steht noch kein Alter im Stand (regulär fragt es
-  /// der Start ab), fragt der Bogen wie beim ersten Mal.
+  /// Öffnet den Charakterbogen über den Alter-Knopf oben rechts (Issue „Sechs
+  /// neue Welten …“, AP3, R6): Kosmo ruft zum Ändern des Alters auf; die Zahl,
+  /// die das Kind tippt, speichert der Spielstand sofort. Steht noch kein
+  /// Alter im Stand (regulär fragt es der Start ab), fragt der Bogen wie beim
+  /// ersten Mal.
   void _charakterbogenOeffnen(BuildContext context) {
     final stand = ZustandScope.maybeOf(context);
     if (stand == null) return;
@@ -222,6 +224,7 @@ class _WorldScreenState extends State<WorldScreen> {
       kopf: _Kopfzeile(
         sound: widget.sound,
         character: character,
+        alter: stand?.alter,
         outfits: stand?.angezogeneOutfits ?? const {},
         zumStart: () => _zumStart(context),
         ankleideOeffnen: () => _ankleideOeffnen(context),
@@ -279,12 +282,14 @@ class _WorldScreenState extends State<WorldScreen> {
 }
 
 /// Kopfzeile: Zurück-Button (56 dp bzw. 48 dp kompakt), HUD, Charakter-Mini
-/// (reine Anzeige) mit Garderoben-Knopf (48 dp) und rechts der Kosmo-Knopf
-/// (48 dp, öffnet den Charakterbogen mit dem Alter – AP3) – alles nebeneinander,
-/// nichts überlappt.
+/// (reine Anzeige) mit Garderoben-Knopf (48 dp) und rechts der runde
+/// Alter-Knopf (48 dp, zeigt das Alter als Zahl und öffnet den
+/// Charakterbogen – AP3, Issue „Alters-Dialog: ohne Auswahl nicht
+/// schließbar“) – alles nebeneinander, nichts überlappt.
 class _Kopfzeile extends StatelessWidget {
   const _Kopfzeile({
     required this.character,
+    required this.alter,
     required this.outfits,
     required this.zumStart,
     required this.ankleideOeffnen,
@@ -294,6 +299,10 @@ class _Kopfzeile extends StatelessWidget {
 
   final SoundService? sound;
   final Character? character;
+
+  /// Das gespeicherte Alter des Kindes – die Zahl im Alter-Knopf.
+  final int? alter;
+
   final Set<OutfitTeil> outfits;
   final VoidCallback zumStart;
   final VoidCallback ankleideOeffnen;
@@ -302,7 +311,7 @@ class _Kopfzeile extends StatelessWidget {
   /// Höhe der Reihe der Kopfzeile im Tablet-Layout (dp): Das HUD ist das
   /// höchste Element – 64 dp aus den Theme-Tokens (Stern 30 dp, Chip-Padding
   /// 2 × 8 dp, HUD-Padding 2 × 8 dp, Rand 2 × 1 dp); Zurück-Knopf (56 dp)
-  /// und Kosmo-Knopf (48 dp) sind niedriger.
+  /// und Alter-Knopf (48 dp) sind niedriger.
   static const double reiheHoeheTablet = 64;
 
   /// Höhe der Kopfzeile im Tablet-Layout (dp): 12 dp über und 8 dp unter der
@@ -347,12 +356,12 @@ class _Kopfzeile extends StatelessWidget {
             kompakt: kompakt,
           ),
         ],
-        // Kosmo-Knopf ganz rechts (Entwurf: „rechts oben“), 12 dp vom
+        // Alter-Knopf ganz rechts (Entwurf: „rechts oben“), 12 dp vom
         // Garderoben-Knopf getrennt (8 dp im kompakten Phone-Querformat).
         SizedBox(width: abstand),
-        KosmoKnopf(
+        _AlterKnopf(
           key: const Key('kosmo_knopf'),
-          semantischesLabel: 'Dein Alter ändern',
+          alter: alter,
           onTap: charakterbogenOeffnen,
         ),
       ],
@@ -374,6 +383,98 @@ class _Kopfzeile extends StatelessWidget {
         AppSpacing.s8,
       ),
       child: reihe,
+    );
+  }
+}
+
+/// Runder Alter-Knopf oben rechts in der Kopfzeile (Issue „Alters-Dialog:
+/// ohne Auswahl nicht schließbar“, AP2): Er zeigt das gespeicherte Alter
+/// als Zahl – vor der Änderung zeigte hier eine Rakete (der frühere
+/// Kosmo-Knopf), die nichts über das Alter sagte – und öffnet unverändert
+/// den Charakterbogen (`_Kopfzeile.charakterbogenOeffnen`). Keine Grafik: Die
+/// Zahl ist ein Text, im Code wird nichts gezeichnet.
+///
+/// Der Knopf gehört zur Familie der runden Knöpfe der Spielwelt
+/// ([BackCircleButton], Entwurf Abschnitt 5): Kreisfläche in derselben Farbe
+/// mit demselben Rand, die Zahl in [AppText.karte] in der Farbe des
+/// Pfeilsymbols, Durchmesser genau [AppTouch.min] (wie der Garderoben-Knopf
+/// daneben). Die Zahl steht zentriert in einer `FittedBox` (`scaleDown`): Bis
+/// „9“ bleibt die Schrift unverändert, nur „10“ schrumpft notfalls minimal,
+/// statt beschnitten zu werden. Ein Tipp gibt dieselbe kurze
+/// Skalier-Rückmeldung wie bei den anderen runden Knöpfen (Scale 0,96 für
+/// 100 ms).
+class _AlterKnopf extends StatefulWidget {
+  const _AlterKnopf({super.key, required this.alter, required this.onTap});
+
+  /// Das gespeicherte Alter; `null` (regulär fragt es der Start ab) → der
+  /// Strich [ohneAlter], wie ihn der Kopf des Charakterbogens zeigt.
+  final int? alter;
+
+  /// Aktion beim Antippen (Charakterbogen öffnen).
+  final VoidCallback? onTap;
+
+  /// Label für Screenreader – Bedienung ohne Blickkontakt.
+  static const String semantischesLabel = 'Dein Alter ändern';
+
+  /// Durchmesser des Kreises in dp (das Touch-Minimum, wie der
+  /// Garderoben-Knopf daneben).
+  static const double groesse = AppTouch.min;
+
+  /// Zeichen ohne gespeichertes Alter (wie [CharakterKopf]).
+  static const String ohneAlter = '–';
+
+  @override
+  State<_AlterKnopf> createState() => _AlterKnopfState();
+}
+
+class _AlterKnopfState extends State<_AlterKnopf> {
+  bool _gedrueckt = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final alter = widget.alter;
+    return Semantics(
+      button: true,
+      label: _AlterKnopf.semantischesLabel,
+      child: Listener(
+        // Rückmeldung beim Tipp: kurz kleiner ziehen (nur transform).
+        onPointerDown: (_) => setState(() => _gedrueckt = true),
+        onPointerUp: (_) => setState(() => _gedrueckt = false),
+        onPointerCancel: (_) => setState(() => _gedrueckt = false),
+        child: AnimatedScale(
+          scale: _gedrueckt ? 0.96 : 1.0,
+          duration: const Duration(milliseconds: 100),
+          curve: AppMotion.kurve,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.karte,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.glassRand),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: widget.onTap,
+                customBorder: const CircleBorder(),
+                child: SizedBox(
+                  width: _AlterKnopf.groesse,
+                  height: _AlterKnopf.groesse,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        alter == null ? _AlterKnopf.ohneAlter : '$alter',
+                        style: AppText.karte,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
