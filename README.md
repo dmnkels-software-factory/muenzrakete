@@ -1764,7 +1764,12 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   Tests) liest den Sprach-Fake seitdem über `.inner` des Wrappers statt per
   Cast aus dem ServiceScope. Hinweis zu AK7: Die Sound-Schnittstelle hat kein
   `stop` – für „Töne aus“ ist `play` stumm; für die Sprache bleibt `stop`
-  wirksam. Prüfungen (AK9): `flutter analyze` ohne Befund;
+  wirksam. Nachtrag aus dem zweiten Lauf („Rest“ des Pakets): Alles lag
+  schon mit #17 in main; geprüft mit `eltern_ap{1,2}_test.dart`, den
+  AP2-Gruppen in `kern_modell_test.dart`/`widgets_test.dart` und den
+  Goldens für Sperre und Eltern-Seite – nur der Kommentar zu `soundAn` wurde
+  an die Schnittstelle angeglichen (die Sound-Schnittstelle hat kein `stop`).
+  Prüfungen (AK9): `flutter analyze` ohne Befund;
   `flutter test --exclude-tags langsam`: 1430 Tests grün, 1 übersprungen
   (6:27 min); `flutter test --tags langsam`: 43 Tests grün.
 - **AP1 – Eltern-Bereich mit Sperre öffnen und Alter ändern** (Issue
