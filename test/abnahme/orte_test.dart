@@ -74,8 +74,8 @@ import 'ui_kit.dart';
 /// - Gegenprobe der Kachel-Messung: Die Messung sieht einen Wortumbruch mitten im Wort und eine Ellipse → „Gegenprobe der Kachel-Messung: Ein Wortumbruch im Wort und eine Ellipse werden gesehen“
 /// - Spielwelt-Übersicht besteht die UI-Prüfung, kleine Prüfgröße: jedes interaktive Element sichtbar und unverdeckt, keine Überschneidung, alle Touch-Targets mindestens 48×48 dp, kein Overflow (auch beim Scrollen), Systemleisten frei (SafeArea) → „Spielwelt auf 1280×800 besteht die UI-Prüfung: jedes interaktive Element sichtbar, unverdeckt und mindestens 48×48 dp, keine Überschneidung, kein Overflow beim Scrollen, Systemleisten frei“
 /// - Spielwelt-Übersicht besteht die UI-Prüfung, große Prüfgröße: jedes interaktive Element sichtbar und unverdeckt, keine Überschneidung, alle Touch-Targets mindestens 48×48 dp, kein Overflow (auch beim Scrollen), Systemleisten frei (SafeArea) → „Spielwelt auf 1920×1200 besteht die UI-Prüfung: jedes interaktive Element sichtbar, unverdeckt und mindestens 48×48 dp, keine Überschneidung, kein Overflow beim Scrollen, Systemleisten frei“
-/// - Spielwelt-Übersicht im Golden-Ablauf, kleine Prüfgröße: HUD-Chips, Kopf-Knöpfe (Garderobe, Kosmo) und Planeten-Leiste stehen wie im Vergleichsbild → „Spielwelt im Golden-Ablauf auf 1280×800: HUD-Chips, Kopf-Knöpfe und Planeten-Leiste stehen wie im Vergleichsbild“
-/// - Spielwelt-Übersicht im Golden-Ablauf, große Prüfgröße: HUD-Chips, Kopf-Knöpfe (Garderobe, Kosmo) und Planeten-Leiste stehen wie im Vergleichsbild → „Spielwelt im Golden-Ablauf auf 1920×1200: HUD-Chips, Kopf-Knöpfe und Planeten-Leiste stehen wie im Vergleichsbild“
+/// - Spielwelt-Übersicht im Golden-Ablauf, kleine Prüfgröße: HUD-Chips, Kopf-Knöpfe (Garderobe, Für Eltern) und Planeten-Leiste stehen wie im Vergleichsbild → „Spielwelt im Golden-Ablauf auf 1280×800: HUD-Chips, Kopf-Knöpfe und Planeten-Leiste stehen wie im Vergleichsbild“
+/// - Spielwelt-Übersicht im Golden-Ablauf, große Prüfgröße: HUD-Chips, Kopf-Knöpfe (Garderobe, Für Eltern) und Planeten-Leiste stehen wie im Vergleichsbild → „Spielwelt im Golden-Ablauf auf 1920×1200: HUD-Chips, Kopf-Knöpfe und Planeten-Leiste stehen wie im Vergleichsbild“
 void main() {
   // ---- Spielwelt-Übersicht ------------------------------------------------
 
@@ -1178,15 +1178,24 @@ Future<void> _goldenAblaufPruefen(WidgetTester tester, Pruefgroesse groesse) asy
         '${befunde.join(' ')}',
   );
   expect(
-    find.byKey(const Key('kosmo_knopf')),
+    find.byKey(const Key('eltern_knopf')),
     findsOneWidget,
     reason:
-        'AP3: Rechts oben steht der Kosmo-Knopf für den Charakterbogen '
+        'Rechts oben steht der Knopf „Für Eltern“ (eltern_knopf) hinter der '
+        'Erwachsenen-Sperre – seit dem Issue „Eltern-Bereich mit '
+        'Erwachsenen-Sperre …“ (AP1) an Stelle des Kosmo-Knopfs '
+        '(${groesse.name}).',
+  );
+  expect(
+    find.byKey(const Key('kosmo_knopf')),
+    findsNothing,
+    reason:
+        'Der frühere Alters-Knopf kosmo_knopf ist aus der Spielwelt weg '
         '(${groesse.name}).',
   );
   final abstaende = [
     ('Charakter-Mini und Garderoben-Knopf', 'charakter_anzeige', 'charakter_ankleiden_button'),
-    ('Garderoben-Knopf und Kosmo-Knopf', 'charakter_ankleiden_button', 'kosmo_knopf'),
+    ('Garderoben-Knopf und Knopf „Für Eltern“', 'charakter_ankleiden_button', 'eltern_knopf'),
   ];
   for (final (name, links, rechts) in abstaende) {
     final abstand = abstandZwischen(
@@ -1248,7 +1257,7 @@ Future<void> _goldenAblaufPruefen(WidgetTester tester, Pruefgroesse groesse) asy
     reason: 'AP4: Der Planet zeigt seinen Fortschritt ohne Text.',
   );
   final planetRect = tester.getRect(planet);
-  final kopfzeileUnten = tester.getRect(find.byKey(const Key('kosmo_knopf'))).bottom;
+  final kopfzeileUnten = tester.getRect(find.byKey(const Key('eltern_knopf'))).bottom;
   final kachelOben = tester.getRect(find.byKey(const Key('ort_karte_geldstadt'))).top;
   expect(
     planetRect.top - kopfzeileUnten,

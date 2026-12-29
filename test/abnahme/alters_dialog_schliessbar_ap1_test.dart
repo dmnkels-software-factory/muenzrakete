@@ -17,6 +17,7 @@ import 'package:muenzrakete/ui/widgets/charakterbogen.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
 
+import '../helfer/alters_abfrage.dart' show charakterbogenZeigen;
 import 'ui_kit.dart' show LayoutWaechter, mitSystemleisten, pumpeFuerGolden;
 import 'welten_kit.dart';
 
@@ -36,12 +37,22 @@ import 'welten_kit.dart';
 ///   zeigt keinen Schließen-Knopf und lässt sich weder per Zurück-Geste noch
 ///   per Tipp daneben schließen.“
 ///
+/// Anpassung an das Issue „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter
+/// und Alter fehlt“ (AP1): Der Knopf oben rechts ist jetzt „Für Eltern“
+/// (`eltern_knopf`) und öffnet die Erwachsenen-Sperre statt des
+/// Charakterbogens – das Alter lässt sich nur noch im Eltern-Bereich ändern.
+/// Der Charakterbogen ist aus der App nicht mehr erreichbar, der Dialog selbst
+/// („über den Knopf oben rechts“ in den Kriterien) ist unverändert und hat
+/// weiter Goldens in der Suite; die Tests AK1–AK3 öffnen ihn deshalb direkt
+/// über der Spielwelt (Helfer `charakterbogenZeigen`) und prüfen dasselbe wie
+/// bisher: schließen ohne Wahl, Alter unverändert, kein Speichervorgang.
+///
 /// Gespielt wie von einem Kind auf dem Tablet (Fire HD 10 quer) – mit der
 /// echten App und der echten Datei-Persistenz (`DateiPersistenz` auf
 /// `IoDateisystem`) in einem echten Temporärverzeichnis als „Gerätespeicher“
 /// (Muster aus `welten_ap3_alter_aendern_test.dart`). Das Kind legt einen
-/// Charakter an, startet die App neu, tippt in der Spielwelt oben rechts auf
-/// den Knopf – und schließt den Charakterbogen, ohne ein Alter zu wählen.
+/// Charakter an, startet die App neu, der Bogen steht über der Spielwelt –
+/// und wird geschlossen, ohne ein Alter zu wählen.
 /// Geprüft wird das Sichtbare (Karte weg, Spielwelt bedienbar, beim erneuten
 /// Öffnen steht dasselbe Alter) und die gespeicherte Datei auf dem „Gerät“
 /// (Alter unverändert, kein Speichervorgang) – nicht interne Zwischenwerte.
@@ -238,21 +249,16 @@ void main() {
   final karte = find.byKey(const Key('alter_karte'));
   final schliessen = find.byKey(AltersDialog.schliessKnopf);
 
-  /// Das Kind tippt in der Spielwelt oben rechts auf den Knopf: Der
-  /// Charakterbogen öffnet sich und zeigt das bisherige Alter [alter].
+  /// Der Charakterbogen öffnet sich über der Spielwelt und zeigt das
+  /// bisherige Alter [alter]. Seit dem Issue „Eltern-Bereich mit
+  /// Erwachsenen-Sperre …“ führt kein Knopf der App mehr zum Bogen – er wird
+  /// direkt geöffnet (Helfer `charakterbogenZeigen`).
   Future<void> bogenOeffnen(WidgetTester tester, int alter) async {
-    final knopf = find.byKey(const Key('kosmo_knopf'));
-    expect(
-      knopf.hitTestable(),
-      findsOneWidget,
-      reason: 'Der Knopf oben rechts steht antippbar in der Spielwelt.',
-    );
-    await tester.tap(knopf);
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await charakterbogenZeigen(tester);
     expect(
       karte,
       findsOneWidget,
-      reason: 'Der Knopf oben rechts öffnet den Charakterbogen.',
+      reason: 'Der Charakterbogen steht über der Spielwelt.',
     );
     expect(
       find.byKey(const Key('charakterbogen_kopf')),
@@ -330,10 +336,10 @@ void main() {
       reason: '$wo: Der Schließen-Knopf ist mit dem Bogen weg.',
     );
     expect(
-      find.byKey(const Key('kosmo_knopf')).hitTestable(),
+      find.byKey(const Key('eltern_knopf')).hitTestable(),
       findsOneWidget,
       reason: '$wo: Das Kind steht wieder in der bedienbaren Spielwelt '
-          '(Knopf oben rechts antippbar).',
+          '(Knopf „Für Eltern“ oben rechts antippbar).',
     );
     expect(
       find.byKey(const Key('welt_zurueck_button')).hitTestable(),
@@ -454,7 +460,7 @@ void main() {
 
   group('AP1 – Charakterbogen-Dialog schließbar machen (AK1–AK3)', () {
     testWidgets(
-      'Kind mit Alter 7 öffnet über den Knopf oben rechts den Charakterbogen → Schließen-Knopf (alter_schliessen, „Schließen“, Pfeil links, ≥ 48 dp, in der Karte) → antippen → Bogen zu, Spielwelt bedienbar, Alter 7 in Datei und beim erneuten Öffnen unverändert; auch nach Neustart',
+      'Kind mit Alter 7: Der Charakterbogen steht über der Spielwelt (in der App seit dem Eltern-Bereich ohne Knopf) → Schließen-Knopf (alter_schliessen, „Schließen“, Pfeil links, ≥ 48 dp, in der Karte) → antippen → Bogen zu, Spielwelt bedienbar, Alter 7 in Datei und beim erneuten Öffnen unverändert; auch nach Neustart',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
@@ -473,8 +479,7 @@ void main() {
         final hudVorher = hud(tester);
         expect(hauptdateiLesen()!['alter'], 7);
 
-        // Knopf oben rechts antippen: Der Bogen öffnet sich mit dem
-        // Schließen-Knopf.
+        // Der Bogen steht über der Spielwelt – mit dem Schließen-Knopf.
         await bogenOeffnen(tester, 7);
         expect(
           schliessen.hitTestable(),
@@ -564,7 +569,7 @@ void main() {
     );
 
     testWidgets(
-      'Kind mit Alter 10 öffnet über den Knopf oben rechts den Charakterbogen → Zurück-Geste (handlePopRoute) → Bogen zu, Spielwelt bedienbar, Alter 10 in Datei und beim erneuten Öffnen unverändert',
+      'Kind mit Alter 10: Der Charakterbogen steht über der Spielwelt (in der App seit dem Eltern-Bereich ohne Knopf) → Zurück-Geste (handlePopRoute) → Bogen zu, Spielwelt bedienbar, Alter 10 in Datei und beim erneuten Öffnen unverändert',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
@@ -598,7 +603,7 @@ void main() {
     );
 
     testWidgets(
-      'Kind mit Alter 6 öffnet über den Knopf oben rechts den Charakterbogen → Tipp neben den Dialog (Ecke und rechts neben der Karte) → Bogen zu, Spielwelt bedienbar, Alter 6 in Datei und beim erneuten Öffnen unverändert; hochkant ebenso',
+      'Kind mit Alter 6: Der Charakterbogen steht über der Spielwelt (in der App seit dem Eltern-Bereich ohne Knopf) → Tipp neben den Dialog (Ecke und rechts neben der Karte) → Bogen zu, Spielwelt bedienbar, Alter 6 in Datei und beim erneuten Öffnen unverändert; hochkant ebenso',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
@@ -673,7 +678,7 @@ void main() {
     );
 
     testWidgets(
-      'Auf dem Phone im Querformat (844×390 dp mit Systemleisten, Gerät aus der Beobachtung) öffnet der Knopf den Bogen ohne Overflow, der Schließen-Knopf ist antippbar in der Karte und schließt ihn – das Alter bleibt',
+      'Auf dem Phone im Querformat (844×390 dp mit Systemleisten, Gerät aus der Beobachtung) steht der Bogen ohne Overflow über der Spielwelt, der Schließen-Knopf ist antippbar in der Karte und schließt ihn – das Alter bleibt',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);

@@ -92,7 +92,8 @@ void main() {
 
   /// Kopfzeilen-Elemente der Spielwelt unter der Feier: Sterne, Level-Anzeige,
   /// XP und Münzen (wie im Issue genannt) samt den drei Knöpfen der
-  /// Kopfzeile (Haus, Garderobe, Kosmo).
+  /// Kopfzeile (Haus, Garderobe, Für Eltern – seit dem Issue „Eltern-Bereich
+  /// mit Erwachsenen-Sperre …“ ersetzt `eltern_knopf` den Kosmo-Knopf).
   const kopfzeilenKeys = [
     'hud',
     'hud_sterne',
@@ -107,7 +108,7 @@ void main() {
     'hud_geld_text',
     'welt_zurueck_button',
     'charakter_ankleiden_button',
-    'kosmo_knopf',
+    'eltern_knopf',
   ];
 
   /// Die Querformat-Größen der Kriterien 1 und 2 (logische Pixel, DPR 1) mit
