@@ -18,6 +18,16 @@ class MrRoutes {
   /// oben rechts“, Variante A).
   static const String ankleide = '/ankleide';
 
+  /// Erwachsenen-Sperre vor dem Eltern-Bereich (Issue „Eltern-Bereich mit
+  /// Erwachsenen-Sperre, Ton-Schalter und Alter fehlt“, AP1): Rechenaufgabe
+  /// mit Ziffernfeld; die richtige Lösung ersetzt diese Route durch
+  /// [elternBereich].
+  static const String elternSperre = '/elternsperre';
+
+  /// Eltern-Bereich (dasselbe Issue, AP1): Alters-Picker (ab AP2 außerdem die
+  /// Schalter „Töne“ und „Sprachausgabe“); nur über [elternSperre] erreichbar.
+  static const String elternBereich = '/elternbereich';
+
   /// Präfix aller Ort-Screens: `/ort/`.
   static const String ortPraefix = '/ort/';
 

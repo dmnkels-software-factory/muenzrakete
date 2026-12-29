@@ -321,7 +321,7 @@ void main() {
               'Garderobe-Knopf': find.byKey(
                 const Key('charakter_ankleiden_button'),
               ),
-              'Kosmo-Knopf': find.byKey(const Key('kosmo_knopf')),
+              'Eltern-Knopf': find.byKey(const Key('eltern_knopf')),
               'Planet Welt 1': find.byKey(const Key('planet_welt1')),
               'Geldstadt': find.byKey(const Key('ort_karte_geldstadt')),
               'Einkaufsladen': find.byKey(const Key('ort_karte_einkaufsladen')),

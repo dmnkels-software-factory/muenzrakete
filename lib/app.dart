@@ -10,6 +10,8 @@ import 'core/state/game_state.dart';
 import 'ui/routes.dart';
 import 'ui/screens/alters_abfrage/alters_abfrage_screen.dart';
 import 'ui/screens/ankleide/ankleide_screen.dart';
+import 'ui/screens/eltern/eltern_screen.dart';
+import 'ui/screens/eltern/sperre_screen.dart';
 import 'ui/screens/start_screen.dart';
 import 'ui/screens/world/world_screen.dart';
 import 'ui/theme.dart';
@@ -210,6 +212,13 @@ class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
         );
       case MrRoutes.ankleide:
         return _fade(const AnkleideScreen(), settings);
+      // Eltern-Bereich (Issue „Eltern-Bereich mit Erwachsenen-Sperre …“, AP1):
+      // die Sperre liegt über der Spielwelt, die richtige Lösung ersetzt sie
+      // durch die Eltern-Seite – „Zurück“ dort führt nicht erneut zur Sperre.
+      case MrRoutes.elternSperre:
+        return _fade(SperreScreen(sound: widget.sound), settings);
+      case MrRoutes.elternBereich:
+        return _fade(ElternScreen(sound: widget.sound), settings);
       case MrRoutes.start:
       default:
         return _fade(StartScreen(sound: widget.sound), settings);

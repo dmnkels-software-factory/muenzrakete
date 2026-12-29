@@ -95,7 +95,7 @@ void main() {
         Key('welt_zurueck_button'),
         Key('hud'),
         Key('charakter_ankleiden_button'),
-        Key('kosmo_knopf'),
+        Key('eltern_knopf'),
       ])
         tester.getRect(find.byKey(key)),
     ];

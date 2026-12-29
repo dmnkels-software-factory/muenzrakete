@@ -1,11 +1,17 @@
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show MaterialApp;
 import 'package:muenzrakete/app.dart';
+import 'package:muenzrakete/core/services/sound.dart' show FakeSoundService;
+import 'package:muenzrakete/ui/screens/eltern/sperre_screen.dart';
 import 'package:muenzrakete/ui/screens/minigames/geldstadt/geldstadt_sortieren.dart';
 import 'package:muenzrakete/ui/screens/start_screen.dart';
+import 'package:muenzrakete/ui/theme.dart' show buildAppTheme;
 
+import '../helfer/alters_abfrage.dart' show charakterbogenZeigen, sperreLoesen;
 import '../helfer/layout_check.dart';
 import '../helfer/pruefgroessen.dart';
 import 'helpers/spiel_oeffnen.dart';
@@ -312,12 +318,11 @@ void main() {
       alsAufloesung(tester, aufloesungNormal.groesse);
       await appStarten(tester);
       await erstenCharakterErstellen(tester);
-      await tester.tap(find.byKey(const Key('kosmo_knopf')));
-      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await charakterbogenZeigen(tester);
       expect(
         find.byKey(const Key('charakterbogen_kopf')),
         findsOneWidget,
-        reason: 'Der Kosmo-Knopf öffnet den Charakterbogen.',
+        reason: 'Der Charakterbogen ist offen (direkt gezeigt, AP1).',
       );
       await pumpeFuerGolden(tester);
       waechter.pruefen();
@@ -330,6 +335,65 @@ void main() {
       await expectLater(
         find.byType(MuenzRaketeApp),
         matchesGoldenFile('goldens/charakterbogen_quer_1920x1200.png'),
+      );
+    });
+  });
+
+  // Issue „Eltern-Bereich mit Erwachsenen-Sperre …“, AP1 (Entwurf: Goldens
+  // für Sperre mit festem Seed und Eltern-Seite in der Fassung des Pakets).
+  group('Goldens: Eltern-Bereich', () {
+    testWidgets('Golden Sperre (Eltern-Bereich) — quer_1920x1200', (
+      tester,
+    ) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, aufloesungNormal.groesse);
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(),
+          home: SperreScreen(random: Random(7), sound: FakeSoundService()),
+        ),
+      );
+      expect(
+        find.byKey(const Key('sperre_aufgabe')),
+        findsOneWidget,
+        reason: 'Die Sperre zeigt ihre Aufgabe.',
+      );
+      await pumpeFuerGolden(tester);
+      waechter.pruefen();
+      erwarteErweiterteLayoutRegeln(
+        tester,
+        wo: 'Golden Sperre — quer_1920x1200',
+        pruefeOhneScrollable: true,
+      );
+
+      await expectLater(
+        find.byType(SperreScreen),
+        matchesGoldenFile('goldens/sperre_quer_1920x1200.png'),
+      );
+    });
+
+    testWidgets('Golden Eltern-Seite — quer_1920x1200', (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, aufloesungNormal.groesse);
+      await appStarten(tester);
+      await erstenCharakterErstellen(tester);
+      await tester.tap(find.byKey(const Key('eltern_knopf')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await sperreLoesen(tester);
+      await pumpeFuerGolden(tester);
+      waechter.pruefen();
+      erwarteErweiterteLayoutRegeln(
+        tester,
+        wo: 'Golden Eltern-Seite — quer_1920x1200',
+        pruefeOhneScrollable: true,
+      );
+
+      await expectLater(
+        find.byType(MuenzRaketeApp),
+        matchesGoldenFile('goldens/eltern_quer_1920x1200.png'),
       );
     });
   });
