@@ -1697,14 +1697,24 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   (Aufgabenziehung über 200 Seeds und 10 000 Ziehungen, Ziffernfeld-Regeln,
   drei Fehler schließen, richtige Lösung öffnet die Eltern-Seite, kein Vorlesen,
   Phone-Querformat 844×390 ohne Overflow), Nutzerfluss über die echte App in
-  `test/unit/kern_modell_test.dart` („AP3 – Alter später ändern“). Abnahmetests,
-  die den alten Alters-Knopf bzw. den Weg über den Charakterbogen festschreiben,
-  sind überholt (siehe Meldung im Issue); außerdem die Whitelist der
-  Golden-Präfixe in `test/abnahme/ui2t2_ap10_goldens_test.dart`
-  (`_geaenderteScreens` kennt `sperre_`/`eltern_` noch nicht). Beides passt die
-  Rolle Test an – `orte_test.dart` bleibt als Orte-Regressionssuite bestehen
-  (`struktur_test.dart` liest sie), dort sind nur die zwei Golden-Ablauf-Tests
-  auf `eltern_knopf` umzustellen.
+  `test/unit/kern_modell_test.dart` („AP3 – Alter später ändern“). Prüfungen:
+  `flutter analyze` ohne Befund; `flutter test test/unit test/ui
+  test/fehlerberichte_test.dart` (863 Tests) und `flutter test --tags langsam`
+  (43 Tests) grün; `flutter test --exclude-tags langsam` ist rot allein in den
+  Abnahmetests früherer Pakete, die den alten Alters-Knopf `kosmo_knopf` bzw.
+  den Weg über den Charakterbogen festschreiben – als überholt gemeldet
+  (`abnahme_veraltet`, passt die Rolle Test an): `alters_dialog_ap1_querformat`,
+  `alters_dialog_schliessbar_ap1`, `bilder_ap9_anzeigegroesse`,
+  `feier_ap1_querformat`, `knopf_alter_ap2`, `ui2t2_ap4_level_feier`,
+  `ui_ap5_belohnungen_golden`, `welten_ap3_alter_aendern`,
+  `welten_ap4_fortschritt_je_ort` und `orte_test` (dort nur die zwei
+  Golden-Ablauf-Tests in `_goldenAblaufPruefen`; die Datei bleibt als
+  Orte-Regressionssuite bestehen und ist auf `eltern_knopf` umzustellen, nicht
+  zu entfernen), dazu `ui2t2_ap10_goldens_test.dart` (Whitelist
+  `_geaenderteScreens` kennt die Präfixe `sperre_`/`eltern_` noch nicht) und
+  `struktur_test.dart` (Kollateral: AK6–AK8 lesen `orte_test.dart` vom
+  Datenträger; die Prüfung selbst bleibt unverändert gültig). Die übrigen 54
+  Abnahmetest-Dateien laufen grün.
 - **AP2 – Knopf oben rechts zeigt Alter als Zahl statt Rakete** (Issue
   „Alters-Dialog: ohne Auswahl nicht schließbar“, umgesetzt): Der Knopf oben
   rechts in der Spielwelt-Kopfzeile (`lib/ui/screens/world/world_screen.dart`,
