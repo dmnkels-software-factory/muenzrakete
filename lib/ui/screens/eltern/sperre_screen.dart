@@ -247,7 +247,11 @@ class _SperreScreenState extends State<SperreScreen>
                           children: [
                             Expanded(child: aufgabenflaeche),
                             const SizedBox(width: AppSpacing.s24),
-                            feld,
+                            // Das Feld bekommt seine volle Breite (drei
+                            // größte Zellen); die Zellen bleiben quadratisch,
+                            // solange die Höhe reicht, und werden sonst nur
+                            // flacher – die Tasten-Texte bleiben lesbar.
+                            SizedBox(width: Ziffernfeld.feldBreiteMax, child: feld),
                           ],
                         );
                       }
@@ -350,26 +354,36 @@ class _AufgabenFlaeche extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: AnimatedBuilder(
               animation: versatz,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.karte,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(AppRadius.karte),
-                  ),
-                  border: Border.all(color: AppColors.glassRand),
+              child: ConstrainedBox(
+                // Die Eingabezeile ist eine flache Karte in der Breite des
+                // Ziffernfelds – nicht ein Block um die Zahl; ist die Fläche
+                // schmaler, skaliert die FittedBox sie mit der Zahl.
+                constraints: const BoxConstraints(
+                  minWidth: Ziffernfeld.feldBreiteMax,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s24,
-                    vertical: AppSpacing.s12,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.karte,
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(AppRadius.karte),
+                    ),
+                    border: Border.all(color: AppColors.glassRand),
                   ),
-                  child: Text(
-                    eingabe.isEmpty ? SperreScreen.platzhalter : eingabe,
-                    key: SperreScreen.eingabeTextSchluessel,
-                    style: AppText.sperreZahl.copyWith(
-                      color: eingabe.isEmpty
-                          ? AppColors.textGedaempft
-                          : AppColors.text,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s24,
+                      vertical: AppSpacing.s12,
+                    ),
+                    child: Center(
+                      child: Text(
+                        eingabe.isEmpty ? SperreScreen.platzhalter : eingabe,
+                        key: SperreScreen.eingabeTextSchluessel,
+                        style: AppText.sperreZahl.copyWith(
+                          color: eingabe.isEmpty
+                              ? AppColors.textGedaempft
+                              : AppColors.text,
+                        ),
+                      ),
                     ),
                   ),
                 ),

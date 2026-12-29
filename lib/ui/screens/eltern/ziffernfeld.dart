@@ -10,16 +10,18 @@ import '../../widgets/auto_scale_text.dart';
 /// Abschnitt 4): Raster 3×4 mit den Ziffern 1 2 3 / 4 5 6 / 7 8 9 / Löschen
 /// 0 OK – reine Texttasten ohne Symbole (keine Material-Icons, nichts im Code
 /// gezeichnet). „Löschen“ und „OK“ sind Texttasten in gleicher Zellgröße,
-/// Schrift eine Stufe kleiner als die Ziffern; „OK“ trägt den
-/// hervorgehobenen Knopfstil der App (weiße Fläche, Korallrot-Schrift).
+/// Schrift eine Stufe kleiner als die Ziffern ([AppText.titel] statt
+/// [AppText.display]) und schrumpfen in einer engen Zelle statt umzubrechen;
+/// „OK“ trägt den hervorgehobenen Knopfstil der App (weiße Fläche,
+/// Korallrot-Schrift).
 ///
-/// Zifferntasten sind quadratisch: Kantenlänge ein Drittel der verfügbaren
+/// Zellen: quadratisch mit der Kantenlänge ein Drittel der verfügbaren
 /// Feldbreite, begrenzt auf [Ziffernfeld.zelleMin] … [Ziffernfeld.zelleMax]
 /// dp; die Lücken kommen aus dem Abstand-Token. Reicht die Höhe nicht (Phone
-/// im Querformat), schrumpfen die Zellen mit der Höhe – nie unter das
-/// Touch-Minimum [AppTouch.min] – und die Lücke weicht von 16 auf 8 dp, wie
-/// es der Alters-Dialog bei knapper Höhe handhabt. So bleibt das Feld ohne
-/// Scrollen vollständig bedienbar.
+/// im Querformat), behält die Zelle ihre Breite und schrumpft nur in der
+/// Höhe – nie unter das Touch-Minimum [AppTouch.min] – und die Lücke weicht
+/// von 16 auf 8 dp. So bleibt das Feld ohne Scrollen vollständig bedienbar
+/// und die Tasten-Texte bleiben einzeilig lesbar.
 ///
 /// Zustandsloser Baustein: Das Feld kennt weder Eingabe noch Lösung, es
 /// meldet nur die Tipps ([onZiffer], [onLoeschen], [onOk]); der Screen
@@ -58,8 +60,20 @@ class Ziffernfeld extends StatelessWidget {
   /// Lücke zwischen den Zellen bei knapper Höhe in dp.
   static const double lueckeEng = AppSpacing.s8;
 
-  /// Anzahl der Reihen (1–9, Löschen/0/OK).
+  /// Anzahl der Reihen (1–9, Löschen/0/OK) und Spalten.
   static const int reihen = 4;
+  static const int spalten = 3;
+
+  /// Breite des Feldes bei größter Zelle (drei Zellen, zwei Lücken) – so
+  /// breit darf es höchstens werden; der Sperre-Screen gibt ihm im
+  /// zweispaltigen Layout genau diese Breite.
+  static const double feldBreiteMax =
+      spalten * zelleMax + (spalten - 1) * luecke;
+
+  /// Kleinste Schriftgröße der Texttasten „Löschen“/„OK“, bis zu der sie in
+  /// einer engen Zelle schrumpfen (die normale Textart [AppText.fliess]) –
+  /// statt umzubrechen.
+  static double get textTasteMin => AppText.fliess.fontSize!;
 
   /// Testschlüssel des Feldes.
   static const Key schluessel = Key('ziffernfeld');
@@ -73,25 +87,28 @@ class Ziffernfeld extends StatelessWidget {
   /// Testschlüssel der Taste „OK“.
   static const Key okSchluessel = Key('ziffernfeld_ok');
 
-  /// Kantenlänge der Zellen (dp) für eine Feldfläche von [breite] × [hoehe]:
-  /// ein Drittel der Breite (ohne Lücken), begrenzt auf 64 … 104; bei
-  /// begrenzter Höhe höchstens so groß, dass vier Reihen mit Lücken hinein
-  /// passen (Lücke 16, ab knapper Höhe 8) – nie unter [AppTouch.min].
-  static double zellenGroesse({
+  /// Zellgröße (Breite × Höhe in dp) für eine Feldfläche von [breite] ×
+  /// [hoehe]: Breite ein Drittel der Feldbreite (ohne Lücken), begrenzt auf
+  /// 64 … 104; quadratisch, sofern vier Reihen mit Lücken in die Höhe passen
+  /// (unendliche Höhe: immer). Sonst behält die Zelle ihre Breite und wird
+  /// nur so hoch, dass vier Reihen mit der engen Lücke hineinpassen – nie
+  /// unter [AppTouch.min].
+  static Size zellenGroesse({
     required double breite,
     required double hoehe,
   }) {
-    final ausBreite = ((breite - 2 * luecke) / 3).clamp(zelleMin, zelleMax);
-    if (!hoehe.isFinite) return ausBreite;
-    var groesse = ausBreite;
-    if (reihen * groesse + (reihen - 1) * luecke > hoehe) {
-      groesse = (hoehe - (reihen - 1) * lueckeEng) / reihen;
+    final ausBreite = ((breite - 2 * luecke) / spalten).clamp(zelleMin, zelleMax);
+    if (!hoehe.isFinite ||
+        reihen * ausBreite + (reihen - 1) * luecke <= hoehe) {
+      return Size(ausBreite, ausBreite);
     }
-    return groesse.clamp(AppTouch.min, zelleMax);
+    final ausHoehe = ((hoehe - (reihen - 1) * lueckeEng) / reihen)
+        .clamp(AppTouch.min, ausBreite);
+    return Size(ausBreite, ausHoehe);
   }
 
-  /// Lücke, die zu [zelle] und [hoehe] passt: die große Lücke, wenn vier
-  /// Reihen damit hineinpassen, sonst die kleine.
+  /// Lücke, die zur Zellhöhe [zelle] und [hoehe] passt: die große Lücke, wenn
+  /// vier Reihen damit hineinpassen, sonst die kleine.
   static double lueckeFuer({required double zelle, required double hoehe}) =>
       reihen * zelle + (reihen - 1) * luecke <= hoehe ? luecke : lueckeEng;
 
@@ -100,24 +117,25 @@ class Ziffernfeld extends StatelessWidget {
     final sound = this.sound ?? ServiceScope.maybeOf(context)?.sound;
     return LayoutBuilder(
       builder: (context, mass) {
-        final breite = mass.hasBoundedWidth ? mass.maxWidth : zelleMax * 3;
+        final breite = mass.hasBoundedWidth ? mass.maxWidth : feldBreiteMax;
         final hoehe = mass.hasBoundedHeight ? mass.maxHeight : double.infinity;
         final zelle = zellenGroesse(breite: breite, hoehe: hoehe);
-        final luecke = lueckeFuer(zelle: zelle, hoehe: hoehe);
+        final luecke = lueckeFuer(zelle: zelle.height, hoehe: hoehe);
         Widget taste(Key key, String text, VoidCallback onTap,
             {bool ok = false, bool ziffer = true}) {
           // Ziffern in der größten Textart, Texttasten eine Stufe kleiner
           // („Löschen“ schrumpft in einer engen Zelle statt umzubrechen).
           final stil = ziffer
               ? AppText.display
-              : (ok ? AppText.titel.copyWith(color: AppColors.aktionText)
+              : (ok
+                    ? AppText.titel.copyWith(color: AppColors.aktionText)
                     : AppText.titel);
           final inhalt = ziffer
               ? Text(text, style: stil, textAlign: TextAlign.center)
               : AutoScaleText(
                   text,
                   style: stil,
-                  mindestGroesse: AppText.karte.fontSize!,
+                  mindestGroesse: textTasteMin,
                   textAlign: TextAlign.center,
                 );
           return Semantics(
@@ -137,8 +155,8 @@ class Ziffernfeld extends StatelessWidget {
                   Radius.circular(AppRadius.button),
                 ),
                 child: Container(
-                  width: zelle,
-                  height: zelle,
+                  width: zelle.width,
+                  height: zelle.height,
                   decoration: BoxDecoration(
                     borderRadius: const BorderRadius.all(
                       Radius.circular(AppRadius.button),
@@ -157,10 +175,10 @@ class Ziffernfeld extends StatelessWidget {
         for (var reihe = 0; reihe < reihen; reihe++) {
           if (reihe > 0) ziffern.add(SizedBox(height: luecke));
           final zeile = <Widget>[];
-          for (var spalte = 0; spalte < 3; spalte++) {
+          for (var spalte = 0; spalte < spalten; spalte++) {
             if (spalte > 0) zeile.add(SizedBox(width: luecke));
-            final wert = reihe * 3 + spalte + 1;
-            if (reihe < 3) {
+            final wert = reihe * spalten + spalte + 1;
+            if (reihe < reihen - 1) {
               final z = wert;
               zeile.add(taste(zifferSchluessel(z), '$z', () => onZiffer(z)));
             } else if (spalte == 0) {

@@ -16,6 +16,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +62,10 @@ import '../helfer/layout_check.dart';
 import '../helfer/pruefgroessen.dart';
 import '../ui/helpers/ui_checks.dart'
     show LayoutWaechter, alsAufloesung, globaleBox, pruefeInteraktiv,
-    pruefeKeineUeberlappung;
+    pruefeKeineUeberlappung, zeilenVon;
+import 'package:muenzrakete/ui/screens/eltern/eltern_screen.dart';
+import 'package:muenzrakete/ui/screens/eltern/sperre_screen.dart';
+import 'package:muenzrakete/ui/screens/eltern/ziffernfeld.dart';
 // Eigene Symbole statt Material-Icons: `symbol(…)` für die Garderobe,
 // `bildOhneSymbol()` für die Kosmo-Figur in der Leiste.
 import '../helfer/symbol_finder.dart';
@@ -4574,6 +4578,448 @@ void gruppeFeierLayout() {
   });
 }
 
+/// Eltern-Bereich hinter der Erwachsenen-Sperre (Issue „Eltern-Bereich mit
+/// Erwachsenen-Sperre, Ton-Schalter und Alter fehlt“, AP1): Sperre und
+/// Eltern-Seite als Bausteine – Aufgabenziehung, Ziffernfeld, Fehlerzähler,
+/// Schließen nach drei Fehlern und Alters-Picker. Den echten Weg über die
+/// App (Knopf „Für Eltern“ → Sperre → Eltern-Seite → Neustart) prüft die
+/// Gruppe „AP3 – Alter später ändern“ in `kern_modell_test.dart`.
+void gruppeElternBereich() {
+  group('Sperre: Rechenaufgabe a × b mit Faktoren 12–19 (AK2)', () {
+    test('zieheAufgabe liefert für 200 Seeds beide Faktoren aus 12–19, '
+        'verschieden, und mit demselben Seed dieselbe Aufgabe', () {
+      for (var seed = 0; seed < 200; seed++) {
+        final aufgabe = zieheAufgabe(math.Random(seed));
+        expect(aufgabe.a, inInclusiveRange(12, 19),
+            reason: 'Seed $seed: Faktor a liegt in 12–19.');
+        expect(aufgabe.b, inInclusiveRange(12, 19),
+            reason: 'Seed $seed: Faktor b liegt in 12–19.');
+        expect(aufgabe.b, isNot(aufgabe.a),
+            reason: 'Seed $seed: Die Faktoren sind verschieden.');
+        expect(zieheAufgabe(math.Random(seed)), aufgabe,
+            reason: 'Seed $seed: derselbe Seed zieht dieselbe Aufgabe.');
+      }
+    });
+
+    test('Über 10 000 Ziehungen kommt jede Zahl 12–19 vor, Mittelwert und '
+        'Extreme liegen im Zielbereich (keine Schieflage des Zufalls)', () {
+      const ziehungen = 10000;
+      final random = math.Random(2026);
+      final a = <int>[];
+      final b = <int>[];
+      for (var i = 0; i < ziehungen; i++) {
+        final aufgabe = zieheAufgabe(random);
+        a.add(aufgabe.a);
+        b.add(aufgabe.b);
+      }
+      for (final reihe in [a, b]) {
+        final mittel = reihe.reduce((x, y) => x + y) / reihe.length;
+        expect(mittel, closeTo(15.5, 0.1),
+            reason: 'Mittelwert der Faktoren liegt nahe 15,5 (12–19).');
+        expect(reihe.reduce(math.min), 12, reason: 'Das Minimum ist 12.');
+        expect(reihe.reduce(math.max), 19, reason: 'Das Maximum ist 19.');
+        for (var wert = 12; wert <= 19; wert++) {
+          expect(reihe.contains(wert), isTrue,
+              reason: 'Jede Zahl 12–19 kommt vor ($wert fehlt).');
+        }
+      }
+      for (var i = 0; i < ziehungen; i++) {
+        if (a[i] == b[i]) {
+          fail('Ziehung $i: gleiche Faktoren ${a[i]} × ${b[i]}.');
+        }
+      }
+    });
+
+    test('SperreAufgabe rechnet Lösung und Aufgabentext', () {
+      const aufgabe = SperreAufgabe(17, 14);
+      expect(aufgabe.loesung, 238);
+      expect(aufgabe.text, '17 × 14');
+      expect(aufgabe, const SperreAufgabe(17, 14));
+      expect(aufgabe.hashCode, const SperreAufgabe(17, 14).hashCode);
+      expect(aufgabe.toString(), 'SperreAufgabe(17 × 14)');
+    });
+  });
+
+  group('Sperre-Screen mit festem Seed (AK2, AK3)', () {
+    /// Startet eine Mini-App: eine Heimat-Seite mit einem Knopf, der die
+    /// Sperre über ihre Route öffnet, dazu die Route der Eltern-Seite – wie
+    /// in der App ersetzt die richtige Lösung die Sperre durch die Seite.
+    Future<(FakeSoundService, FakeSpeechService)> appBauen(
+      WidgetTester tester, {
+      math.Random? random,
+      GameState? stand,
+      void Function(WidgetTester)? viewport,
+    }) async {
+      if (viewport != null) viewport(tester);
+      final sound = FakeSoundService();
+      final sprache = FakeSpeechService();
+      await tester.pumpWidget(
+        ServiceScope(
+          sound: sound,
+          sprache: sprache,
+          child: ZustandScope(
+            spielstand: stand ?? GameState(persistenz: null),
+            child: MaterialApp(
+              home: Scaffold(
+                key: const Key('heim'),
+                body: Builder(
+                  builder: (context) => Center(
+                    child: TextButton(
+                      key: const Key('oeffnen'),
+                      onPressed: () => Navigator.of(context)
+                          .pushNamed(MrRoutes.elternSperre),
+                      child: const Text('Sperre öffnen'),
+                    ),
+                  ),
+                ),
+              ),
+              routes: {
+                MrRoutes.elternSperre: (_) =>
+                    SperreScreen(random: random, sound: sound),
+                MrRoutes.elternBereich: (_) => ElternScreen(sound: sound),
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('oeffnen')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(SperreScreen.schluessel), findsOneWidget,
+          reason: 'Die Sperre ist geöffnet.');
+      return (sound, sprache);
+    }
+
+    /// Die Aufgabe, die die Sperre gerade zeigt: (a, b).
+    (int, int) aufgabe(WidgetTester tester) {
+      final teile = tester
+          .widget<Text>(find.byKey(SperreScreen.aufgabeSchluessel))
+          .data!
+          .split(' × ');
+      return (int.parse(teile[0]), int.parse(teile[1]));
+    }
+
+    /// Die getippte Eingabe (oder den Platzhalter, wenn leer).
+    String eingabe(WidgetTester tester) => tester
+        .widget<Text>(find.byKey(SperreScreen.eingabeTextSchluessel))
+        .data!;
+
+    /// Tippt die [ziffern] der Reihe nach (ohne „OK“).
+    Future<void> tippe(WidgetTester tester, String ziffern) async {
+      for (final z in ziffern.split('')) {
+        await tester.tap(find.byKey(Ziffernfeld.zifferSchluessel(int.parse(z))));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> ok(WidgetTester tester) async {
+      await tester.tap(find.byKey(Ziffernfeld.okSchluessel));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('Der Screen zeigt genau die Aufgabe des injizzierten Zufalls '
+        '(Seed 7) mit Einleitung, Eingabezeile und Ziffernfeld 1–9, Löschen, '
+        '0, OK', (tester) async {
+      alsAufloesung(tester, const Size(1280, 800));
+      await appBauen(tester, random: math.Random(7));
+
+      final erwartet = zieheAufgabe(math.Random(7));
+      expect(find.text(SperreScreen.einleitung), findsOneWidget,
+          reason: 'Die Einleitung „Wie viel ist“ steht über der Aufgabe.');
+      expect(find.text(erwartet.text), findsOneWidget,
+          reason: 'Mit festem Seed steht die gezogene Aufgabe im Bild '
+              '(AK2, Determinismus für Goldens und Tests).');
+      expect(find.text(SperreScreen.titel), findsOneWidget,
+          reason: 'Der Titel heißt „Für Eltern“.');
+      expect(find.text(SperreScreen.platzhalter), findsOneWidget,
+          reason: 'Die leere Eingabezeile zeigt den Platzhalter.');
+      expect(find.byKey(SperreScreen.hinweisSchluessel), findsNothing,
+          reason: 'Vor dem ersten Fehler gibt es keinen Hinweis.');
+      expect(find.byKey(Ziffernfeld.schluessel), findsOneWidget,
+          reason: 'Das Ziffernfeld steht im Screen (AK2).');
+      for (var z = 0; z <= 9; z++) {
+        expect(find.byKey(Ziffernfeld.zifferSchluessel(z)).hitTestable(),
+            findsOneWidget,
+            reason: 'Die Ziffer $z ist eine eigene, treffbare Taste (AK2).');
+      }
+      expect(find.text('Löschen'), findsOneWidget,
+          reason: 'Die Texttaste „Löschen“ steht im Feld.');
+      expect(find.text('OK'), findsOneWidget,
+          reason: 'Die Texttaste „OK“ steht im Feld.');
+      expect(find.byIcon(Icons.backspace), findsNothing,
+          reason: 'Keine Material-Icons im Ziffernfeld (Konventionen).');
+      expect(find.byIcon(Icons.check), findsNothing,
+          reason: 'Keine Material-Icons im Ziffernfeld (Konventionen).');
+    });
+
+    testWidgets('Ziffern hängen an, höchstens drei Stellen; „Löschen“ '
+        'entfernt die letzte Ziffer, bei leerer Eingabe passiert nichts; '
+        '„OK“ ohne Eingabe macht nichts', (tester) async {
+      alsAufloesung(tester, const Size(1280, 800));
+      await appBauen(tester, random: math.Random(1));
+      final vorher = aufgabe(tester);
+
+      await tippe(tester, '19');
+      expect(eingabe(tester), '19', reason: 'Die Ziffern stehen in der Reihe.');
+      await tippe(tester, '734');
+      expect(eingabe(tester), '197',
+          reason: 'Nach drei Stellen ignoriert die Sperre weitere Ziffern '
+              '(19 × 18 = 342 hat höchstens drei Stellen).');
+
+      await tester.tap(find.byKey(Ziffernfeld.loeschenSchluessel));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(eingabe(tester), '19', reason: '„Löschen“ entfernt die letzte.');
+
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byKey(Ziffernfeld.loeschenSchluessel));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(eingabe(tester), SperreScreen.platzhalter,
+          reason: 'Auch der vierte Tipp auf „Löschen“ bleibt bei leerer '
+              'Eingabe – nichts passiert, kein Fehler.');
+
+      await ok(tester);
+      expect(aufgabe(tester), vorher,
+          reason: '„OK“ mit leerer Eingabe wertet nichts: dieselbe Aufgabe.');
+      expect(find.byKey(SperreScreen.hinweisSchluessel), findsNothing,
+          reason: 'Kein Fehler gezählt.');
+      expect(find.byKey(SperreScreen.schluessel), findsOneWidget,
+          reason: 'Die Sperre bleibt offen.');
+      expect(find.byKey(ElternScreen.schluessel), findsNothing,
+          reason: 'Die Eltern-Seite ist nicht offen.');
+    });
+
+    testWidgets('Drei falsche Lösungen: nach jedem Fehler kommt eine neue '
+        'Aufgabe, die Eingabe ist leer und der Hinweis nennt die restlichen '
+        'Versuche; nach dem dritten schließt die Sperre – die Eltern-Seite '
+        'öffnete nie (AK3)', (tester) async {
+      alsAufloesung(tester, const Size(1280, 800));
+      await appBauen(tester, random: math.Random(3));
+
+      var alt = aufgabe(tester);
+      for (var fehler = 1; fehler <= SperreScreen.maxFehler; fehler++) {
+        await tippe(tester, '${alt.$1 * alt.$2 + 1}');
+        await ok(tester);
+
+        expect(find.byKey(ElternScreen.schluessel), findsNothing,
+            reason: 'Fehler $fehler: Eine falsche Lösung öffnet nichts (AK3).');
+        if (fehler < SperreScreen.maxFehler) {
+          expect(find.byKey(SperreScreen.schluessel), findsOneWidget,
+              reason: 'Fehler $fehler: Die Sperre bleibt offen.');
+          expect(find.text(SperreScreen.hinweisNachFehler(fehler)),
+              findsOneWidget,
+              reason: 'Fehler $fehler: Der Hinweis nennt die restlichen '
+                  'Versuche (${SperreScreen.hinweisNachFehler(fehler)}).');
+          final neu = aufgabe(tester);
+          expect(neu, isNot(alt),
+              reason: 'Fehler $fehler: Nach dem Fehler kommt eine neue '
+                  'Aufgabe.');
+          expect(eingabe(tester), SperreScreen.platzhalter,
+              reason: 'Fehler $fehler: Die Eingabe ist geleert.');
+          alt = neu;
+        }
+      }
+      expect(find.byKey(SperreScreen.schluessel), findsNothing,
+          reason: 'Nach dem dritten Fehler ist die Sperre weg (AK3).');
+      expect(find.byKey(const Key('heim')), findsOneWidget,
+          reason: 'Die Sperre schließt zurück zum Bildschirm darunter.');
+    });
+
+    testWidgets('Die richtige Lösung ersetzt die Sperre durch die '
+        'Eltern-Seite – „Zurück“ dort führt nicht erneut zur Sperre (AK4)',
+        (tester) async {
+      alsAufloesung(tester, const Size(1280, 800));
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(persistenz: persistenz, alter: 6);
+      await appBauen(tester, random: math.Random(5), stand: stand);
+
+      final (a, b) = aufgabe(tester);
+      await tippe(tester, '${a * b}');
+      await ok(tester);
+
+      expect(find.byKey(SperreScreen.schluessel), findsNothing,
+          reason: 'Die Sperre weicht der Eltern-Seite.');
+      expect(find.byKey(ElternScreen.schluessel), findsOneWidget,
+          reason: 'Die richtige Lösung öffnet die Eltern-Seite (AK4).');
+      expect(find.text('Für Eltern'), findsOneWidget,
+          reason: 'Die Eltern-Seite trägt den Titel „Für Eltern“.');
+      expect(find.byKey(const Key('alter_karte')), findsNothing,
+          reason: 'Es ist die Eltern-Seite, nicht der frühere Charakterbogen.');
+      for (final alter in wahlbareAlter) {
+        expect(find.byKey(AltersPicker.schluessel(alter)), findsOneWidget,
+            reason: 'Das Alter $alter ist im Alters-Picker antippbar (AK4).');
+      }
+      expect(find.text(ElternScreen.alterLabel), findsOneWidget,
+          reason: 'Die Zeile nennt ihren Zweck: „Alter des Kindes“.');
+
+      await tester.tap(find.byKey(ElternScreen.zurueckSchluessel));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(ElternScreen.schluessel), findsNothing,
+          reason: '„Zurück“ schließt die Eltern-Seite.');
+      expect(find.byKey(SperreScreen.schluessel), findsNothing,
+          reason: '„Zurück“ führt nicht erneut auf die Sperre.');
+      expect(find.byKey(const Key('heim')), findsOneWidget,
+          reason: 'Der Bildschirm darunter ist wieder da.');
+    });
+
+    testWidgets('Die Sperre liest die Aufgabe nicht vor und spielt beim Tipp '
+        'den Klick-Sound', (tester) async {
+      alsAufloesung(tester, const Size(1280, 800));
+      final (sound, sprache) = await appBauen(tester, random: math.Random(2));
+
+      expect(sprache.aufrufe, isEmpty,
+          reason: 'Die Aufgabe wird Kindern nicht vorgelesen (Annahme).');
+      expect(sound.abgespielt, isEmpty,
+          reason: 'Ohne Tipp gibt es keinen Sound.');
+
+      await tester.tap(find.byKey(Ziffernfeld.zifferSchluessel(1)));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(sound.abgespielt, [SoundEffekt.klick],
+          reason: 'Der Zifferntipp spielt den kurzen Klick.');
+      await tester.tap(find.byKey(Ziffernfeld.loeschenSchluessel));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(Ziffernfeld.okSchluessel));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(sound.abgespielt.length, 3,
+          reason: 'Auch „Löschen“ und „OK“ spielen den Klick.');
+      expect(sprache.aufrufe, isEmpty,
+          reason: 'Auch nach Tipps bleibt die Sprachausgabe stumm.');
+
+      await tester.tap(find.byKey(SperreScreen.zurueckSchluessel));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(SperreScreen.schluessel), findsNothing,
+          reason: '„Zurück“ schließt die Sperre.');
+      expect(sound.abgespielt.length, 4,
+          reason: 'Auch „Zurück“ spielt den Klick.');
+    });
+
+    testWidgets('Im Phone-Querformat (844×390 mit Systemleisten) bleibt die '
+        'Sperre ohne Overflow bedienbar: alle Tasten treffbar, „Löschen“ und '
+        '„OK“ einzeilig, nichts überschneidet sich', (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      await appBauen(tester, random: math.Random(7), viewport: (t) {
+        setzePruefViewport(t, phoneQuer844);
+      });
+      waechter.pruefen();
+
+      for (var z = 0; z <= 9; z++) {
+        final taste = find.byKey(Ziffernfeld.zifferSchluessel(z));
+        expect(taste.hitTestable(), findsOneWidget,
+            reason: 'Die Ziffer $z ist treffbar.');
+        expect(tester.getSize(taste).height, greaterThanOrEqualTo(AppTouch.min),
+            reason: 'Die Zelle der Ziffer $z bleibt mindestens 48 dp hoch.');
+      }
+      for (final key in [Ziffernfeld.loeschenSchluessel, Ziffernfeld.okSchluessel]) {
+        expect(find.byKey(key).hitTestable(), findsOneWidget,
+            reason: 'Die Texttaste $key ist treffbar.');
+      }
+      for (final text in ['Löschen', 'OK']) {
+        final zeilen = zeilenVon(
+          tester.renderObject<RenderParagraph>(find.text(text)),
+        );
+        expect(zeilen, 1, reason: '„$text“ steht in einer Zeile ($zeilen).');
+      }
+      // Aufgabe, Eingabe und Feld überlappen sich nicht (Rechtecke über die
+      // Ecken, damit die Verkleinerung durch die FittedBox mitzählt).
+      final feld = tester.getRect(find.byKey(Ziffernfeld.schluessel));
+      final aufgabenRect =
+          tester.getRect(find.byKey(SperreScreen.aufgabeSchluessel));
+      final eingabeRect =
+          tester.getRect(find.byKey(SperreScreen.eingabeSchluessel));
+      expect(aufgabenRect.overlaps(feld), isFalse,
+          reason: 'Die Aufgabe liegt nicht unter dem Ziffernfeld.');
+      expect(eingabeRect.overlaps(feld), isFalse,
+          reason: 'Die Eingabezeile liegt nicht unter dem Ziffernfeld.');
+      expect(aufgabenRect.overlaps(eingabeRect), isFalse,
+          reason: 'Aufgabe und Eingabezeile liegen getrennt.');
+      expect(feld.bottom, lessThanOrEqualTo(390 - phoneQuer844.insets.bottom),
+          reason: 'Das Feld endet über der unteren Systemleiste.');
+    });
+  });
+
+  group('Eltern-Seite: Alters-Picker speichert sofort (AK4)', () {
+    testWidgets('Das gespeicherte Alter ist hervorgehoben; ein Tipp auf eine '
+        'andere Zahl speichert sofort und hebt sie hervor – ohne '
+        'Speichern-Knopf, ohne Tastatur', (tester) async {
+      alsAufloesung(tester, const Size(1280, 800));
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(persistenz: persistenz, alter: 7);
+      final sound = FakeSoundService();
+      await tester.pumpWidget(
+        ServiceScope(
+          sound: sound,
+          sprache: FakeSpeechService(),
+          child: ZustandScope(
+            spielstand: stand,
+            child: const MaterialApp(home: ElternScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+      Color farbe(int alter) => tester
+          .widget<Material>(
+            find.descendant(
+              of: find.byKey(AltersPicker.schluessel(alter)),
+              matching: find.byType(Material),
+            ),
+          )
+          .color!;
+
+      expect(find.byKey(ElternScreen.kartenSchluessel), findsOneWidget,
+          reason: 'Die Einstellungskarte steht im Screen.');
+      expect(farbe(7), AppColors.aktion,
+          reason: 'Das gespeicherte Alter 7 ist voreingestellt und '
+              'hervorgehoben.');
+      expect(farbe(6), isNot(AppColors.aktion),
+          reason: 'Nur das gespeicherte Alter ist hervorgehoben.');
+      expect(find.text('Töne'), findsNothing,
+          reason: 'AP1: Der Ton-Schalter kommt mit AP2 – keine toten '
+              'Bedienelemente.');
+      expect(find.text('Sprachausgabe'), findsNothing,
+          reason: 'AP1: Der Sprach-Schalter kommt mit AP2.');
+      expect(find.byType(Switch), findsNothing,
+          reason: 'AP1: Noch keine Schalter auf der Seite.');
+      expect(find.byType(TextField), findsNothing,
+          reason: 'Ohne Tastatur: nur Antippen.');
+      expect(find.byType(EditableText), findsNothing,
+          reason: 'Kein Eingabefeld.');
+
+      await tester.tap(find.byKey(AltersPicker.schluessel(10)));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+      expect(stand.alter, 10, reason: 'Der Tipp speichert das Alter sofort.');
+      expect((await persistenz.load())?['alter'], 10,
+          reason: 'Das Alter steht in der Datei (überlebt den Neustart).');
+      expect(farbe(10), AppColors.aktion,
+          reason: 'Die getippte Zahl 10 ist jetzt hervorgehoben.');
+      expect(farbe(7), isNot(AppColors.aktion),
+          reason: 'Das bisherige Alter 7 ist nicht mehr hervorgehoben.');
+      expect(sound.abgespielt, [SoundEffekt.klick],
+          reason: 'Der Tipp spielt den Klick-Sound.');
+    });
+
+    testWidgets('Ohne Spielstand im Baum zeigt die Seite den Picker ohne '
+        'Auswahl und stürzt beim Tipp nicht', (tester) async {
+      alsAufloesung(tester, const Size(1280, 800));
+      await tester.pumpWidget(
+        ServiceScope(
+          sound: FakeSoundService(),
+          sprache: FakeSpeechService(),
+          child: const MaterialApp(home: ElternScreen()),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(ElternScreen.kartenSchluessel), findsOneWidget,
+          reason: 'Die Seite baut auch ohne ZustandScope.');
+      await tester.tap(find.byKey(AltersPicker.schluessel(8)));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(ElternScreen.schluessel), findsOneWidget,
+          reason: 'Der Tipp ohne Spielstand wirft nicht.');
+    });
+  });
+}
+
 void main() {
   gruppeAnkleide();
   gruppeCompanionFlaeche();
@@ -4586,6 +5032,7 @@ void main() {
   gruppeErgebnisDialog();
   gruppeLayoutCheck();
   gruppeFeierLayout();
+  gruppeElternBereich();
 }
 
 /// Meldet jedes Aufbauen seines Zustands (Probe, ob ein Widget im Baum
