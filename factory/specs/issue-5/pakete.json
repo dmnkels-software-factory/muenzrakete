@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Gewählten Planet deutlich markieren und seinen Namen unter der Reihe zeigen",
+    "ziel": "Im Weltenbildschirm ist die Wahl auf einen Blick erkennbar – größerer Planet mit hellem Rahmen und sein Name unter der Reihe, der beim Wechsel mitzieht.",
+    "kriterien": [
+      "Der gewählte Planet hat FortschrittsRing groesse 72, Rahmen AppColors.primaerHell, Breite 4; die nicht gewählten Planeten sind unverändert. [test]",
+      "Unter der Planeten-Reihe gibt es genau einen Text mit Key planet_name, Stil AppText.hinweis, Inhalt WeltKatalog.welt(id).name des gewählten Planeten: zu Beginn „MünzRakete“, nach Wahl eines anderen freien Planeten dessen Name. [test]",
+      "Bei 891x411 dp und 1280x800 dp gibt es keinen Overflow und keine Überlappung von Planetenkarten, Name und Orten. [test]",
+      "flutter analyze und alle Tests (ohne und mit Tag langsam) laufen grün; die betroffenen Goldens in test/ui und test/langsam sind neu erzeugt. [schritt:flutter analyze, schritt:flutter test --exclude-tags langsam, schritt:flutter test --tags langsam]",
+      "Die neu erzeugten Goldens in test/ui und test/langsam sind angesehen: gewählter Planet größer mit hellem Rahmen, Name einmal unter der Reihe, nichts überlappt. [manuell]"
+    ],
+    "braucht": []
+  }
+]
