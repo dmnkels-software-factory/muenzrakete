@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:muenzrakete/core/state/character.dart';
 import 'package:muenzrakete/app.dart';
 import 'package:muenzrakete/core/services/persistence.dart';
+import 'package:muenzrakete/core/services/schaltbar.dart';
 import 'package:muenzrakete/core/services/speech.dart';
 import 'package:muenzrakete/core/services/sound.dart';
 import 'package:muenzrakete/core/state/alter_stufe.dart';
@@ -53,6 +54,7 @@ import '../ui/helpers/ui_checks.dart' show alsAufloesung;
 import 'package:muenzrakete/core/registry/modules.dart';
 import 'package:muenzrakete/core/registry/place_registry.dart';
 import 'package:muenzrakete/core/registry/minigame_registry.dart';
+import 'package:muenzrakete/ui/screens/eltern/eltern_screen.dart';
 import 'package:muenzrakete/ui/screens/minigames/einkaufsladen/einkaufsladen_bezahlen.dart';
 import 'package:muenzrakete/ui/screens/minigames/geldstadt/geldstadt_sortieren.dart';
 import 'package:muenzrakete/ui/screens/minigames/sparabenteuer/sparabenteuer_werfen.dart';
@@ -4664,6 +4666,367 @@ void gruppeAltspielstand020() {
   });
 }
 
+/// Issue „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter und Alter
+/// fehlt“, AP2 – Töne und Sprachausgabe ausschalten und speichern (AK6–AK8):
+/// die Felder `soundAn`/`spracheAn` im Spielstand, die Schalter-Wrapper um
+/// die Dienste und der Nutzerfluss über die echte App (Knopf „Für Eltern“ →
+/// Sperre → Eltern-Seite → Schalter; Zustand überlebt den Neustart).
+void gruppeElternSchalter() {
+  group('AP2 – soundAn und spracheAn im Spielstand (AK8)', () {
+    test('Ein neuer Spielstand hat beide Schalter auf „an“', () {
+      final stand = GameState();
+      expect(stand.soundAn, isTrue, reason: 'Töne sind standardmäßig an.');
+      expect(stand.spracheAn, isTrue,
+          reason: 'Sprachausgabe ist standardmäßig an.');
+    });
+
+    test('setSoundAn und setSpracheAn setzen den Wert, benachrichtigen die '
+        'Zuhörer und speichern sofort – wie levelAufstiegGefeiert; auch zurück '
+        'auf „an“', () async {
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(persistenz: persistenz, alter: 7);
+      var benachrichtigt = 0;
+      stand.addListener(() => benachrichtigt++);
+
+      await stand.setSoundAn(false);
+      expect(stand.soundAn, isFalse, reason: 'Der Wert steht sofort.');
+      expect(benachrichtigt, 1, reason: 'Die Zuhörer sind benachrichtigt.');
+      expect((await persistenz.load())?['soundAn'], isFalse,
+          reason: 'Der Stand ist sofort gespeichert (Anforderung 13).');
+      expect((await persistenz.load())?['spracheAn'], isTrue,
+          reason: 'Der andere Schalter bleibt unberührt.');
+
+      await stand.setSpracheAn(false);
+      expect(stand.spracheAn, isFalse);
+      expect(benachrichtigt, 2);
+      expect((await persistenz.load())?['spracheAn'], isFalse);
+
+      await stand.setSoundAn(true);
+      expect(stand.soundAn, isTrue, reason: 'Zurück auf „an“ geht ebenso.');
+      expect((await persistenz.load())?['soundAn'], isTrue);
+      expect(benachrichtigt, 3);
+      expect(persistenz.saveCalls, 3,
+          reason: 'Jeder Setter-Aufruf ist ein Speichervorgang.');
+    });
+
+    test('toJson schreibt beide Felder, ausJson liest „an“ und „aus“ zurück '
+        '(Roundtrip)', () {
+      for (final an in [true, false]) {
+        final json = GameState(soundAn: an, spracheAn: !an).toJson();
+        expect(json['soundAn'], an, reason: 'soundAn steht in der Datei.');
+        expect(json['spracheAn'], !an, reason: 'spracheAn steht in der Datei.');
+        final geladen = GameState.ausJson(json);
+        expect(geladen.soundAn, an, reason: 'soundAn kommt zurück (AK8).');
+        expect(geladen.spracheAn, !an, reason: 'spracheAn kommt zurück (AK8).');
+      }
+    });
+
+    test('Beide Werte überleben das Neuladen des Spielstands (AK8)', () async {
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(persistenz: persistenz, alter: 7);
+      await stand.setSoundAn(false);
+      await stand.setSpracheAn(false);
+
+      final neu = await GameState.laden(persistenz);
+      expect(neu.soundAn, isFalse, reason: 'soundAn „aus“ kommt zurück.');
+      expect(neu.spracheAn, isFalse, reason: 'spracheAn „aus“ kommt zurück.');
+
+      // Nur einer zurück auf „an“ – der andere bleibt „aus“.
+      await neu.setSoundAn(true);
+      final wieder = await GameState.laden(persistenz);
+      expect(wieder.soundAn, isTrue);
+      expect(wieder.spracheAn, isFalse);
+    });
+
+    test('Ein alter Spielstand ohne die Felder lädt mit „an“ – direkt, über '
+        'laden() und nach der Migration einer älteren Version (AK8)', () async {
+      // Stand der Version 2 (vor AP6): durchläuft die Migration 2 → 3, kennt
+      // aber weder soundAn noch spracheAn.
+      final alt = <String, Object?>{
+        'version': 2,
+        'character': const Character().toJson(),
+        'alter': 7,
+        'fortschritt': <String, Object?>{},
+      };
+      final persistenz = InMemoryPersistence();
+      await persistenz.save(alt);
+      final geladen = await GameState.laden(persistenz);
+      expect(geladen.soundAn, isTrue,
+          reason: 'Ohne Feld gilt „Töne an“ – wie '
+              '`json[\'soundAn\'] as bool? ?? true`.');
+      expect(geladen.spracheAn, isTrue, reason: 'Ohne Feld gilt „Sprache an“.');
+
+      final direkt = GameState.ausJson({'soundAn': false});
+      expect(direkt.soundAn, isFalse, reason: 'Ein vorhandenes Feld zählt.');
+      expect(direkt.spracheAn, isTrue,
+          reason: 'Das fehlende zweite Feld fällt auf „an“.');
+    });
+
+    test('Ein Feld mit falschem Typ lädt mit „an“, statt das Laden '
+        'abreißen zu lassen (wie die anderen Felder)', () {
+      final stand = GameState.ausJson({'soundAn': 'nein', 'spracheAn': 0});
+      expect(stand.soundAn, isTrue,
+          reason: 'Text statt Wahrheitswert: Standardwert, kein Absturz.');
+      expect(
+          stand.spracheAn, isTrue, reason: 'Zahl statt Wahrheitswert: Standardwert.');
+    });
+  });
+
+  group('AP2 – SchaltbarerSoundService und SchaltbarerSpeechService (AK7)', () {
+    test('Töne aus: play tut nichts, der FakeSoundService bleibt leer; bei '
+        '„an“ wird weitergeleitet; der Wrapper liest an() je Aufruf', () async {
+      final fake = FakeSoundService();
+      var an = false;
+      final dienst = SchaltbarerSoundService(fake, an: () => an);
+
+      await dienst.play(SoundEffekt.klick);
+      await dienst.play(SoundEffekt.erfolg);
+      expect(fake.abgespielt, isEmpty,
+          reason: 'AK7: Töne aus – play stumm, der Fake bleibt leer.');
+
+      an = true;
+      await dienst.play(SoundEffekt.klick);
+      expect(fake.abgespielt, [SoundEffekt.klick],
+          reason: 'Bei „an“ kommt der Aufruf beim inneren Dienst an.');
+
+      an = false;
+      await dienst.play(SoundEffekt.muenze);
+      expect(fake.abgespielt, [SoundEffekt.klick],
+          reason: 'Erneut aus: nichts kommt dazu.');
+    });
+
+    test('Sprache aus: speak stumm (Fake bleibt leer), stop bleibt wirksam, '
+        'verfuegbar kommt vom inneren Dienst; bei „an“ wird speak '
+        'weitergeleitet', () async {
+      final fake = _ProtokollSprache();
+      var an = false;
+      final dienst = SchaltbarerSpeechService(fake, an: () => an);
+
+      await dienst.speak('Hallo, ich bin Kosmo.');
+      expect(fake.aufrufe, isEmpty,
+          reason: 'AK7: Sprache aus – speak stumm, der Fake bleibt leer.');
+      await dienst.stop();
+      expect(fake.stops, 1, reason: 'AK7: stop bleibt wirksam.');
+      expect(dienst.verfuegbar, isTrue,
+          reason: 'verfuegbar fragt den inneren Dienst ab.');
+
+      an = true;
+      await dienst.speak('Hallo, ich bin Kosmo.');
+      expect(fake.aufrufe, ['Hallo, ich bin Kosmo.'],
+          reason: 'Bei „an“ wird speak weitergeleitet.');
+      await dienst.stop();
+      expect(fake.stops, 2, reason: 'Auch bei „an“ geht stop hindurch.');
+    });
+  });
+
+  group('AP2 – Über den Eltern-Bereich geschaltete Töne und Sprache wirken in '
+      'der App und überleben den Neustart (AK6, AK7)', () {
+    void alsTablet(WidgetTester tester) {
+      tester.view.physicalSize = const Size(2560, 1600);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    }
+
+    /// Startet die App mit vorhandenem Spielstand (Alter 7, 40 XP, 3 Sterne)
+    /// – das Kind steht direkt in der Spielwelt. Die Fakes [sound] und
+    /// [sprache] bleiben dieselben über alle Sitzungen, wie ein Test sie
+    /// der App übergibt.
+    Future<InMemoryPersistence> appStarten(
+      WidgetTester tester, {
+      required FakeSoundService sound,
+      required _ProtokollSprache sprache,
+      InMemoryPersistence? persistenz,
+      int sitzung = 0,
+    }) async {
+      final speicher = persistenz ?? InMemoryPersistence();
+      if (persistenz == null) {
+        final vorlage = GameState(persistenz: speicher, xp: 40, sterne: 3);
+        await vorlage.charakterErstellen(const Character());
+        await vorlage.alterSetzen(7);
+      }
+      await tester.pumpWidget(
+        MuenzRaketeApp(
+          sound: sound,
+          sprache: sprache,
+          persistenz: speicher,
+          sitzung: sitzung,
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('welt_zurueck_button')), findsOneWidget,
+          reason: 'Mit Alter startet die App direkt in der Spielwelt.');
+      return speicher;
+    }
+
+    /// Öffnet den Eltern-Bereich wie ein Erwachsener: Knopf „Für Eltern“ →
+    /// Sperre lösen (Aufgabe vom Bildschirm gelesen) → Eltern-Seite.
+    Future<void> elternBereichOeffnen(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('eltern_knopf')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('sperre_screen')), findsOneWidget,
+          reason: 'Der Knopf „Für Eltern“ öffnet die Sperre (AK6).');
+      await sperreLoesen(tester);
+      expect(find.byKey(const Key('eltern_screen')), findsOneWidget,
+          reason: 'AK6: Hinter der Sperre liegt die Eltern-Seite mit dem '
+              'Ton-Schalter.');
+    }
+
+    bool schalter(WidgetTester tester, Key schluessel) =>
+        tester.widget<Switch>(find.byKey(schluessel)).value;
+
+    Future<void> tippen(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    }
+
+    testWidgets(
+        'Töne aus: Der Schalter „Töne“ liegt hinter dem Knopf „Für Eltern“ '
+        'und speichert sofort; danach bleibt der FakeSoundService bei jedem '
+        'Tipp in Spielwelt, Sperre und Eltern-Seite leer – auch nach dem '
+        'Neustart; Einschalten bringt den Ton zurück (AK6, AK7)',
+        (tester) async {
+      alsTablet(tester);
+      final sound = FakeSoundService();
+      final sprache = _ProtokollSprache();
+      final persistenz =
+          await appStarten(tester, sound: sound, sprache: sprache);
+
+      // Vorab: Der Knopf „Für Eltern“ spielt den Klick (Töne an).
+      await elternBereichOeffnen(tester);
+      expect(find.text(ElternScreen.toeneLabel), findsOneWidget,
+          reason: 'Die Eltern-Seite nennt den Schalter „Töne“.');
+      expect(schalter(tester, ElternScreen.toeneSchluessel), isTrue,
+          reason: 'Der Schalter zeigt den Spielstand: an.');
+      expect(find.byKey(ElternScreen.spracheSchluessel), findsOneWidget,
+          reason: 'Neben ihm steht der Schalter „Sprachausgabe“.');
+      sound.abgespielt.clear();
+
+      await tippen(tester, find.byKey(ElternScreen.toeneSchluessel));
+      expect(schalter(tester, ElternScreen.toeneSchluessel), isFalse,
+          reason: 'Der Schalter steht auf „aus“.');
+      expect((await persistenz.load())?['soundAn'], isFalse,
+          reason: 'AK6: Der Tipp speichert sofort.');
+      expect(sound.abgespielt, isEmpty,
+          reason: 'Der Klick nach dem Ausschalten ist bereits stumm.');
+
+      // „Zurück“ (Klick) und der erneute Weg über die Sperre (Ziffern, OK):
+      // nichts davon kommt beim Fake an.
+      await tippen(tester, find.byKey(const Key('eltern_zurueck')));
+      await elternBereichOeffnen(tester);
+      expect(sound.abgespielt, isEmpty,
+          reason: 'AK7: Töne aus – FakeSoundService bleibt leer.');
+
+      // Neustart: Der Zustand kommt aus der Datei.
+      await appStarten(tester,
+          sound: sound, sprache: sprache, persistenz: persistenz, sitzung: 1);
+      expect((await persistenz.load())?['soundAn'], isFalse,
+          reason: 'AK6: Der Ton-Schalter-Zustand überlebt den Neustart.');
+      await elternBereichOeffnen(tester);
+      expect(schalter(tester, ElternScreen.toeneSchluessel), isFalse,
+          reason: 'Nach dem Neustart zeigt der Schalter „aus“.');
+      expect(sound.abgespielt, isEmpty,
+          reason: 'AK7: Auch nach dem Neustart bleibt der Fake leer.');
+
+      // Wieder einschalten: Der Klick des Tipps ist zu hören, danach spielt
+      // die App wieder.
+      await tippen(tester, find.byKey(ElternScreen.toeneSchluessel));
+      expect(sound.abgespielt, [SoundEffekt.klick],
+          reason: 'Beim Einschalten ist der Klick des Tipps zu hören.');
+      expect((await persistenz.load())?['soundAn'], isTrue,
+          reason: 'Auch das Einschalten speichert sofort.');
+      await tippen(tester, find.byKey(const Key('eltern_zurueck')));
+      await tippen(tester, find.byKey(const Key('eltern_knopf')));
+      expect(sound.abgespielt.length, 3,
+          reason: '„Zurück“ und der Knopf „Für Eltern“ spielen wieder.');
+      expect(find.byKey(const Key('sperre_screen')), findsOneWidget,
+          reason: 'Der Knopf öffnet weiter die Sperre.');
+    });
+
+    testWidgets(
+        'Sprache aus: Der Schalter „Sprachausgabe“ speichert sofort und '
+        'stoppt eine laufende Ausgabe; danach bleibt der FakeSpeechService '
+        'beim Start, beim Tipp auf Kosmos Blase und nach dem Neustart leer – '
+        'einschalten lässt Kosmo wieder sprechen (AK6, AK7)',
+        (tester) async {
+      alsTablet(tester);
+      final sound = FakeSoundService();
+      final sprache = _ProtokollSprache();
+      final persistenz =
+          await appStarten(tester, sound: sound, sprache: sprache);
+      expect(sprache.hatGesprochen(KosmoTexte.welt), isTrue,
+          reason: 'Vorab: Kosmo begrüßt beim Start (Sprache an).');
+      final begruessungenVorher =
+          sprache.aufrufe.where((t) => t == KosmoTexte.welt).length;
+      expect(sprache.stops, 0, reason: 'Vorab hat niemand gestoppt.');
+
+      await elternBereichOeffnen(tester);
+      expect(find.text(ElternScreen.spracheLabel), findsOneWidget,
+          reason: 'Die Eltern-Seite nennt den Schalter „Sprachausgabe“.');
+      expect(schalter(tester, ElternScreen.spracheSchluessel), isTrue,
+          reason: 'Der Schalter zeigt den Spielstand: an.');
+
+      await tippen(tester, find.byKey(ElternScreen.spracheSchluessel));
+      expect(schalter(tester, ElternScreen.spracheSchluessel), isFalse,
+          reason: 'Der Schalter steht auf „aus“.');
+      expect((await persistenz.load())?['spracheAn'], isFalse,
+          reason: 'AK6: Der Tipp speichert sofort.');
+      expect(sprache.stops, 1,
+          reason: 'AK7: Beim Ausschalten endet eine laufende Ausgabe (stop).');
+      final standVorNeustart = sprache.aufrufe.length;
+
+      // Neustart: Kosmo begrüßt nicht mehr; die Blase bleibt bedienbar.
+      await appStarten(tester,
+          sound: sound, sprache: sprache, persistenz: persistenz, sitzung: 1);
+      expect(sprache.aufrufe.length, standVorNeustart,
+          reason: 'AK7: Sprache aus – FakeSpeechService bleibt leer.');
+      expect(
+        sprache.aufrufe.where((t) => t == KosmoTexte.welt).length,
+        begruessungenVorher,
+        reason: 'AK6: Nach dem Neustart bleibt die Sprachausgabe aus.',
+      );
+      await tippen(tester, find.byKey(const Key('companion_vorlesen')));
+      expect(sprache.aufrufe.length, standVorNeustart,
+          reason: 'AK7: Auch der Tipp auf Kosmos Lautsprecher bleibt stumm.');
+      expect(find.text(KosmoTexte.welt), findsOneWidget,
+          reason: 'Der Text steht trotzdem in der Blase (Anforderung 6).');
+
+      // Wieder einschalten: Beim nächsten Start begrüßt Kosmo erneut.
+      await elternBereichOeffnen(tester);
+      expect(schalter(tester, ElternScreen.spracheSchluessel), isFalse,
+          reason: 'Nach dem Neustart zeigt der Schalter „aus“.');
+      await tippen(tester, find.byKey(ElternScreen.spracheSchluessel));
+      expect((await persistenz.load())?['spracheAn'], isTrue,
+          reason: 'Auch das Einschalten speichert sofort.');
+      await appStarten(tester,
+          sound: sound, sprache: sprache, persistenz: persistenz, sitzung: 2);
+      expect(
+        sprache.aufrufe.where((t) => t == KosmoTexte.welt).length,
+        begruessungenVorher + 1,
+        reason: 'Eingeschaltet: Kosmo begrüßt wieder.',
+      );
+    });
+  });
+}
+
+/// Erweitert den [FakeSpeechService] um eine Zählung der `stop`-Aufrufe –
+/// für den Nachweis, dass „stop bleibt wirksam“ (AK7) auch in der App gilt.
+/// `speak` zeichnet hier **ohne** den `stop` der Basisklasse auf, damit die
+/// Zählung nur die echten `stop`-Aufrufe der App trifft.
+class _ProtokollSprache extends FakeSpeechService {
+  int stops = 0;
+
+  @override
+  Future<void> speak(String text) async {
+    aufrufe.add(text);
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+  }
+}
+
 void main() {
   gruppeCharacter();
   gruppeCharacterCreationFlow();
@@ -4679,4 +5042,5 @@ void main() {
   gruppeWeltStrukturUebernahme();
   gruppeAlter();
   gruppeAltspielstand020();
+  gruppeElternSchalter();
 }

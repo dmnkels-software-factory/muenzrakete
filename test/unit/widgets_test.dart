@@ -40,6 +40,7 @@ import '../helfer/companion_pruefung.dart';
 import '../helfer/alters_abfrage.dart';
 import 'package:muenzrakete/core/registry/modules.dart';
 import 'package:muenzrakete/core/registry/place_registry.dart';
+import 'package:muenzrakete/core/services/schaltbar.dart';
 import 'package:muenzrakete/core/services/service_scope.dart';
 import 'package:muenzrakete/core/state/alter_stufe.dart';
 import 'package:muenzrakete/ui/widgets/alters_dialog.dart';
@@ -5105,49 +5106,89 @@ void gruppeElternBereich() {
     });
   });
 
-  group('Eltern-Seite: Alters-Picker speichert sofort (AK4)', () {
+  group('Eltern-Seite: Schalter und Alters-Picker speichern sofort (AK4, AP2: AK6)', () {
+    /// Baut die Seite isoliert über [stand] mit Fakes; liefert den Ton-Fake
+    /// und den Sprach-Fake (mit `stop`-Zählung). Die Dienste liegen wie in
+    /// der App hinter den Schalter-Wrappern (`schaltbar.dart`) im
+    /// ServiceScope; ohne [stand] gibt es keinen ZustandScope.
+    Future<(FakeSoundService, _StopZaehlendeSprache)> seiteBauen(
+      WidgetTester tester, {
+      required GameState? stand,
+      void Function(WidgetTester)? viewport,
+    }) async {
+      if (viewport != null) viewport(tester);
+      final sound = FakeSoundService();
+      final sprache = _StopZaehlendeSprache();
+      Widget kind = const MaterialApp(home: ElternScreen());
+      if (stand != null) {
+        kind = ZustandScope(spielstand: stand, child: kind);
+      }
+      await tester.pumpWidget(
+        ServiceScope(
+          sound: SchaltbarerSoundService(
+            sound,
+            an: () => stand?.soundAn ?? true,
+          ),
+          sprache: SchaltbarerSpeechService(
+            sprache,
+            an: () => stand?.spracheAn ?? true,
+          ),
+          child: kind,
+        ),
+      );
+      return (sound, sprache);
+    }
+
+    Color farbe(WidgetTester tester, int alter) => tester
+        .widget<Material>(
+          find.descendant(
+            of: find.byKey(AltersPicker.schluessel(alter)),
+            matching: find.byType(Material),
+          ),
+        )
+        .color!;
+
+    bool schalter(WidgetTester tester, Key schluessel) =>
+        tester.widget<Switch>(find.byKey(schluessel)).value;
+
     testWidgets('Das gespeicherte Alter ist hervorgehoben; ein Tipp auf eine '
         'andere Zahl speichert sofort und hebt sie hervor – ohne '
-        'Speichern-Knopf, ohne Tastatur', (tester) async {
+        'Speichern-Knopf, ohne Tastatur; die Schalter „Töne“ und '
+        '„Sprachausgabe“ stehen daneben und zeigen den Spielstand (AK4, AK6)',
+        (tester) async {
       alsAufloesung(tester, const Size(1280, 800));
       final persistenz = InMemoryPersistence();
       final stand = GameState(persistenz: persistenz, alter: 7);
-      final sound = FakeSoundService();
-      await tester.pumpWidget(
-        ServiceScope(
-          sound: sound,
-          sprache: FakeSpeechService(),
-          child: ZustandScope(
-            spielstand: stand,
-            child: const MaterialApp(home: ElternScreen()),
-          ),
-        ),
-      );
+      final (sound, _) = await seiteBauen(tester, stand: stand);
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
-
-      Color farbe(int alter) => tester
-          .widget<Material>(
-            find.descendant(
-              of: find.byKey(AltersPicker.schluessel(alter)),
-              matching: find.byType(Material),
-            ),
-          )
-          .color!;
 
       expect(find.byKey(ElternScreen.kartenSchluessel), findsOneWidget,
           reason: 'Die Einstellungskarte steht im Screen.');
-      expect(farbe(7), AppColors.aktion,
+      expect(farbe(tester, 7), AppColors.aktion,
           reason: 'Das gespeicherte Alter 7 ist voreingestellt und '
               'hervorgehoben.');
-      expect(farbe(6), isNot(AppColors.aktion),
+      expect(farbe(tester, 6), isNot(AppColors.aktion),
           reason: 'Nur das gespeicherte Alter ist hervorgehoben.');
-      expect(find.text('Töne'), findsNothing,
-          reason: 'AP1: Der Ton-Schalter kommt mit AP2 – keine toten '
-              'Bedienelemente.');
-      expect(find.text('Sprachausgabe'), findsNothing,
-          reason: 'AP1: Der Sprach-Schalter kommt mit AP2.');
-      expect(find.byType(Switch), findsNothing,
-          reason: 'AP1: Noch keine Schalter auf der Seite.');
+      // AP2: die beiden Schalter sind da, zeigen „an“ (Standard) und stehen
+      // untereinander über dem Alters-Picker.
+      expect(find.text(ElternScreen.toeneLabel), findsOneWidget,
+          reason: 'AP2: Der Schalter „Töne“ steht in der Karte.');
+      expect(find.text(ElternScreen.spracheLabel), findsOneWidget,
+          reason: 'AP2: Der Schalter „Sprachausgabe“ steht in der Karte.');
+      expect(find.byType(Switch), findsNWidgets(2),
+          reason: 'AP2: genau zwei Schalter (keine toten Elemente mehr).');
+      expect(schalter(tester, ElternScreen.toeneSchluessel), isTrue,
+          reason: 'AK6: „Töne“ zeigt den Spielstand (Standard an).');
+      expect(schalter(tester, ElternScreen.spracheSchluessel), isTrue,
+          reason: 'AK6: „Sprachausgabe“ zeigt den Spielstand (Standard an).');
+      final toene = tester.getRect(find.byKey(ElternScreen.toeneSchluessel));
+      final sprache =
+          tester.getRect(find.byKey(ElternScreen.spracheSchluessel));
+      expect(sprache.top, greaterThanOrEqualTo(toene.bottom - 0.5),
+          reason: 'Tablet: Die Schalter stehen untereinander.');
+      final picker = tester.getRect(find.byKey(const Key('alters_picker')));
+      expect(picker.top, greaterThanOrEqualTo(sprache.bottom - 0.5),
+          reason: 'Der Alters-Picker steht unter den Schaltern.');
       expect(find.byType(TextField), findsNothing,
           reason: 'Ohne Tastatur: nur Antippen.');
       expect(find.byType(EditableText), findsNothing,
@@ -5159,33 +5200,223 @@ void gruppeElternBereich() {
       expect(stand.alter, 10, reason: 'Der Tipp speichert das Alter sofort.');
       expect((await persistenz.load())?['alter'], 10,
           reason: 'Das Alter steht in der Datei (überlebt den Neustart).');
-      expect(farbe(10), AppColors.aktion,
+      expect(farbe(tester, 10), AppColors.aktion,
           reason: 'Die getippte Zahl 10 ist jetzt hervorgehoben.');
-      expect(farbe(7), isNot(AppColors.aktion),
+      expect(farbe(tester, 7), isNot(AppColors.aktion),
           reason: 'Das bisherige Alter 7 ist nicht mehr hervorgehoben.');
       expect(sound.abgespielt, [SoundEffekt.klick],
           reason: 'Der Tipp spielt den Klick-Sound.');
     });
 
-    testWidgets('Ohne Spielstand im Baum zeigt die Seite den Picker ohne '
-        'Auswahl und stürzt beim Tipp nicht', (tester) async {
+    testWidgets('AP2: Ein Tipp auf „Töne“ und „Sprachausgabe“ speichert sofort '
+        'in Datei und Spielstand, die Schalter folgen dem Spielstand; beim '
+        'Ausschalten der Sprache wird stop() gerufen, der Klick danach ist '
+        'stumm (AK6, AK7)', (tester) async {
       alsAufloesung(tester, const Size(1280, 800));
-      await tester.pumpWidget(
-        ServiceScope(
-          sound: FakeSoundService(),
-          sprache: FakeSpeechService(),
-          child: const MaterialApp(home: ElternScreen()),
-        ),
-      );
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(persistenz: persistenz, alter: 7);
+      final (sound, sprache) = await seiteBauen(tester, stand: stand);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(persistenz.saveCalls, 0, reason: 'Vorab: nichts gespeichert.');
+
+      // Töne aus.
+      await tester.tap(find.byKey(ElternScreen.toeneSchluessel));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(stand.soundAn, isFalse, reason: 'AK6: Der Spielstand steht auf aus.');
+      expect((await persistenz.load())?['soundAn'], isFalse,
+          reason: 'AK6: sofort gespeichert (überlebt den Neustart).');
+      expect(schalter(tester, ElternScreen.toeneSchluessel), isFalse,
+          reason: 'Der Schalter folgt dem Spielstand.');
+      expect(schalter(tester, ElternScreen.spracheSchluessel), isTrue,
+          reason: 'Der andere Schalter bleibt unberührt.');
+      expect(sound.abgespielt, isEmpty,
+          reason: 'AK7: Der Klick nach dem Ausschalten kommt nicht mehr an.');
+      expect(persistenz.saveCalls, 1, reason: 'Ein Speichervorgang je Tipp.');
+
+      // Sprache aus: stop() beendet eine laufende Ausgabe.
+      await tester.tap(find.byKey(ElternScreen.spracheSchluessel));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(stand.spracheAn, isFalse);
+      expect((await persistenz.load())?['spracheAn'], isFalse,
+          reason: 'AK6: sofort gespeichert.');
+      expect(sprache.stops, 1,
+          reason: 'AK7: stop bleibt wirksam – Ausschalten beendet die Ausgabe.');
+      expect(sound.abgespielt, isEmpty, reason: 'Töne sind aus: kein Klick.');
+      expect(persistenz.saveCalls, 2);
+
+      // Töne wieder an: der Klick des Tipps ist zu hören.
+      await tester.tap(find.byKey(ElternScreen.toeneSchluessel));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(stand.soundAn, isTrue);
+      expect(sound.abgespielt, [SoundEffekt.klick],
+          reason: 'Beim Einschalten ist der Klick zu hören.');
+      expect((await persistenz.load())?['soundAn'], isTrue);
+
+      // Ändert sich der Spielstand von außen, folgen die Schalter.
+      await stand.setSpracheAn(true);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(schalter(tester, ElternScreen.spracheSchluessel), isTrue,
+          reason: 'Die Schalter zeigen den Spielstand, nicht eigenen Zustand.');
+      expect(find.byType(TextField), findsNothing,
+          reason: 'Auch mit Schaltern: keine Tastatur.');
+    });
+
+    testWidgets('Ohne Spielstand im Baum zeigt die Seite den Picker ohne '
+        'Auswahl und die Schalter nicht bedienbar; ein Tipp wirft nicht',
+        (tester) async {
+      alsAufloesung(tester, const Size(1280, 800));
+      await seiteBauen(tester, stand: null);
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(find.byKey(ElternScreen.kartenSchluessel), findsOneWidget,
           reason: 'Die Seite baut auch ohne ZustandScope.');
+      for (final schluessel in [
+        ElternScreen.toeneSchluessel,
+        ElternScreen.spracheSchluessel,
+      ]) {
+        final schalterWidget = tester.widget<Switch>(find.byKey(schluessel));
+        expect(schalterWidget.value, isTrue,
+            reason: 'Ohne Spielstand gelten die Schalter als „an“.');
+        expect(schalterWidget.onChanged, isNull,
+            reason: 'Ohne Spielstand gibt es nichts zu speichern.');
+      }
+      await tester.tap(find.byKey(ElternScreen.toeneSchluessel));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(ElternScreen.schluessel), findsOneWidget,
+          reason: 'Der Tipp auf den Schalter ohne Spielstand wirft nicht.');
       await tester.tap(find.byKey(AltersPicker.schluessel(8)));
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byKey(ElternScreen.schluessel), findsOneWidget,
           reason: 'Der Tipp ohne Spielstand wirft nicht.');
     });
+
+    test('istKompakt: Tablets (720 dp Safe Area) bleiben im Normalmaß, die '
+        'Phone-Quer-Größen (310–370 dp) und das Pixel 7 Pro (rund 354 dp) '
+        'bauen kompakt; die Schwelle ist das Normalmaß plus Luft', () {
+      expect(ElternScreen.hoeheKomfortabel, closeTo(394, 0.001),
+          reason: '32 + 48 + 16 + 48 + 112 + 16 + 26 + 16 + 72 = 386 dp '
+              'Normalmaß, plus 8 dp Luft.');
+      expect(ElternScreen.istKompakt(720), isFalse,
+          reason: '1280×800 mit Tablet-Leisten: 800 − 32 − 48 = 720 dp.');
+      expect(ElternScreen.istKompakt(1120), isFalse,
+          reason: '1920×1200 mit Tablet-Leisten: 1120 dp.');
+      expect(ElternScreen.istKompakt(332), isTrue,
+          reason: '844×390 mit Phone-Insets (24/34): 332 dp.');
+      expect(ElternScreen.istKompakt(310), isTrue,
+          reason: '844×390 mit Tablet-Leisten (32/48): 310 dp.');
+      expect(ElternScreen.istKompakt(370), isTrue,
+          reason: '926×428 mit Phone-Insets: 370 dp.');
+      expect(ElternScreen.istKompakt(354), isTrue,
+          reason: 'Pixel 7 Pro quer (412 dp hoch, Insets 24/34): 354 dp.');
+      expect(ElternScreen.istKompakt(394), isFalse,
+          reason: 'Ab der Schwelle gilt das Normalmaß.');
+    });
+
+    // Erkenntnis „layout-overflow-bei-maximalinhalt“: Die Karte mit beiden
+    // Schaltern und dem Alters-Picker (das gespeicherte Alter 10, der
+    // breiteste Wert) auf den drei Phone-Quer-Größen mit Safe Area sowie
+    // der älteren Testgröße „Phone quer“ mit Tablet-Leisten – ohne Overflow,
+    // alles treffbar, Schalter mindestens 48 dp hoch.
+    final faelle = <({Pruefgroesse groesse, EdgeInsets insets, String zusatz})>[
+      for (final g in phoneQuerGroessen)
+        (groesse: g, insets: g.insets, zusatz: ''),
+      (
+        groesse: phoneQuer844,
+        insets: tabletSystemleistenInsets,
+        zusatz: ', Tablet-Leisten 32/48',
+      ),
+    ];
+    for (final fall in faelle) {
+      final groesse = fall.groesse;
+      testWidgets(
+          'Eltern-Seite im Phone-Querformat (${groesse.name}${fall.zusatz}): '
+          'Schalter nebeneinander, alles treffbar, kein Overflow (AK6)',
+          (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        final persistenz = InMemoryPersistence();
+        await seiteBauen(
+          tester,
+          stand: GameState(persistenz: persistenz, alter: 10),
+          viewport: (t) => setzePruefViewport(t, groesse, insets: fall.insets),
+        );
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        waechter.pruefen();
+        expect(tester.takeException(), isNull, reason: 'Kein Overflow.');
+
+        final screen = groesse.groesse;
+        final insets = fall.insets;
+        for (final schluessel in const [
+          'eltern_zurueck',
+          'eltern_karte',
+          'alters_picker',
+        ]) {
+          final rect = tester.getRect(find.byKey(Key(schluessel)));
+          expect(
+            rect.top >= insets.top - 0.5 &&
+                rect.bottom <= screen.height - insets.bottom + 0.5,
+            isTrue,
+            reason: '„$schluessel“ steht ohne Scrollen in der Safe Area '
+                '($rect bei $screen, Insets $insets).',
+          );
+        }
+        for (final schluessel in [
+          ElternScreen.toeneSchluessel,
+          ElternScreen.spracheSchluessel,
+        ]) {
+          final f = find.byKey(schluessel);
+          expect(f.hitTestable(), findsOneWidget,
+              reason: 'Der Schalter $schluessel ist treffbar.');
+          expect(tester.getSize(f).height, greaterThanOrEqualTo(AppTouch.min),
+              reason: 'Der Schalter $schluessel ist mindestens 48 dp hoch.');
+          expect(tester.getSize(f).width, greaterThanOrEqualTo(AppTouch.min),
+              reason: 'Der Schalter $schluessel ist mindestens 48 dp breit.');
+        }
+        final toene = tester.getRect(find.byKey(ElternScreen.toeneSchluessel));
+        final sprache =
+            tester.getRect(find.byKey(ElternScreen.spracheSchluessel));
+        expect(toene.right, lessThanOrEqualTo(sprache.left),
+            reason: 'Kompakt: Die Schalter stehen nebeneinander, nicht übereinander.');
+        expect(toene.top, closeTo(sprache.top, 0.5),
+            reason: 'Kompakt: Beide Schalter in einer Reihe.');
+        for (final alter in wahlbareAlter) {
+          expect(find.byKey(AltersPicker.schluessel(alter)).hitTestable(),
+              findsOneWidget,
+              reason: 'Der Knopf $alter ist treffbar.');
+        }
+        expect(farbe(tester, 10), AppColors.aktion,
+            reason: 'Das gespeicherte Alter 10 ist hervorgehoben.');
+        for (final text in [ElternScreen.toeneLabel, ElternScreen.spracheLabel]) {
+          final zeilen = zeilenVon(
+            tester.renderObject<RenderParagraph>(find.text(text)),
+          );
+          expect(zeilen, 1, reason: '„$text“ steht in einer Zeile ($zeilen).');
+        }
+        // Auch bedienen: Töne ausschalten geht im kompakten Layout.
+        await tester.tap(find.byKey(ElternScreen.toeneSchluessel));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect((await persistenz.load())?['soundAn'], isFalse,
+            reason: 'Der Schalter ist im kompakten Layout bedienbar.');
+        waechter.pruefen();
+      });
+    }
   });
+}
+
+/// Erweitert den [FakeSpeechService] um eine Zählung der `stop`-Aufrufe
+/// (AP2 des Issues „Eltern-Bereich …“: „stop bleibt wirksam“, AK7); `speak`
+/// zeichnet ohne den `stop` der Basisklasse auf.
+class _StopZaehlendeSprache extends FakeSpeechService {
+  int stops = 0;
+
+  @override
+  Future<void> speak(String text) async {
+    aufrufe.add(text);
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+  }
 }
 
 void main() {

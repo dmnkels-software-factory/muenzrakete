@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/registry/minigame_registry.dart';
 import 'core/registry/place_registry.dart';
 import 'core/services/persistence.dart';
+import 'core/services/schaltbar.dart';
 import 'core/services/service_scope.dart';
 import 'core/services/speech.dart';
 import 'core/services/sound.dart';
@@ -23,6 +24,15 @@ import 'ui/widgets/scene_background.dart';
 /// Die Services sind absichtlich Konstruktor-Argumente: Die Abnahmetests
 /// (test/abnahme) injizieren Fakes und weisen so Sprachausgabe und Sound
 /// nach, ohne ein echtes Gerät zu brauchen.
+///
+/// Ton- und Sprach-Schalter (Issue „Eltern-Bereich mit Erwachsenen-Sperre,
+/// Ton-Schalter und Alter fehlt“, AP2): Die App gibt die Dienste nirgends
+/// direkt weiter, sondern über [SchaltbarerSoundService] und
+/// [SchaltbarerSpeechService] – im ServiceScope, in den Routen und in der
+/// Altersabfrage. Steht im geladenen Spielstand `soundAn`/`spracheAn` auf
+/// „aus“ (Eltern-Seite), spielen `play`/`speak` nichts; `stop` bleibt
+/// wirksam. Der übergebene Fake (bzw. der echte Dienst) bleibt die innere
+/// Instanz und zeichnet weiterhin jeden wirklich ausgeführten Aufruf auf.
 ///
 /// Beim Start wird der Spielstand geladen (Anforderung 1): Ohne Spielstand
 /// beginnt die App auf dem Start-Screen mit der Charaktererstellung, mit
@@ -47,9 +57,9 @@ class MuenzRaketeApp extends StatefulWidget {
     SoundService? sound,
     PersistenceService? persistenz,
     this.sitzung = 0,
-  })  : sprache = sprache ?? FakeSpeechService(),
-        sound = sound ?? FakeSoundService(),
-        persistenz = persistenz ?? InMemoryPersistence();
+  }) : sprache = sprache ?? FakeSpeechService(),
+       sound = sound ?? FakeSoundService(),
+       persistenz = persistenz ?? InMemoryPersistence();
 
   final SpeechService sprache;
   final SoundService sound;
@@ -77,6 +87,29 @@ class MuenzRaketeApp extends StatefulWidget {
 class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
   GameState? _spielstand;
 
+  /// Sound- und Sprachdienst hinter dem Ton- bzw. Sprach-Schalter (Issue
+  /// „Eltern-Bereich …“, AP2): Sie umhüllen die übergebenen Dienste und
+  /// lesen bei jedem Aufruf den **gerade geladenen** Spielstand
+  /// ([_toeneAn], [_spracheAn]) – nach der Neustart-Simulation gilt damit
+  /// der neu geladene Stand. Die Instanzen bleiben über Neuladen hinweg
+  /// dieselben (der ServiceScope benachrichtigt nur bei einem neuen
+  /// Dienst); tauscht der Aufrufer einen Dienst aus, entsteht ein neuer
+  /// Wrapper um ihn ([didUpdateWidget]).
+  late SchaltbarerSoundService _sound = SchaltbarerSoundService(
+    widget.sound,
+    an: _toeneAn,
+  );
+  late SchaltbarerSpeechService _sprach = SchaltbarerSpeechService(
+    widget.sprache,
+    an: _spracheAn,
+  );
+
+  /// Spielen die Töne gerade? Ohne geladenen Stand (Ladebildschirm): ja.
+  bool _toeneAn() => _spielstand?.soundAn ?? true;
+
+  /// Läuft die Sprachausgabe gerade? Ohne geladenen Stand: ja.
+  bool _spracheAn() => _spielstand?.spracheAn ?? true;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +119,12 @@ class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
   @override
   void didUpdateWidget(MuenzRaketeApp oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.sound != widget.sound) {
+      _sound = SchaltbarerSoundService(widget.sound, an: _toeneAn);
+    }
+    if (oldWidget.sprache != widget.sprache) {
+      _sprach = SchaltbarerSpeechService(widget.sprache, an: _spracheAn);
+    }
     // Neustart-Simulation (AK32): neue Sitzung oder neuer Speicherort lädt
     // den Spielstand neu – wie ein App-Neustart auf dem Gerät.
     if (oldWidget.sitzung != widget.sitzung ||
@@ -136,10 +175,12 @@ class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
 
     // Services (Sprachausgabe, Sound) für den ganzen Baum: Screens, Orte und
     // Minispiele holen sie sich über den ServiceScope, statt Parameter durch
-    // alle Schichten zu reichen (AP4).
+    // alle Schichten zu reichen (AP4). Seit AP2 liegen die Schalter-Wrapper
+    // darin – „Töne aus“/„Sprachausgabe aus“ aus der Eltern-Seite gilt damit
+    // für jeden Aufruf im Baum.
     return ServiceScope(
-      sprache: widget.sprache,
-      sound: widget.sound,
+      sprache: _sprach,
+      sound: _sound,
       child: ZustandScope(
         spielstand: stand,
         child: MaterialApp(
@@ -167,11 +208,7 @@ class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
     // wird von hier aus in die Spielwelt, nie zurück.
     if (name == MrRoutes.altersAbfrage) {
       return _fade(
-        AltersAbfrageScreen(
-          stand: stand,
-          sound: widget.sound,
-          sprache: widget.sprache,
-        ),
+        AltersAbfrageScreen(stand: stand, sound: _sound, sprache: _sprach),
         settings,
       );
     }
@@ -184,10 +221,7 @@ class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
       if (ort != null) {
         return _fade(Builder(builder: ort.buildScreen), settings);
       }
-      return _fade(
-        WorldScreen(sound: widget.sound, sprache: widget.sprache),
-        settings,
-      );
+      return _fade(WorldScreen(sound: _sound, sprache: _sprach), settings);
     }
 
     // Minispiel-Screens ebenfalls aus der Registry (AP5): `/spiel/<id>` öffnet
@@ -198,30 +232,26 @@ class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
       if (spiel != null) {
         return _fade(Builder(builder: spiel.buildScreen), settings);
       }
-      return _fade(
-        WorldScreen(sound: widget.sound, sprache: widget.sprache),
-        settings,
-      );
+      return _fade(WorldScreen(sound: _sound, sprache: _sprach), settings);
     }
 
     switch (name) {
       case MrRoutes.welt:
-        return _fade(
-          WorldScreen(sound: widget.sound, sprache: widget.sprache),
-          settings,
-        );
+        return _fade(WorldScreen(sound: _sound, sprache: _sprach), settings);
       case MrRoutes.ankleide:
         return _fade(const AnkleideScreen(), settings);
       // Eltern-Bereich (Issue „Eltern-Bereich mit Erwachsenen-Sperre …“, AP1):
       // die Sperre liegt über der Spielwelt, die richtige Lösung ersetzt sie
       // durch die Eltern-Seite – „Zurück“ dort führt nicht erneut zur Sperre.
+      // Seit AP2 bekommt die Eltern-Seite auch den Sprachdienst: Beim
+      // Ausschalten der Sprachausgabe beendet sie eine laufende Ausgabe.
       case MrRoutes.elternSperre:
-        return _fade(SperreScreen(sound: widget.sound), settings);
+        return _fade(SperreScreen(sound: _sound), settings);
       case MrRoutes.elternBereich:
-        return _fade(ElternScreen(sound: widget.sound), settings);
+        return _fade(ElternScreen(sound: _sound, sprache: _sprach), settings);
       case MrRoutes.start:
       default:
-        return _fade(StartScreen(sound: widget.sound), settings);
+        return _fade(StartScreen(sound: _sound), settings);
     }
   }
 
@@ -233,8 +263,10 @@ class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (context, animation, secondary) => screen,
       transitionsBuilder: (context, animation, secondary, child) {
-        final curved =
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
         return FadeTransition(opacity: curved, child: child);
       },
     );
