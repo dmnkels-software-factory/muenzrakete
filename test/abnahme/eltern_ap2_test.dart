@@ -86,13 +86,15 @@ void main() {
       findsOneWidget,
       reason: '$wo: Die Eltern-Seite trägt den Titel „Für Eltern“.',
     );
+    // Wortlaut aus der Spezifikation (Anforderungen 5 bzw. Annahmen), nicht
+    // aus dem Code: Die Schalter heißen „Töne“ und „Sprachausgabe“.
     expect(
-      find.text(ElternScreen.toeneLabel),
+      find.text('Töne'),
       findsOneWidget,
       reason: '$wo: Der Ton-Schalter heißt „Töne“ (AK6).',
     );
     expect(
-      find.text(ElternScreen.spracheLabel),
+      find.text('Sprachausgabe'),
       findsOneWidget,
       reason: '$wo: Der Sprach-Schalter heißt „Sprachausgabe“.',
     );
