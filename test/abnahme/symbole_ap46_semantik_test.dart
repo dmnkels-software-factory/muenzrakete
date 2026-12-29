@@ -391,8 +391,10 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(key('ort_screen_einkaufsladen'), findsOneWidget);
 
-      // --- Ort: Haus („Zurück zur Spielwelt“), Minispiel-Karte mit Play und
-      // Sternen.
+      // --- Ort: Haus („Zurück zur Spielwelt“), Minispiel-Karte mit Play –
+      // seit dem Issue „Minispiel-Karten: Schwierigkeits-Sterne sehen wie
+      // verdiente Sterne aus“ ohne Sterne (die Schwierigkeit zeigt die Karte
+      // nicht mehr; Sterne am Ort stehen nur für erreichte Sterne).
       pruefeStation(
         tester,
         'Ort Einkaufsladen',
@@ -410,9 +412,14 @@ void main() {
       final kartenKnoten = tester.getSemantics(karte);
       expect(
         kartenKnoten.label,
-        startsWith('Minispiel Einkaufen starten, Schwierigkeit 3 von 3 Sternen'),
-        reason: 'Ort: Die Minispiel-Karte bleibt mit ihrem Namen und der '
-            'Schwierigkeit angesagt (drei volle Sterne).',
+        startsWith('Minispiel Einkaufen starten'),
+        reason: 'Ort: Die Minispiel-Karte bleibt mit ihrem Namen angesagt.',
+      );
+      expect(
+        kartenKnoten.label,
+        isNot(contains('Schwierigkeit')),
+        reason: 'Ort: Der Vorleser-Text der Karte nennt keine Schwierigkeit '
+            'mehr (Issue „Minispiel-Karten: Schwierigkeits-Sterne …“).',
       );
       final kartenBefunde = befundeEinesKnotens(
         tester,
@@ -430,7 +437,8 @@ void main() {
         findsOneWidget,
         reason: 'Ort: Play-Symbol auf der Karte.',
       );
-      // Schwierigkeit als drei Sterne (voll oder leer – je nach Minispiel).
+      // Kein Stern (voll oder leer) auf der Karte: Die Schwierigkeit wird
+      // nicht mehr mit den Sternen der Belohnung dargestellt.
       expect(
         find.descendant(
           of: karte,
@@ -438,8 +446,8 @@ void main() {
             (w) => w is SymbolBild && (w.symbol == Symbol.stern || w.symbol == Symbol.sternLeer),
           ),
         ),
-        findsNWidgets(3),
-        reason: 'Ort: Die Schwierigkeit der Karte sind drei Sterne.',
+        findsNothing,
+        reason: 'Ort: Die Minispiel-Karte zeigt keinen Stern.',
       );
       await fotografieren(tester, 'ap46-ort-einkaufsladen');
 

@@ -290,7 +290,24 @@ void main() {
           pruefeScreenMitSymbolen(
             tester,
             'Ort Einkaufsladen $wo',
-            erwartet: {Symbol.haus: 1, Symbol.play: 1, Symbol.stern: 3},
+            // Seit dem Issue „Minispiel-Karten: Schwierigkeits-Sterne sehen
+            // wie verdiente Sterne aus“ zeigt die Karte keine Sterne mehr –
+            // die drei Schwierigkeits-Sterne liegen nicht mehr auf dem
+            // Screen; Haus und Play bleiben.
+            erwartet: {Symbol.haus: 1, Symbol.play: 1},
+          );
+          expect(
+            find.descendant(
+              of: key('spiel_karte_einkaufsladen_bezahlen'),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is SymbolBild &&
+                    (w.symbol == Symbol.stern || w.symbol == Symbol.sternLeer),
+              ),
+            ),
+            findsNothing,
+            reason: 'Ort Einkaufsladen $wo: Die Minispiel-Karte zeigt keinen '
+                'Schwierigkeits-Stern mehr (voll oder leer).',
           );
 
           await tester.tap(key('spiel_karte_einkaufsladen_bezahlen'));
