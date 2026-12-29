@@ -4935,6 +4935,49 @@ void gruppeElternBereich() {
       expect(feld.bottom, lessThanOrEqualTo(390 - phoneQuer844.insets.bottom),
           reason: 'Das Feld endet über der unteren Systemleiste.');
     });
+
+    // Erkenntnis „layout-overflow-bei-maximalinhalt“: der volle Zustand der
+    // Sperre – drei getippte Ziffern, der Fehler-Hinweis und das Schütteln
+    // der Eingabezeile – auf der kleinsten Phone-Quer-Größe mit Safe Area.
+    testWidgets(
+        'Im Phone-Querformat (844×390 mit Systemleisten) bleibt die Sperre '
+        'mit maximalem Inhalt ohne Overflow: drei Ziffern in der Eingabe, '
+        'der Fehler-Hinweis und das Schütteln verdecken nichts und lassen '
+        '„OK“ treffbar', (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      await appBauen(tester, random: math.Random(7), viewport: (t) {
+        setzePruefViewport(t, phoneQuer844);
+      });
+
+      final (a, b) = aufgabe(tester);
+      await tippe(tester, '${a * b + 1}');
+      expect(eingabe(tester).length, SperreScreen.maxStellen,
+          reason: 'Drei Stellen stehen in der Eingabe (maximaler Inhalt).');
+      // „OK“ wertet falsch: Hinweis blendet ein (200 ms), Eingabe schüttelt
+      // (300 ms) – während der Animationen und danach darf nichts überlaufen.
+      await tester.tap(find.byKey(Ziffernfeld.okSchluessel));
+      await tester.pump(const Duration(milliseconds: 100));
+      waechter.pruefen();
+      await tester.pump(const Duration(milliseconds: 300));
+      waechter.pruefen();
+
+      expect(find.byKey(SperreScreen.hinweisSchluessel), findsOneWidget,
+          reason: 'Der Hinweis nach dem ersten Fehler steht im Screen.');
+      final hinweis = tester.getRect(find.byKey(SperreScreen.hinweisSchluessel));
+      final eingabeRect =
+          tester.getRect(find.byKey(SperreScreen.eingabeSchluessel));
+      final feld = tester.getRect(find.byKey(Ziffernfeld.schluessel));
+      expect(hinweis.overlaps(eingabeRect), isFalse,
+          reason: 'Hinweis und Eingabezeile liegen getrennt.');
+      expect(hinweis.overlaps(feld), isFalse,
+          reason: 'Der Hinweis liegt nicht unter dem Ziffernfeld.');
+      expect(find.byKey(Ziffernfeld.okSchluessel).hitTestable(), findsOneWidget,
+          reason: '„OK“ bleibt treffbar.');
+      expect(find.byKey(SperreScreen.zurueckSchluessel).hitTestable(),
+          findsOneWidget, reason: '„Zurück“ bleibt treffbar.');
+      expect(tester.takeException(), isNull, reason: 'Kein Overflow.');
+    });
   });
 
   group('Eltern-Seite: Alters-Picker speichert sofort (AK4)', () {

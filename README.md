@@ -1699,7 +1699,12 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   Phone-Querformat 844×390 ohne Overflow), Nutzerfluss über die echte App in
   `test/unit/kern_modell_test.dart` („AP3 – Alter später ändern“). Abnahmetests,
   die den alten Alters-Knopf bzw. den Weg über den Charakterbogen festschreiben,
-  sind überholt (siehe Meldung im Issue).
+  sind überholt (siehe Meldung im Issue); außerdem die Whitelist der
+  Golden-Präfixe in `test/abnahme/ui2t2_ap10_goldens_test.dart`
+  (`_geaenderteScreens` kennt `sperre_`/`eltern_` noch nicht). Beides passt die
+  Rolle Test an – `orte_test.dart` bleibt als Orte-Regressionssuite bestehen
+  (`struktur_test.dart` liest sie), dort sind nur die zwei Golden-Ablauf-Tests
+  auf `eltern_knopf` umzustellen.
 - **AP2 – Knopf oben rechts zeigt Alter als Zahl statt Rakete** (Issue
   „Alters-Dialog: ohne Auswahl nicht schließbar“, umgesetzt): Der Knopf oben
   rechts in der Spielwelt-Kopfzeile (`lib/ui/screens/world/world_screen.dart`,
