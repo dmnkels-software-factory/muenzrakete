@@ -13,7 +13,10 @@ import 'symbol_bild.dart';
 ///
 /// Die Karte ist mindestens 96 dp hoch und zeigt alles, was ein Kind ohne
 /// Lesekenntnisse braucht: das Vorschaubild (Piktogramm des Minispiels) in
-/// der Bereichsfarbe Blau, den Namen und die Schwierigkeit als Sterne.
+/// der Bereichsfarbe Blau, den Namen und das Play-Symbol. Die Schwierigkeit
+/// (`Minigame.schwierigkeit`) zeigt die Karte seit dem Issue „Minispiel-
+/// Karten: Schwierigkeits-Sterne sehen wie verdiente Sterne aus“ nicht mehr
+/// als Sterne – Sterne auf einer Karte stehen nur für erreichte Sterne.
 /// Antippen startet einen Klick-Sound und öffnet die Route `/spiel/<id>`;
 /// der Ort selbst bleibt unangetastet (Anforderung 4: Minispiele ergänzbar).
 class MinigameKarte extends StatelessWidget {
@@ -42,8 +45,7 @@ class MinigameKarte extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label:
-          'Minispiel ${minigame.name} starten, Schwierigkeit ${minigame.schwierigkeit} von 3 Sternen',
+      label: 'Minispiel ${minigame.name} starten',
       child: DecoratedBox(
         // Stabile Key-Konvention seit AP5 (`spiel_karte_<id>`) – die Tests
         // der Abnahme finden die Karte darüber.
@@ -85,21 +87,16 @@ class MinigameKarte extends StatelessWidget {
                   children: [
                     _vorschau(),
                     SizedBox(width: kompakt ? AppSpacing.s8 : AppSpacing.s12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          minigame.name,
-                          style: kompakt
-                              ? AppText.hinweisLeiste.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                )
-                              : AppText.karte,
-                        ),
-                        SizedBox(height: kompakt ? 2 : AppSpacing.s4),
-                        _sterne(),
-                      ],
+                    // Nur der Name: Die Schwierigkeits-Sterne (und der Abstand
+                    // davor) sind entfallen; der Name steht mittig zwischen
+                    // Vorschaubild und Play-Symbol, ohne Platz darunter.
+                    Text(
+                      minigame.name,
+                      style: kompakt
+                          ? AppText.hinweisLeiste.copyWith(
+                              fontWeight: FontWeight.w800,
+                            )
+                          : AppText.karte,
                     ),
                     SizedBox(width: kompakt ? AppSpacing.s8 : AppSpacing.s12),
                     SymbolBild(Symbol.play, groesse: kompakt ? 32 : 48),
@@ -132,26 +129,6 @@ class MinigameKarte extends StatelessWidget {
         height: innen,
         child: FittedBox(fit: BoxFit.scaleDown, child: minigame.pictogram),
       ),
-    );
-  }
-
-  /// Schwierigkeit als 1–3 Sterne (Text ist zusätzlich da, nie alleiniges
-  /// Signal): erreichte Sterne golden, die übrigen als leerer Stern in der
-  /// Platzhalter-Dämpfung (0,35).
-  Widget _sterne() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 1; i <= 3; i++)
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.s4),
-            child: SymbolBild(
-              i <= minigame.schwierigkeit ? Symbol.stern : Symbol.sternLeer,
-              groesse: kompakt ? 14 : 22,
-              gedaempft: i > minigame.schwierigkeit,
-            ),
-          ),
-      ],
     );
   }
 }
