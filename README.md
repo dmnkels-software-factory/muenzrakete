@@ -1002,6 +1002,12 @@ lib/
                                 Wurf-Parabel (AP7)
     screens/alters_abfrage/    AltersAbfrageScreen: Start-Route bei Spielstand
                                 ohne Alter (AP2) – Kosmo fragt das Alter einmalig
+    screens/eltern/             Eltern-Bereich (Issue „Eltern-Bereich mit
+                                Erwachsenen-Sperre …“, AP1): SperreScreen
+                                (Rechenaufgabe a × b, Faktoren 12–19, Zufall
+                                injizierbar, nach 3 Fehlern zu), Ziffernfeld
+                                (3×4 Texttasten), ElternScreen (Alters-Picker,
+                                speichert sofort; Schalter folgen mit AP2)
     screens/start_screen.dart   Start-Screen; erster Start = Charaktererstellung
                                 (zuvor Altersabfrage, AP2); Begrüßung mit
                                 Spielstand im Handy-Querformat kompakt (Rakete
@@ -1020,11 +1026,12 @@ lib/
     screens/world/              Spielwelt-Übersicht (UI-Überholung AP1):
                                 Kopfzeile aus Zurück-Button, HUD und
                                 Charakter-Mini mit Garderoben-Knopf (12 dp
-                                auseinander), ganz rechts der runde Alter-Knopf
-                                (Key `kosmo_knopf`, 48 dp, zeigt das gespeicherte
-                                Alter als Zahl in AppText.karte und öffnet den
-                                Charakterbogen – AP2 zu „Alters-Dialog: ohne
-                                Auswahl nicht schließbar“), Planeten-Leiste mit
+                                auseinander), ganz rechts der runde Knopf
+                                „Für Eltern“ (Key `eltern_knopf`, 48 dp,
+                                `Symbol.schloss`, öffnet die Erwachsenen-Sperre
+                                – Issue „Eltern-Bereich mit Erwachsenen-Sperre
+                                …“, AP1; der frühere Alters-Knopf `kosmo_knopf`
+                                ist weg), Planeten-Leiste mit
                                 den sieben Welten unter der Kopfzeile (AP4/AP5:
                                 freie wählbar, gesperrte mit Schloss und Kosmo-
                                 Hinweis), Kachel-Raster der Orte der
@@ -1663,6 +1670,59 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Eltern-Bereich mit Sperre öffnen und Alter ändern** (Issue
+  „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter und Alter fehlt“,
+  umgesetzt): In der Spielwelt ersetzt der runde Knopf „Für Eltern“ (Key
+  `eltern_knopf`, `Symbol.schloss`, 48 dp, Semantik-Label „Für Eltern“) den
+  bisherigen Alters-Knopf `kosmo_knopf` – das Alter lässt sich von der
+  Spielwelt aus nicht mehr ändern, der frühere Charakterbogen ist aus der App
+  nicht mehr erreichbar (die Widgets bleiben unverändert im Repo). Der Knopf
+  öffnet die Erwachsenen-Sperre (`lib/ui/screens/eltern/sperre_screen.dart`):
+  Rechenaufgabe a × b mit beiden Faktoren zufällig aus 12–19 und verschieden
+  (`zieheAufgabe(Random)`, Zufall injizierbar), Ziffernfeld 3×4 mit 1–9,
+  „Löschen“, 0, „OK“ als reine Texttasten (`ziffernfeld.dart`); keine
+  Sprachausgabe, Tastentipps spielen den Klick-Sound. Eine falsche Lösung
+  öffnet nichts (neue Aufgabe, Hinweis „Das stimmt nicht. Noch 2 Versuche.“),
+  nach drei Fehlern schließt die Sperre; die richtige Lösung ersetzt sie durch
+  die Eltern-Seite (`eltern_screen.dart`, Titel „Für Eltern“) mit dem
+  Alters-Picker (6–10 wie die Pflichtabfrage, gespeichertes Alter
+  hervorgehoben); jeder Tipp speichert sofort (`alterSetzen`), „Zurück“ kehrt
+  zur Spielwelt zurück. Die Schalter „Töne“/„Sprachausgabe“ kommen mit AP2.
+  Routen `/elternsperre` und `/elternbereich` in `lib/ui/routes.dart`. Neues
+  Theme-Token `AppText.sperreZahl` (72 sp). Keine neuen Pakete, keine
+  Material-Icons, nichts im Code gezeichnet. Goldens neu erzeugt und
+  gesichtet: `welt_quer_*`, `sperre_quer_{1920x1200,1280x800}`,
+  `eltern_quer_{1920x1200,1280x800}`. Tests: Gruppe „Knopf „Für Eltern“ oben
+  rechts“ und Gruppe „Sperre/Eltern-Seite“ in `test/unit/widgets_test.dart`
+  (Aufgabenziehung über 200 Seeds und 10 000 Ziehungen, Ziffernfeld-Regeln,
+  drei Fehler schließen, richtige Lösung öffnet die Eltern-Seite, kein Vorlesen,
+  Phone-Querformat 844×390 ohne Overflow), Nutzerfluss über die echte App in
+  `test/unit/kern_modell_test.dart` („AP3 – Alter später ändern“). Nachbesserung
+  nach dem Testbericht zu #16: Auf 844×390 dp mit Tablet-Systemleisten (32/48
+  dp, nur 310 dp Safe Area) überlief das Ziffernfeld um 2 px – die Sperre
+  schrumpft nun bei knapper Höhe (`SperreScreen.hoeheKomfortabel`, 312 dp)
+  Außenpadding und Abstand zur Kopfzeile von 16 auf 8 dp, und `Ziffernfeld.layout`
+  (Zellgröße und Lücke aus einer Rechnung) lässt als letzte Reserve die Lücke
+  schrumpfen, sodass das Feld nie überläuft; Goldens unverändert (Tablets und
+  Projekt-Phone-Quer bleiben beim Normalmaß). Prüfungen:
+  `flutter analyze` ohne Befund; `flutter test --exclude-tags langsam`: 1380
+  Tests grün, 35 rot allein in den unten genannten überholten Abnahmetests
+  (ohne diese 12 Dateien ist der Lauf grün, 1303 Tests); `flutter test --tags
+  langsam` (43 Tests) grün. Die roten Abnahmetests früherer Pakete schreiben
+  den alten Alters-Knopf `kosmo_knopf` bzw. den Weg über den Charakterbogen
+  fest – als überholt gemeldet
+  (`abnahme_veraltet`, passt die Rolle Test an): `alters_dialog_ap1_querformat`,
+  `alters_dialog_schliessbar_ap1`, `bilder_ap9_anzeigegroesse`,
+  `feier_ap1_querformat`, `knopf_alter_ap2`, `ui2t2_ap4_level_feier`,
+  `ui_ap5_belohnungen_golden`, `welten_ap3_alter_aendern`,
+  `welten_ap4_fortschritt_je_ort` und `orte_test` (dort nur die zwei
+  Golden-Ablauf-Tests in `_goldenAblaufPruefen`; die Datei bleibt als
+  Orte-Regressionssuite bestehen und ist auf `eltern_knopf` umzustellen, nicht
+  zu entfernen), dazu `ui2t2_ap10_goldens_test.dart` (Whitelist
+  `_geaenderteScreens` kennt die Präfixe `sperre_`/`eltern_` noch nicht) und
+  `struktur_test.dart` (Kollateral: AK6–AK8 lesen `orte_test.dart` vom
+  Datenträger; die Prüfung selbst bleibt unverändert gültig). Die übrigen 54
+  Abnahmetest-Dateien laufen grün.
 - **AP2 – Knopf oben rechts zeigt Alter als Zahl statt Rakete** (Issue
   „Alters-Dialog: ohne Auswahl nicht schließbar“, umgesetzt): Der Knopf oben
   rechts in der Spielwelt-Kopfzeile (`lib/ui/screens/world/world_screen.dart`,

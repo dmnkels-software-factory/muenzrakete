@@ -25,9 +25,11 @@ import 'ui_kit.dart';
 /// Größe × Device-Pixel-Ratio, gedeckelt auf die Originalgröße.
 ///
 /// Geprüft wird wie für ein Kind auf dem Tablet: App öffnen, Charakter
-/// gestalten, Alter angeben, Spielwelt, Charakterbogen, Garderobe, Outfits
-/// anziehen, Level-Feier, Neustart. Nach jedem Bildschirm wird jede große
-/// Grafik, die darauf steht, einzeln betrachtet:
+/// gestalten, Alter angeben, Spielwelt, Charakterbogen (seit dem Issue
+/// „Eltern-Bereich mit Erwachsenen-Sperre …“ nicht mehr über einen Knopf
+/// erreichbar – er wird direkt über der Spielwelt geöffnet), Garderobe,
+/// Outfits anziehen, Level-Feier, Neustart. Nach jedem Bildschirm wird jede
+/// große Grafik, die darauf steht, einzeln betrachtet:
 ///
 /// - **ResizeImage**: Der Weltraum-Hintergrund und jede Charakter-Ebene
 ///   werden über ein `ResizeImage` geladen (cacheWidth/cacheHeight), nicht
@@ -184,12 +186,16 @@ void main() {
         foto: 'ap9-spielwelt',
       );
 
-      // Kosmo-Knopf → Charakterbogen (Figur neben der Alter-Zahl).
-      await tippe(tester, 'kosmo_knopf');
+      // Charakterbogen (Figur neben der Alter-Zahl): Seit dem Issue
+      // „Eltern-Bereich mit Erwachsenen-Sperre …“ (AP1) führt kein Knopf der
+      // App mehr zum Bogen (das Alter ändert sich nur noch im Eltern-Bereich);
+      // der Dialog wird direkt über der Spielwelt geöffnet – seine Grafiken
+      // gelten weiterhin für die Dekodierung in Anzeigegröße.
+      await charakterbogenZeigen(tester);
       expect(
         find.byKey(const Key('charakterbogen_figur')),
         findsOneWidget,
-        reason: 'Der Kosmo-Knopf öffnet den Charakterbogen mit der Figur.',
+        reason: 'Der Charakterbogen steht mit der Figur über der Spielwelt.',
       );
       await _pruefeGrafiken(
         tester,

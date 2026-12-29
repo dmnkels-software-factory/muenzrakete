@@ -91,10 +91,13 @@ import 'ui_kit.dart';
 /// Spielfeld hinter der Belohnung nicht überlappt.
 ///
 /// Sechs neue Welten (AP3, R6): Die Spielwelt hinter der Level-Feier zeigt
-/// rechts oben den neuen Kosmo-Knopf (`kosmo_knopf`, 48 dp, 12 dp rechts vom
+/// rechts oben den damaligen Kosmo-Knopf (48 dp, 12 dp rechts vom
 /// Garderoben-Knopf) für den Charakterbogen. Das Level-Feier-Golden wurde
 /// dafür am 08.12.2026 neu erzeugt; die vier Belohnungs-Goldens (über dem
-/// Einkaufsladen) bleiben unverändert.
+/// Einkaufsladen) bleiben unverändert. Seit dem Issue „Eltern-Bereich mit
+/// Erwachsenen-Sperre, Ton-Schalter und Alter fehlt“ (AP1) steht an seiner
+/// Stelle der Knopf „Für Eltern“ (`eltern_knopf`); das Level-Feier-Golden
+/// ist dafür erneut neu erzeugt.
 void main() {
   Future<void> belohnungOeffnen(WidgetTester tester) async {
     final persistenz = InMemoryPersistence();
@@ -249,9 +252,11 @@ void main() {
             '(hoch_800x1280), Kriterien 14 und 5: ${befunde.join(' ')}',
       );
       expect(
-        find.byKey(const Key('kosmo_knopf')),
+        find.byKey(const Key('eltern_knopf')),
         findsOneWidget,
-        reason: 'AP3: Die Spielwelt hinter der Feier trägt den Kosmo-Knopf.',
+        reason: 'Die Spielwelt hinter der Feier trägt oben rechts den Knopf '
+            '„Für Eltern“ (eltern_knopf) – seit dem Issue „Eltern-Bereich mit '
+            'Erwachsenen-Sperre …“ (AP1) an Stelle des Kosmo-Knopfs.',
       );
 
       // Die Feier füllt den Screen (Positioned.fill-Wurzel) – ihr pixelweiser

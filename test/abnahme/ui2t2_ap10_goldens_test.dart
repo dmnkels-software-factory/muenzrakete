@@ -312,6 +312,16 @@ const _geaenderteScreens = <String, List<String>>{
   'Charakterbogen (Issue „Alters-Dialog im Querformat“, AP1)': [
     'charakterbogen_',
   ],
+  // Issue „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter und Alter
+  // fehlt“ (AP1): Die Erwachsenen-Sperre (Rechenaufgabe mit Ziffernfeld) und
+  // die Eltern-Seite haben eigene, neu erzeugte Goldens in beiden
+  // Querformat-Prüfgrößen in der Suite.
+  'Erwachsenen-Sperre (Issue „Eltern-Bereich mit Erwachsenen-Sperre …“, AP1)': [
+    'sperre_',
+  ],
+  'Eltern-Bereich (Issue „Eltern-Bereich mit Erwachsenen-Sperre …“, AP1)': [
+    'eltern_',
+  ],
 };
 
 /// Screens, die – wie seit AP4 für die Feiern etabliert – nur im Golden der

@@ -1553,7 +1553,7 @@ void main() {
             for (final schluessel in const [
               'welt_zurueck_button',
               'charakter_ankleiden_button',
-              'kosmo_knopf',
+              'eltern_knopf',
             ])
               tester.getRect(find.byKey(Key(schluessel))).bottom,
           ].reduce((a, b) => a > b ? a : b);

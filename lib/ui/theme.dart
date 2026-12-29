@@ -309,6 +309,19 @@ class AppText {
     color: AppColors.text,
     fontFamily: fontFamily,
   );
+
+  /// Zahl der Erwachsenen-Sperre (Issue „Eltern-Bereich mit
+  /// Erwachsenen-Sperre …“, AP1, Entwurf Abschnitt 5): Aufgabe „17 × 14“ und
+  /// getippte Eingabe sehr groß – 72 sp fett; auf dem Tablet rund 72–96
+  /// logische Pixel, auf dem flachen Phone-Querformat skaliert der Screen
+  /// die Zahl mit `FittedBox` (nur Verkleinerung) auf die Höhe.
+  static const TextStyle sperreZahl = TextStyle(
+    fontSize: 72,
+    height: 1.15,
+    fontWeight: FontWeight.w800,
+    color: AppColors.text,
+    fontFamily: fontFamily,
+  );
 }
 
 /// Layout-Maße der Ortskacheln (UI-Überholung 2, Teil 2 – AP2, Entwurf

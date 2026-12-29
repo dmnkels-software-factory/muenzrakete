@@ -36,7 +36,6 @@ import 'package:muenzrakete/ui/screens/character_creation/character_creation.dar
 import 'package:muenzrakete/ui/widgets/alters_dialog.dart';
 import 'package:muenzrakete/ui/widgets/alters_picker.dart';
 import 'package:muenzrakete/ui/widgets/character_view.dart';
-import 'package:muenzrakete/ui/widgets/charakterbogen.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
 import 'package:muenzrakete/core/state/outfit.dart';
 import 'package:muenzrakete/core/money/money.dart';
@@ -4073,8 +4072,11 @@ void gruppeAlter() {
   });
 
   // AP3 – Alter später ändern (Issue „Sechs neue Welten …“, R6, R7): In der
-  // Spielwelt öffnet der Kosmo-Knopf den Charakterbogen; die getippte Zahl
-  // speichert `alterSetzen` sofort und überlebt den Neustart (AK1). Die
+  // Spielwelt öffnet der Knopf „Für Eltern“ seit dem Issue „Eltern-Bereich mit
+  // Erwachsenen-Sperre …“ (AP1) die Sperre und danach die Eltern-Seite mit dem
+  // Alters-Picker (der frühere Charakterbogen ist nicht mehr erreichbar); die
+  // getippte Zahl speichert `alterSetzen` sofort und überlebt den Neustart
+  // (AK1). Die
   // Schwierigkeitswerte liefert der Spielstand immer aus dem aktuellen Alter
   // (`schwierigkeit`) – ein Minispiel, das nach der Änderung startet, bekommt
   // die neuen Werte (AK2); die Spiele lesen den Wert ab AP7 beim Start.
@@ -4173,21 +4175,61 @@ void gruppeAlter() {
       );
     });
 
+    /// Liefert (a, b) der Aufgabe, die die offene Sperre gerade zeigt.
+    (int, int) aufgabe(WidgetTester tester) {
+      final teile = tester
+          .widget<Text>(find.byKey(const Key('sperre_aufgabe')))
+          .data!
+          .split(' × ');
+      return (int.parse(teile[0]), int.parse(teile[1]));
+    }
+
+    /// Öffnet den Eltern-Bereich wie ein Erwachsener: Knopf „Für Eltern“ →
+    /// Sperre lösen (die Aufgabe wird vom Bildschirm gelesen) → Eltern-Seite.
+    Future<void> elternBereichOeffnen(WidgetTester tester) async {
+      expect(
+        find.byKey(const Key('eltern_knopf')),
+        findsOneWidget,
+        reason: 'AK1: In der Spielwelt gibt es den Knopf „Für Eltern“.',
+      );
+      await tester.tap(find.byKey(const Key('eltern_knopf')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('sperre_screen')),
+        findsOneWidget,
+        reason: 'Der Knopf „Für Eltern“ öffnet die Sperre.',
+      );
+      await sperreLoesen(tester);
+    }
+
+    /// Farbwert der Fläche des Zahlenknopfs [alter] im Alters-Picker
+    /// (hervorgehoben: [AppColors.aktion]).
+    Color knopfFarbe(WidgetTester tester, int alter) => tester
+        .widget<Material>(
+          find.descendant(
+            of: find.byKey(AltersPicker.schluessel(alter)),
+            matching: find.byType(Material),
+          ),
+        )
+        .color!;
+
     testWidgets(
-        'In der Spielwelt öffnet der Kosmo-Knopf den Charakterbogen: Kosmo '
-        'ruft per Sprachausgabe zum Ändern auf, das bisherige Alter ist '
-        'hervorgehoben, die neue Zahl wird getippt (6–10, ohne Tastatur), '
-        'gespeichert und überlebt den Neustart; Kosmo bestätigt, „Los geht\'s!“ '
-        'schließt den Bogen',
+        'In der Spielwelt öffnet der Knopf „Für Eltern“ die Sperre, nicht '
+        'den Charakterbogen; nach der richtigen Lösung öffnet sich die '
+        'Eltern-Seite: das bisherige Alter ist hervorgehoben, die neue Zahl '
+        'wird getippt (6–10, ohne Tastatur), gespeichert und überlebt den '
+        'Neustart; „Zurück“ schließt die Seite (Issue „Eltern-Bereich mit '
+        'Erwachsenen-Sperre …“, AP1)',
         (tester) async {
       alsTablet(tester);
       final (persistenz, sprache) = await appStarten(tester, alter: 7);
 
-      // Der Knopf rechts oben.
+      // Der Knopf rechts oben heißt „Für Eltern“; der frühere Alters-Knopf
+      // und der Charakterbogen des Kindes sind weg (AK1).
       expect(
         find.byKey(const Key('kosmo_knopf')),
-        findsOneWidget,
-        reason: 'AK1: In der Spielwelt gibt es den Kosmo-Knopf.',
+        findsNothing,
+        reason: 'AK1: Der bisherige Alters-Knopf ist ersetzt.',
       );
       expect(
         find.byKey(const Key('alter_karte')),
@@ -4195,62 +4237,97 @@ void gruppeAlter() {
         reason: 'Vorab: Kein Bogen offen.',
       );
 
-      await tester.tap(find.byKey(const Key('kosmo_knopf')));
+      await tester.tap(find.byKey(const Key('eltern_knopf')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
-      // Der Bogen: Figur, Alter als Zahl, Kosmo ruft auf – vorgelesen.
+      // Die Sperre: Rechenaufgabe mit Ziffernfeld, kein Bogen, keine
+      // Sprachausgabe (die Aufgabe wird Kindern nicht vorgelesen).
+      expect(
+        find.byKey(const Key('sperre_screen')),
+        findsOneWidget,
+        reason: 'Der Knopf „Für Eltern“ öffnet die Sperre.',
+      );
       expect(
         find.byKey(const Key('alter_karte')),
+        findsNothing,
+        reason: 'AK1: Der Charakterbogen öffnet sich von der Spielwelt aus '
+            'nicht mehr.',
+      );
+      expect(
+        find.byKey(const Key('ziffernfeld')),
         findsOneWidget,
-        reason: 'Der Kosmo-Knopf öffnet den Charakterbogen.',
+        reason: 'Die Sperre hat ein Ziffernfeld.',
       );
       expect(
-        find.byKey(const Key('charakterbogen_kopf')),
+        sprache.aufrufe,
+        isNot(contains(KosmoTexte.alterAendern)),
+        reason: 'Die Sperre ruft Kosmo nicht auf.',
+      );
+      final (a, b) = aufgabe(tester);
+      expect(a, inInclusiveRange(12, 19), reason: 'Faktor a liegt in 12–19.');
+      expect(b, inInclusiveRange(12, 19), reason: 'Faktor b liegt in 12–19.');
+      expect(a, isNot(b), reason: 'Die Faktoren sind verschieden.');
+
+      // Eine falsche Lösung öffnet die Eltern-Seite nicht und ändert nichts.
+      for (final ziffer in '${a * b + 1}'.split('')) {
+        await tester.tap(find.byKey(Key('ziffer_$ziffer')));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.byKey(const Key('ziffernfeld_ok')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('eltern_screen')),
+        findsNothing,
+        reason: 'Eine falsche Lösung öffnet die Eltern-Seite nicht.',
+      );
+      expect(
+        find.text('Das stimmt nicht. Noch 2 Versuche.'),
         findsOneWidget,
-        reason: 'Der Bogen zeigt den Kopf aus Figur und Alter.',
-      );
-      String grosseZahl() => tester
-          .widget<Text>(find.byKey(CharakterKopf.alterZahl))
-          .data!;
-      expect(
-        grosseZahl(),
-        '7',
-        reason: 'Das bisherige Alter 7 steht als große Zahl im Bogen.',
-      );
-      final figur = tester.widget<CharacterView>(
-        find.byKey(const Key('charakterbogen_figur')),
+        reason: 'Der Hinweis nennt die restlichen Versuche.',
       );
       expect(
-        figur.character.frisur,
-        Frisur.locken,
-        reason: 'Der Bogen zeigt die eigene Figur.',
+        (await persistenz.load())?['alter'],
+        7,
+        reason: 'Ohne Lösung ist das Alter unverändert.',
+      );
+
+      // Die richtige Lösung der neuen Aufgabe öffnet die Eltern-Seite.
+      final (a2, b2) = aufgabe(tester);
+      for (final ziffer in '${a2 * b2}'.split('')) {
+        await tester.tap(find.byKey(Key('ziffer_$ziffer')));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.byKey(const Key('ziffernfeld_ok')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('sperre_screen')),
+        findsNothing,
+        reason: 'Die Sperre weicht der Eltern-Seite.',
       );
       expect(
-        find.text(KosmoTexte.alterAendern),
+        find.byKey(const Key('eltern_screen')),
         findsOneWidget,
-        reason: 'Kosmo sagt „Tippe dein neues Alter an.“',
+        reason: 'Die richtige Lösung öffnet die Eltern-Seite.',
       );
       expect(
-        sprache.hatGesprochen(KosmoTexte.alterAendern),
-        isTrue,
-        reason: 'Kosmo liest den Aufruf vor (ohne Lesen verständlich).',
+        find.text('Für Eltern'),
+        findsOneWidget,
+        reason: 'Die Eltern-Seite trägt den Titel „Für Eltern“.',
       );
       expect(
-        tester
-            .widget<Material>(
-              find.descendant(
-                of: find.byKey(AltersPicker.schluessel(7)),
-                matching: find.byType(Material),
-              ),
-            )
-            .color,
+        find.byKey(const Key('alter_karte')),
+        findsNothing,
+        reason: 'Es ist die Eltern-Seite, nicht der frühere Charakterbogen.',
+      );
+      expect(
+        knopfFarbe(tester, 7),
         AppColors.aktion,
-        reason: 'Das bisherige Alter ist hervorgehoben.',
+        reason: 'Das bisherige Alter 7 ist hervorgehoben.',
       );
       expect(
         find.byKey(AltersDialog.weiterKnopf),
         findsNothing,
-        reason: 'Vor der Wahl gibt es kein Weiter.',
+        reason: 'Es gibt kein Weiter – jeder Tipp speichert sofort.',
       );
       expect(
         find.byType(TextField),
@@ -4269,58 +4346,14 @@ void gruppeAlter() {
           reason: 'Das Alter $alter ist antippbar.',
         );
       }
-      // Ein Tipp neben die Karte schließt den Bogen seit Issue „Alters-Dialog:
-      // ohne Auswahl nicht schließbar“ – ohne Wahl und ohne Änderung.
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle(const Duration(milliseconds: 400));
-      expect(
-        find.byKey(const Key('alter_karte')),
-        findsNothing,
-        reason: 'Antippen neben der Karte schließt den Bogen.',
-      );
-      expect(
-        find.byKey(const Key('welt_zurueck_button')),
-        findsOneWidget,
-        reason: 'Das Kind steht wieder in der Spielwelt.',
-      );
-      expect(
-        (await persistenz.load())?['alter'],
-        7,
-        reason: 'Ohne Wahl ist das Alter unverändert.',
-      );
-      // Der Bogen öffnet wieder; die Zahl ist weiter hervorgehoben.
-      await tester.tap(find.byKey(const Key('kosmo_knopf')));
-      await tester.pumpAndSettle(const Duration(milliseconds: 400));
-      expect(
-        find.byKey(const Key('alter_karte')),
-        findsOneWidget,
-        reason: 'Der Kosmo-Knopf öffnet den Charakterbogen erneut.',
-      );
-      expect(
-        grosseZahl(),
-        '7',
-        reason: 'Nach dem Schließen ohne Wahl zeigt der Bogen weiter das '
-            'bisherige Alter.',
-      );
 
-      // Die neue Zahl tippen: sofort gespeichert, Kosmo bestätigt, die Zahl
-      // im Bogen folgt.
+      // Die neue Zahl tippen: sofort gespeichert, die Zahl ist hervorgehoben.
       await tester.tap(find.byKey(AltersPicker.schluessel(10)));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(
-        grosseZahl(),
-        '10',
-        reason: 'Die große Zahl im Bogen zeigt das getippte Alter.',
-      );
-      expect(
-        find.text(KosmoTexte.alterBestaetigt(10)),
-        findsOneWidget,
-        reason: 'Kosmo bestätigt die Wahl.',
-      );
-      expect(
-        sprache.hatGesprochen(KosmoTexte.alterBestaetigt(10)),
-        isTrue,
-        reason: 'Kosmo liest die Bestätigung vor.',
+        knopfFarbe(tester, 10),
+        AppColors.aktion,
+        reason: 'Das getippte Alter 10 ist hervorgehoben.',
       );
       expect(
         (await persistenz.load())?['alter'],
@@ -4328,12 +4361,18 @@ void gruppeAlter() {
         reason: 'AK1: Der Tipp speichert das Alter sofort.',
       );
 
-      await tester.tap(find.byKey(AltersDialog.weiterKnopf));
+      // „Zurück“ schließt die Eltern-Seite – ohne erneut über die Sperre.
+      await tester.tap(find.byKey(const Key('eltern_zurueck')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(
-        find.byKey(const Key('alter_karte')),
+        find.byKey(const Key('eltern_screen')),
         findsNothing,
-        reason: '„Los geht\'s!“ schließt den Bogen.',
+        reason: '„Zurück“ schließt die Eltern-Seite.',
+      );
+      expect(
+        find.byKey(const Key('sperre_screen')),
+        findsNothing,
+        reason: '„Zurück“ führt nicht erneut auf die Sperre.',
       );
       expect(
         find.byKey(const Key('welt_zurueck_button')),
@@ -4349,7 +4388,7 @@ void gruppeAlter() {
       );
 
       // Neustart: direkt in der Spielwelt, das geänderte Alter kommt aus der
-      // Datei; der Bogen zeigt es hervorgehoben.
+      // Datei; die Eltern-Seite zeigt es hervorgehoben.
       final (persistenz2, _) = await appStarten(
         tester,
         persistenz: persistenz,
@@ -4357,47 +4396,33 @@ void gruppeAlter() {
       );
       expect((await persistenz2.load())?['alter'], 10,
           reason: 'AK1: Das geänderte Alter überlebt den Neustart.');
-      await tester.tap(find.byKey(const Key('kosmo_knopf')));
-      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await elternBereichOeffnen(tester);
       expect(
-        tester.widget<Text>(find.byKey(CharakterKopf.alterZahl)).data,
-        '10',
-        reason: 'Der Bogen zeigt das geänderte Alter.',
-      );
-      expect(
-        tester
-            .widget<Material>(
-              find.descendant(
-                of: find.byKey(AltersPicker.schluessel(10)),
-                matching: find.byType(Material),
-              ),
-            )
-            .color,
+        knopfFarbe(tester, 10),
         AppColors.aktion,
-        reason: 'Das geänderte Alter ist hervorgehoben.',
+        reason: 'Nach dem Neustart ist das geänderte Alter hervorgehoben.',
       );
     });
 
     testWidgets(
-        'Tippt das Kind im Bogen sein bisheriges Alter an, ändert sich '
-        'nichts (kein zweiter Speichervorgang) und der Bogen schließt '
+        'Tippt man in der Eltern-Seite das bisherige Alter an, ändert sich '
+        'nichts (kein zweiter Speichervorgang) und die Seite schließt '
         'regulär',
         (tester) async {
       alsTablet(tester);
       final (persistenz, _) = await appStarten(tester, alter: 8);
+      await elternBereichOeffnen(tester);
       final speicherungenDavor = persistenz.saveCalls;
 
-      await tester.tap(find.byKey(const Key('kosmo_knopf')));
-      await tester.pumpAndSettle(const Duration(milliseconds: 400));
       await tester.tap(find.byKey(AltersPicker.schluessel(8)));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
-      await tester.tap(find.byKey(AltersDialog.weiterKnopf));
+      await tester.tap(find.byKey(const Key('eltern_zurueck')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
       expect(
         find.byKey(const Key('welt_zurueck_button')),
         findsOneWidget,
-        reason: 'Der Bogen ist geschlossen.',
+        reason: 'Die Eltern-Seite ist geschlossen.',
       );
       expect((await persistenz.load())?['alter'], 8,
           reason: 'Das Alter ist unverändert.');

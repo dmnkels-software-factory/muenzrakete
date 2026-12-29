@@ -20,9 +20,8 @@ import 'package:muenzrakete/ui/theme.dart';
 import 'package:muenzrakete/ui/widgets/alters_dialog.dart';
 import 'package:muenzrakete/ui/widgets/alters_picker.dart';
 import 'package:muenzrakete/ui/widgets/character_view.dart';
-import 'package:muenzrakete/ui/widgets/charakterbogen.dart';
-import 'package:muenzrakete/ui/widgets/companion.dart';
 
+import '../helfer/alters_abfrage.dart' show alterAendern, sperreLoesen;
 import 'ui_kit.dart' show LayoutWaechter, pumpeFuerGolden;
 import 'welten_kit.dart';
 
@@ -34,23 +33,33 @@ import 'welten_kit.dart';
 /// - AK2: „Nach der Änderung gelten die neuen Schwierigkeitswerte in allen
 ///   Minispielen.“
 ///
-/// Gespielt wie von einem Kind auf dem Tablet (Fire HD 10 quer und hochkant)
-/// – mit der echten App und der echten Datei-Persistenz (`DateiPersistenz` auf
-/// `IoDateisystem`) in einem echten Temporärverzeichnis als „Gerätespeicher“
-/// (Muster aus `welten_ap2_alter_test.dart`):
+/// Anpassung an das Issue „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter
+/// und Alter fehlt“ (AP1): Das Alter lässt sich nur noch im Eltern-Bereich
+/// ändern – Knopf „Für Eltern“ (`eltern_knopf`) in der Spielwelt →
+/// Erwachsenen-Sperre (Rechenaufgabe, Ziffernfeld) → Eltern-Seite mit dem
+/// Alters-Picker. Der frühere Charakterbogen des Kindes ist aus der App nicht
+/// mehr erreichbar; derselbe Ablauf (Antippen 6–10 ohne Tastatur, sofort
+/// gespeichert, bleibt erhalten, Schwierigkeitswerte folgen) läuft jetzt über
+/// den Eltern-Bereich.
+///
+/// Gespielt wie ein Kind und seine Eltern auf dem Tablet (Fire HD 10 quer und
+/// hochkant) – mit der echten App und der echten Datei-Persistenz
+/// (`DateiPersistenz` auf `IoDateisystem`) in einem echten Temporärverzeichnis
+/// als „Gerätespeicher“ (Muster aus `welten_ap2_alter_test.dart`):
 ///
 /// 1. Das Kind legt einen Charakter mit Alter 7 an, erspielt Fortschritt in
-///    der Geldstadt, tippt in der Spielwelt rechts oben auf den Kosmo-Knopf,
-///    sieht im Charakterbogen seine Figur und sein bisheriges Alter, hört
-///    Kosmos Aufruf („Tippe dein neues Alter an.“), tippt die neue Zahl 10 an
-///    (ohne Tastatur, ≥ 72 dp; ohne Wahl schließt der Bogen, das Alter bleibt),
-///    bestätigt mit „Los geht's!“
-///    und startet die App neu: Alter 10, Charakter und Fortschritt kommen aus
-///    der Datei zurück; im Charakterbogen steht 10 hervorgehoben.
+///    der Geldstadt; die Eltern tippen in der Spielwelt rechts oben auf den
+///    Knopf „Für Eltern“, lösen die Sperre, sehen im Eltern-Bereich das
+///    bisherige Alter 7 voreingestellt („Alter des Kindes“, 6–10 per
+///    Antippen, ohne Tastatur, ≥ 72 dp; ohne Wahl kehrt „Zurück“ zur
+///    Spielwelt, das Alter bleibt), tippen die neue Zahl 10 an (jeder Tipp
+///    wirkt sofort, es gibt kein „Los geht's!“), kehren mit „Zurück“ zurück
+///    und starten die App neu: Alter 10, Charakter und Fortschritt kommen aus
+///    der Datei zurück; im Eltern-Bereich steht 10 hervorgehoben.
 /// 2. Nebenzweige: Tippen des bisherigen Alters speichert nicht doppelt;
-///    Umentscheiden vor „Los geht's!“ zählt die letzte Zahl; Schließen der App
-///    vor „Los geht's!“ behält die angetippte Zahl bereits; im Hochformat
-///    (800×1280 dp) passt der Charakterbogen ohne Overflow.
+///    Umentscheiden vor „Zurück“ zählt die letzte Zahl; Schließen der App
+///    vor „Zurück“ behält die angetippte Zahl bereits; im Hochformat
+///    (800×1280 dp) passt der Eltern-Bereich ohne Overflow.
 /// 3. Schwierigkeitswerte (AK2): Nach dem Ändern (6 → 10 → 8, auch über einen
 ///    Neustart) öffnet das Kind jedes Minispiel der App (Geldstadt,
 ///    Einkaufsladen, Sparabenteuer) über die Spielwelt – jedes Minispiel erhält
@@ -113,9 +122,6 @@ void main() {
 
   String hudText(WidgetTester tester, String schluessel) =>
       tester.widget<Text>(find.byKey(Key(schluessel))).data!;
-
-  String bogenAlterText(WidgetTester tester) =>
-      tester.widget<Text>(find.byKey(CharakterKopf.alterZahl)).data!;
 
   CharacterView weltFigur(WidgetTester tester) =>
       tester.widget<CharacterView>(find.byKey(const Key('charakter_figur')));
@@ -244,54 +250,68 @@ void main() {
     );
   }
 
-  /// Prüft den geöffneten Charakterbogen auf alle Anforderungen (AK1, R6, R10):
-  /// Figur und bisheriges [erwartetesAlter], Kosmos Aufruf als Text und
-  /// Sprachausgabe, genau die fünf Zahlenknöpfe 6–10 (≥ 72 dp, ohne
-  /// Überlappung, [erwartetesAlter] hervorgehoben), keine Tastatur, kein
-  /// Weiter vor der Wahl. Ohne Wahl schließt der Bogen gefahrlos (Tipp neben
-  /// die Karte, Zurück-Geste – das Alter bleibt); der Bogen ist danach wieder
-  /// geöffnet, die folgenden Schritte tippen weiter in ihm.
-  Future<void> pruefeCharakterbogen(
+  /// Öffnet den Eltern-Bereich aus der Spielwelt wie ein Erwachsener: Knopf
+  /// „Für Eltern“ antippen (öffnet die Sperre mit Rechenaufgabe und
+  /// Ziffernfeld), die Sperre lösen (Helfer `sperreLoesen`). Danach steht die
+  /// Eltern-Seite.
+  Future<void> elternBereichOeffnen(WidgetTester tester) async {
+    expect(
+      find.byKey(const Key('welt_zurueck_button')),
+      findsOneWidget,
+      reason: 'Zum Öffnen des Eltern-Bereichs steht das Kind in der Spielwelt.',
+    );
+    await tester.tap(find.byKey(const Key('eltern_knopf')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(
+      find.byKey(const Key('sperre_screen')),
+      findsOneWidget,
+      reason: 'Der Knopf „Für Eltern“ öffnet die Sperre.',
+    );
+    expect(
+      find.byKey(const Key('eltern_screen')),
+      findsNothing,
+      reason: 'Vor der gelösten Sperre ist der Eltern-Bereich nicht offen.',
+    );
+    await sperreLoesen(tester);
+  }
+
+  /// Prüft den geöffneten Eltern-Bereich auf alle Anforderungen (AK1, R6, R10
+  /// – seit dem Eltern-Bereich an Stelle des Charakterbogens): Titel „Für
+  /// Eltern“, Zeile „Alter des Kindes“, genau die fünf Zahlenknöpfe 6–10
+  /// (≥ 72 dp, ohne Überlappung, [erwartetesAlter] hervorgehoben), keine
+  /// Tastatur, kein „Los geht's!“ vor der Wahl (jeder Tipp wirkt sofort).
+  /// Ohne Wahl schließt „Zurück“ den Bereich gefahrlos (das Alter bleibt);
+  /// danach ist die Spielwelt bedienbar und der Bereich öffnet erneut – wieder
+  /// nur hinter der gelösten Sperre –, die folgenden Schritte tippen weiter in
+  /// ihm.
+  Future<void> pruefeElternBereich(
     WidgetTester tester, {
     required int erwartetesAlter,
-    required Frisur erwarteteFrisur,
     required String grund,
   }) async {
-    final karte = find.byKey(const Key('alter_karte'));
-    expect(karte, findsOneWidget, reason: '$grund: Charakterbogen ist offen.');
+    final screen = find.byKey(const Key('eltern_screen'));
+    expect(screen, findsOneWidget, reason: '$grund: Der Eltern-Bereich ist offen.');
     expect(
-      find.byKey(const Key('charakterbogen_kopf')),
+      find.text('Für Eltern'),
       findsOneWidget,
-      reason: '$grund: Der Bogen zeigt den Charakter-Kopf.',
+      reason: '$grund: Der Eltern-Bereich trägt den Titel „Für Eltern“.',
     );
     expect(
-      bogenAlterText(tester),
-      '$erwartetesAlter',
-      reason: '$grund: Das bisherige Alter $erwartetesAlter steht im Kopf.',
-    );
-    expect(
-      tester
-          .widget<CharacterView>(find.byKey(const Key('charakterbogen_figur')))
-          .character
-          .frisur,
-      erwarteteFrisur,
-      reason: '$grund: Der Bogen zeigt die eigene Figur.',
-    );
-    expect(
-      find.text(KosmoTexte.alterAendern),
+      find.text('Alter des Kindes'),
       findsOneWidget,
-      reason: '$grund: Kosmo sagt „Tippe dein neues Alter an.“',
+      reason: '$grund: Die Zeile heißt „Alter des Kindes“.',
     );
     expect(
-      sprache.hatGesprochen(KosmoTexte.alterAendern),
-      isTrue,
-      reason: '$grund: Kosmo liest den Aufruf vor (ohne Lesen verständlich).',
+      find.byKey(const Key('sperre_screen')),
+      findsNothing,
+      reason: '$grund: Die Sperre ist hinter dem Eltern-Bereich weg.',
     );
 
     final rechtecke = <int, Rect>{};
     for (final a in wahlbareAlter) {
       final knopf = find.byKey(AltersPicker.schluessel(a));
       expect(knopf, findsOneWidget, reason: '$grund: Knopf $a steht da.');
+      expect(knopf.hitTestable(), findsOneWidget, reason: '$grund: Knopf $a ist treffbar.');
       final groesse = tester.getSize(knopf);
       expect(
         groesse.width,
@@ -347,26 +367,23 @@ void main() {
       reason: '$grund: Keine Tastatur angemeldet.',
     );
 
-    // Vor der Wahl kein Weiter-Knopf. Ohne Wahl lässt sich der Bogen schließen
-    // (Issue „Alters-Dialog: ohne Auswahl nicht schließbar“): Der Tipp neben
-    // die Karte und die Zurück-Geste schließen ihn, ohne das Alter zu ändern;
-    // danach ist die Spielwelt bedienbar und der Bogen öffnet erneut.
+    // Kein „Los geht's!“: Jeder Tipp wirkt sofort, es gibt nichts zu
+    // bestätigen. Ohne Wahl schließt „Zurück“ den Bereich, ohne das Alter zu
+    // ändern; danach ist die Spielwelt bedienbar und der Bereich öffnet
+    // erneut (wieder nur hinter der gelösten Sperre).
     expect(
       find.byKey(AltersDialog.weiterKnopf),
       findsNothing,
-      reason: '$grund: Vor dem Tipp gibt es kein „Los geht\'s!“.',
+      reason: '$grund: Es gibt kein „Los geht\'s!“ – jeder Tipp wirkt sofort.',
     );
-    expect(
-      find.byKey(AltersDialog.schliessKnopf),
-      findsOneWidget,
-      reason: '$grund: Der Bogen zeigt den Schließen-Knopf.',
-    );
-    await tester.tapAt(const Offset(5, 5));
+    final zurueck = find.byKey(const Key('eltern_zurueck'));
+    expect(zurueck.hitTestable(), findsOneWidget, reason: '$grund: „Zurück“ steht antippbar da.');
+    await tester.tap(zurueck);
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     expect(
-      karte,
+      screen,
       findsNothing,
-      reason: '$grund: Antippen neben der Karte schließt den Bogen.',
+      reason: '$grund: „Zurück“ schließt den Eltern-Bereich.',
     );
     expect(
       find.byKey(const Key('welt_zurueck_button')).hitTestable(),
@@ -376,39 +393,20 @@ void main() {
     expect(
       hauptdateiLesen()!['alter'],
       erwartetesAlter,
-      reason: '$grund: Schließen per Tipp neben der Karte ändert das Alter '
-          'nicht.',
+      reason: '$grund: Schließen ohne Wahl ändert das Alter nicht.',
     );
-    await tester.tap(find.byKey(const Key('kosmo_knopf')));
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await elternBereichOeffnen(tester);
     expect(
-      karte,
+      screen,
       findsOneWidget,
-      reason: '$grund: Der Bogen lässt sich nach dem Schließen erneut öffnen.',
-    );
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(
-      karte,
-      findsNothing,
-      reason: '$grund: Die Zurück-Taste schließt den Bogen.',
+      reason: '$grund: Der Eltern-Bereich lässt sich nach dem Schließen erneut '
+          'öffnen – wieder nur hinter der gelösten Sperre.',
     );
     expect(
-      hauptdateiLesen()!['alter'],
-      erwartetesAlter,
-      reason: '$grund: Schließen per Zurück-Taste ändert das Alter nicht.',
-    );
-    await tester.tap(find.byKey(const Key('kosmo_knopf')));
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(
-      karte,
-      findsOneWidget,
-      reason: '$grund: Der Bogen ist nach dem Schließen wieder offen.',
-    );
-    expect(
-      bogenAlterText(tester),
-      '$erwartetesAlter',
-      reason: '$grund: Das Alter im Kopf ist nach dem Schließen unverändert.',
+      knopfFarbe(tester, erwartetesAlter),
+      AppColors.aktion,
+      reason: '$grund: Das Alter $erwartetesAlter ist nach dem Schließen '
+          'unverändert hervorgehoben.',
     );
   }
 
@@ -448,25 +446,9 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
   }
 
-  /// Öffnet den Charakterbogen über den Kosmo-Knopf, tippt [neuesAlter] an und
-  /// schließt ihn mit „Los geht's!“.
-  Future<void> alterImBogenAendern(WidgetTester tester, int neuesAlter) async {
-    await tester.tap(find.byKey(const Key('kosmo_knopf')));
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    await tester.tap(find.byKey(AltersPicker.schluessel(neuesAlter)));
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    await tester.tap(find.byKey(AltersDialog.weiterKnopf));
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(
-      find.byKey(const Key('alter_karte')),
-      findsNothing,
-      reason: '„Los geht\'s!“ schließt den Charakterbogen.',
-    );
-  }
-
   group('AP3 – Alter später per Antippen ändern und erhalten (AK1)', () {
     testWidgets(
-      'Kind legt Charakter mit Alter 7 an, spielt Geldstadt → öffnet über den Kosmo-Knopf den Charakterbogen (Figur, Alter 7, Kosmo liest vor, 6–10 per Antippen ohne Tastatur) → tippt 10 → sofort gespeichert, Kosmo bestätigt → „Los geht\'s!“ → Neustart: Alter 10, Charakter und Fortschritt bleiben erhalten',
+      'Kind legt Charakter mit Alter 7 an, spielt Geldstadt → die Eltern öffnen über den Knopf „Für Eltern“ und die gelöste Sperre den Eltern-Bereich („Alter des Kindes“, Alter 7 voreingestellt, 6–10 per Antippen ohne Tastatur, kein „Los geht\'s!“) → tippen 10 → sofort gespeichert, 10 hervorgehoben → „Zurück“ → Neustart: Alter 10, Charakter und Fortschritt bleiben erhalten; Eltern-Bereich zeigt 10 hervorgehoben',
       (tester) async {
         alsFireHd10(tester);
         await neuesKindMitAlter(tester, 7);
@@ -482,43 +464,47 @@ void main() {
         expect(hudText(tester, 'hud_xp_text'), '40/100 XP');
         expect(hudText(tester, 'hud_geld_text'), '2,50 €');
 
-        // Kosmo-Knopf rechts oben in der Spielwelt: sichtbar, ≥ 48 dp,
-        // mindestens 12 dp rechts vom Garderoben-Knopf.
-        final kosmoKnopf = find.byKey(const Key('kosmo_knopf'));
+        // Knopf „Für Eltern“ rechts oben in der Spielwelt: sichtbar, ≥ 48 dp,
+        // mindestens 12 dp rechts vom Garderoben-Knopf; der frühere
+        // Alters-Knopf des Kindes ist weg.
+        final elternKnopf = find.byKey(const Key('eltern_knopf'));
         expect(
-          kosmoKnopf.hitTestable(),
+          elternKnopf.hitTestable(),
           findsOneWidget,
-          reason: 'Der Kosmo-Knopf steht antippbar in der Spielwelt.',
+          reason: 'Der Knopf „Für Eltern“ steht antippbar in der Spielwelt.',
         );
-        final knopfGroesse = tester.getSize(kosmoKnopf);
+        expect(
+          find.byKey(const Key('kosmo_knopf')),
+          findsNothing,
+          reason: 'Der frühere Alters-Knopf kosmo_knopf ist weg.',
+        );
+        final knopfGroesse = tester.getSize(elternKnopf);
         expect(
           knopfGroesse.width,
           greaterThanOrEqualTo(AppTouch.min),
-          reason: 'Kosmo-Knopf ist mindestens 48 dp breit.',
+          reason: 'Der Knopf „Für Eltern“ ist mindestens 48 dp breit.',
         );
         expect(
           knopfGroesse.height,
           greaterThanOrEqualTo(AppTouch.min),
-          reason: 'Kosmo-Knopf ist mindestens 48 dp hoch.',
+          reason: 'Der Knopf „Für Eltern“ ist mindestens 48 dp hoch.',
         );
         final garderobeRect = tester.getRect(
           find.byKey(const Key('charakter_ankleiden_button')),
         );
-        final kosmoRect = tester.getRect(kosmoKnopf);
+        final elternRect = tester.getRect(elternKnopf);
         expect(
-          kosmoRect.left - garderobeRect.right,
+          elternRect.left - garderobeRect.right,
           greaterThanOrEqualTo(AppSpacing.s12 - 0.5),
-          reason: 'Kosmo-Knopf liegt rechts neben dem Garderoben-Knopf (≥ 12 dp).',
+          reason: 'Der Knopf „Für Eltern“ liegt rechts neben dem Garderoben-Knopf (≥ 12 dp).',
         );
-        await fotografieren(tester, 'ap3-spielwelt-mit-kosmo-knopf');
+        await fotografieren(tester, 'ap3-spielwelt-mit-eltern-knopf');
 
-        // Charakterbogen öffnen und prüfen.
-        await tester.tap(kosmoKnopf);
-        await tester.pumpAndSettle(const Duration(milliseconds: 400));
-        await pruefeCharakterbogen(
+        // Eltern-Bereich öffnen (Sperre lösen) und prüfen.
+        await elternBereichOeffnen(tester);
+        await pruefeElternBereich(
           tester,
           erwartetesAlter: 7,
-          erwarteteFrisur: Frisur.locken,
           grund: 'Erstes Öffnen',
         );
         expect(
@@ -526,17 +512,12 @@ void main() {
           7,
           reason: 'Ohne neue Wahl bleibt Alter 7 in der Datei.',
         );
-        await fotografieren(tester, 'ap3-charakterbogen-offen');
+        await fotografieren(tester, 'ap3-eltern-bereich-offen');
 
-        // Neues Alter 10 antippen: Kopfzahl, Hervorhebung, Kosmo-Bestätigung
-        // (Text + Sprachausgabe), „Los geht's!“ und sofortige Speicherung.
+        // Neues Alter 10 antippen: Hervorhebung folgt sofort, kein
+        // „Los geht's!“ nötig, sofortige Speicherung.
         await tester.tap(find.byKey(AltersPicker.schluessel(10)));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
-        expect(
-          bogenAlterText(tester),
-          '10',
-          reason: 'Die große Zahl im Bogen folgt dem Tipp sofort.',
-        );
         expect(
           knopfFarbe(tester, 10),
           AppColors.aktion,
@@ -548,25 +529,14 @@ void main() {
           reason: 'Die alte Zahl 7 ist nicht mehr hervorgehoben.',
         );
         expect(
-          find.text(KosmoTexte.alterBestaetigt(10)),
-          findsOneWidget,
-          reason: 'Kosmo bestätigt das neue Alter in der Sprechblase.',
+          find.byKey(AltersDialog.weiterKnopf),
+          findsNothing,
+          reason: 'Auch nach der Wahl gibt es kein „Los geht\'s!“ – der Tipp '
+              'selbst hat gespeichert.',
         );
-        expect(
-          sprache.hatGesprochen(KosmoTexte.alterBestaetigt(10)),
-          isTrue,
-          reason: 'Kosmo liest die Bestätigung vor.',
-        );
-        final weiter = find.byKey(AltersDialog.weiterKnopf);
-        expect(weiter, findsOneWidget, reason: '„Los geht\'s!“ erscheint.');
-        expect(
-          tester.getSize(weiter).height,
-          greaterThanOrEqualTo(AppTouch.min),
-          reason: '„Los geht\'s!“ ist mindestens 48 dp hoch.',
-        );
-        await fotografieren(tester, 'ap3-charakterbogen-gewaehlt');
+        await fotografieren(tester, 'ap3-eltern-bereich-gewaehlt');
 
-        // Sofort gespeichert – noch vor „Los geht's!“.
+        // Sofort gespeichert – ohne weiteren Knopf.
         await warteAufDatei(
           tester,
           (d) => d['alter'] == 10,
@@ -587,13 +557,13 @@ void main() {
           reason: 'Welt-Fortschritt bleibt unberührt.',
         );
 
-        // „Los geht's!“ schließt den Bogen, die Spielwelt bleibt bedienbar.
-        await tester.tap(weiter);
+        // „Zurück“ schließt den Eltern-Bereich, die Spielwelt bleibt bedienbar.
+        await tester.tap(find.byKey(const Key('eltern_zurueck')));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
         expect(
-          find.byKey(const Key('alter_karte')),
+          find.byKey(const Key('eltern_screen')),
           findsNothing,
-          reason: 'Der Charakterbogen ist geschlossen.',
+          reason: 'Der Eltern-Bereich ist geschlossen.',
         );
         expect(
           find.byKey(const Key('welt_zurueck_button')),
@@ -623,13 +593,11 @@ void main() {
         datei = hauptdateiLesen()!;
         expect(datei['alter'], 10, reason: 'Alter 10 überlebt den Neustart.');
 
-        // Charakterbogen nach dem Neustart erneut öffnen: zeigt 10 hervorgehoben.
-        await tester.tap(find.byKey(const Key('kosmo_knopf')));
-        await tester.pumpAndSettle(const Duration(milliseconds: 400));
-        await pruefeCharakterbogen(
+        // Eltern-Bereich nach dem Neustart erneut öffnen: zeigt 10 hervorgehoben.
+        await elternBereichOeffnen(tester);
+        await pruefeElternBereich(
           tester,
           erwartetesAlter: 10,
-          erwarteteFrisur: Frisur.locken,
           grund: 'Nach dem Neustart',
         );
         expect(netz.versuche, 0, reason: 'Alles läuft komplett offline.');
@@ -637,7 +605,7 @@ void main() {
     );
 
     testWidgets(
-      'Bisheriges Alter antippen speichert nicht doppelt; Umentscheiden vor „Los geht\'s!“ und Schließen der App vor „Los geht\'s!“ bewahren die letzte Wahl; im Hochformat kein Overflow',
+      'Bisheriges Alter antippen speichert nicht doppelt; Umentscheiden vor „Zurück“ und Schließen der App vor „Zurück“ bewahren die letzte Wahl; im Hochformat kein Overflow',
       (tester) async {
         alsFireHd10(tester);
         await neuesKindMitAlter(tester, 8);
@@ -646,8 +614,9 @@ void main() {
         final protokoll = await appOeffnen(tester);
         expect(protokoll.speicherungen, isEmpty);
 
-        // 1. Dasselbe Alter (8) antippen → schließt regulär, kein Speichern.
-        await alterImBogenAendern(tester, 8);
+        // 1. Dasselbe Alter (8) antippen → „Zurück“ schließt regulär, kein
+        //    Speichern.
+        await alterAendern(tester, 8);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
@@ -658,23 +627,33 @@ void main() {
         );
         expect(hauptdateiLesen()!['alter'], 8);
 
-        // 2. Umentscheiden (6 → 9) und App vor „Los geht's!“ schließen:
+        // 2. Umentscheiden (6 → 9) und App vor „Zurück“ schließen:
         //    Die zuletzt getippte Zahl 9 ist schon in der Datei.
-        await tester.tap(find.byKey(const Key('kosmo_knopf')));
-        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        await elternBereichOeffnen(tester);
         await tester.tap(find.byKey(AltersPicker.schluessel(6)));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
-        expect(bogenAlterText(tester), '6');
-        expect(find.text(KosmoTexte.alterBestaetigt(6)), findsOneWidget);
+        expect(
+          knopfFarbe(tester, 6),
+          AppColors.aktion,
+          reason: 'Die 6 ist nach dem Tipp hervorgehoben.',
+        );
+        await warteAufDatei(tester, (d) => d['alter'] == 6, 'Das Alter 6');
 
         await tester.tap(find.byKey(AltersPicker.schluessel(9)));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
-        expect(bogenAlterText(tester), '9');
-        expect(find.text(KosmoTexte.alterBestaetigt(9)), findsOneWidget);
-        expect(find.text(KosmoTexte.alterBestaetigt(6)), findsNothing);
+        expect(
+          knopfFarbe(tester, 9),
+          AppColors.aktion,
+          reason: 'Die 9 ist nach dem Umentscheiden hervorgehoben.',
+        );
+        expect(
+          knopfFarbe(tester, 6),
+          AppColors.karte,
+          reason: 'Die 6 ist nicht mehr hervorgehoben.',
+        );
         await warteAufDatei(tester, (d) => d['alter'] == 9, 'Das Alter 9');
 
-        // Neustart ohne „Los geht's!“ – auch gleich im Hochformat (800×1280 dp).
+        // Neustart ohne „Zurück“ – auch gleich im Hochformat (800×1280 dp).
         alsFireHd10(tester, hochkant: true);
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
@@ -682,22 +661,20 @@ void main() {
         expect(
           find.byKey(const Key('welt_zurueck_button')),
           findsOneWidget,
-          reason: 'Nach dem Schließen vor „Los geht\'s!“ startet die Welt.',
+          reason: 'Nach dem Schließen vor „Zurück“ startet die Welt.',
         );
         expect(hauptdateiLesen()!['alter'], 9);
 
-        await tester.tap(find.byKey(const Key('kosmo_knopf')));
-        await tester.pumpAndSettle(const Duration(milliseconds: 400));
-        await pruefeCharakterbogen(
+        await elternBereichOeffnen(tester);
+        await pruefeElternBereich(
           tester,
           erwartetesAlter: 9,
-          erwarteteFrisur: Frisur.locken,
           grund: 'Hochformat nach Neustart',
         );
-        await fotografieren(tester, 'ap3-charakterbogen-hoch');
+        await fotografieren(tester, 'ap3-eltern-bereich-hoch');
         await tester.tap(find.byKey(AltersPicker.schluessel(6)));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
-        await tester.tap(find.byKey(AltersDialog.weiterKnopf));
+        await tester.tap(find.byKey(const Key('eltern_zurueck')));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
         await warteAufDatei(tester, (d) => d['alter'] == 6, 'Das Alter 6');
         waechter.pruefen();
@@ -781,7 +758,7 @@ void main() {
       }
 
       testWidgets(
-        'Kind startet mit Alter 6 (1–5 €, 2 Auswahl, 3–4 Runden, kein Zeitdruck) → ändert im Charakterbogen auf 10 (1–20 €, 4 Auswahl, 5–6 Runden, spürbarer Zeitdruck) → sofort in Geldstadt, Einkaufsladen und Sparabenteuer wirksam → Einkauf spielbar → ändert auf 8 (1–10 €, 3 Auswahl, 4–5 Runden, leichter Zeitdruck) → Neustart: alle drei Minispiele starten mit den Werten für 8 Jahre',
+        'Kind startet mit Alter 6 (1–5 €, 2 Auswahl, 3–4 Runden, kein Zeitdruck) → die Eltern ändern im Eltern-Bereich auf 10 (1–20 €, 4 Auswahl, 5–6 Runden, spürbarer Zeitdruck) → sofort in Geldstadt, Einkaufsladen und Sparabenteuer wirksam → Einkauf spielbar → ändern auf 8 (1–10 €, 3 Auswahl, 4–5 Runden, leichter Zeitdruck) → Neustart: alle drei Minispiele starten mit den Werten für 8 Jahre',
         (tester) async {
           alsFireHd10(tester);
           await neuesKindMitAlter(tester, 6);
@@ -803,7 +780,7 @@ void main() {
           );
 
           // 2. Ändern auf 10 → sofort wirksam in allen Minispielen (ohne Neustart).
-          await alterImBogenAendern(tester, 10);
+          await alterAendern(tester, 10);
           await warteAufDatei(tester, (d) => d['alter'] == 10, 'Das Alter 10');
           const profil10 = SchwierigkeitsProfil(
             stufe: Altersstufe.jahr10,
@@ -833,14 +810,14 @@ void main() {
           // 3. Ändern auf 7 (noch jüngste Stufe) und auf 8 (mittlere Stufe),
           //    dann kompletter Neustart: alle Minispiele starten mit den neuen
           //    Werten für 8–9 Jahre (Annahme A2).
-          await alterImBogenAendern(tester, 7);
+          await alterAendern(tester, 7);
           await pruefeAlleMinispiele(
             tester,
             erwartet: profil6bis7,
             grund: 'Nach Änderung auf 7 (jüngste Stufe)',
           );
 
-          await alterImBogenAendern(tester, 8);
+          await alterAendern(tester, 8);
           await warteAufDatei(tester, (d) => d['alter'] == 8, 'Das Alter 8');
 
           await appOeffnen(tester);
@@ -861,7 +838,7 @@ void main() {
           );
 
           // 4. Randwert 9 gehört ebenfalls zur mittleren Stufe.
-          await alterImBogenAendern(tester, 9);
+          await alterAendern(tester, 9);
           await warteAufDatei(tester, (d) => d['alter'] == 9, 'Das Alter 9');
           await pruefeAlleMinispiele(
             tester,

@@ -136,8 +136,9 @@ void main() {
 
   /// Kopfzeilen-Elemente der Spielwelt unter der Feier: Sterne, Level-Anzeige,
   /// XP und Münzen (wie im Issue „Rakete verdeckt Kopfzeile“ genannt) samt den
-  /// drei Knöpfen der Kopfzeile (Haus, Garderobe, Kosmo) – nichts davon darf
-  /// unter der Rakete liegen.
+  /// drei Knöpfen der Kopfzeile (Haus, Garderobe, Für Eltern – seit dem Issue
+  /// „Eltern-Bereich mit Erwachsenen-Sperre …“ ersetzt `eltern_knopf` den
+  /// Kosmo-Knopf) – nichts davon darf unter der Rakete liegen.
   const kopfzeilenKeys = [
     'hud',
     'hud_sterne',
@@ -149,7 +150,7 @@ void main() {
     'hud_geld_text',
     'welt_zurueck_button',
     'charakter_ankleiden_button',
-    'kosmo_knopf',
+    'eltern_knopf',
   ];
 
   /// Rechtecke aller sichtbaren Texte der Feier (Titel, Text, „Weiter!“).

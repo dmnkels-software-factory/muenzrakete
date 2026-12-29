@@ -45,8 +45,10 @@ import 'helpers/ui_checks.dart';
 ///   (UI-Überholung 2, Teil 2 – AP8, Kriterien 5 und 14)
 ///
 /// Interaktive Elemente der Spielwelt: Zurück-Button, Garderoben-Knopf,
-/// Kosmo-Knopf (öffnet den Charakterbogen mit dem Alter, Issue „Sechs neue
-/// Welten …“, AP3), die Ortskacheln aus der Registry und Kosmos Sprechblase.
+/// Eltern-Knopf „Für Eltern“ (öffnet die Erwachsenen-Sperre vor dem
+/// Eltern-Bereich, Issue „Eltern-Bereich mit Erwachsenen-Sperre …“, AP1; er
+/// ersetzte den früheren Alters-Knopf `kosmo_knopf`), die Ortskacheln aus
+/// der Registry und Kosmos Sprechblase.
 /// Das HUD und das Charakter-Mini sind rein lesbar (nicht interaktiv): Die
 /// eigene Figur oben rechts ist eine Anzeige, nur der Kleidungs-Knopf daneben
 /// öffnet die Garderobe (Issue „Garderobe oben rechts“, Variante A – AK1 bis
@@ -56,7 +58,7 @@ void main() {
   final interaktiv = <String, Finder>{
     'Zurück zum Start': find.byKey(const Key('welt_zurueck_button')),
     'Garderoben-Knopf': find.byKey(const Key('charakter_ankleiden_button')),
-    'Kosmo-Knopf': find.byKey(const Key('kosmo_knopf')),
+    'Eltern-Knopf': find.byKey(const Key('eltern_knopf')),
     'Planet Welt 1': find.byKey(const Key('planet_welt1')),
     'Planet Wunschmond': find.byKey(const Key('planet_wunschmond')),
     'Planet Brauchwas': find.byKey(const Key('planet_brauchwas')),
@@ -164,7 +166,7 @@ void main() {
   // Die eigene Figur oben rechts ist eine reine Anzeige (Issue „Garderobe
   // oben rechts: nur ein Knopf führt in die Garderobe“, Variante A): Ein Tipp
   // auf die Figur öffnet die Garderobe nicht und löst sonst nichts aus (AK1),
-  // der Kleidungs-Knopf daneben ist der einzige Weg hinein (AK2), Kosmo-Knopf
+  // der Kleidungs-Knopf daneben ist der einzige Weg hinein (AK2), Eltern-Knopf
   // und Garderobe laufen unverändert weiter (AK3).
   group('Figur oben rechts als Anzeige (Issue „Garderobe oben rechts“, AK1–AK3)', () {
     final figur = find.byKey(const Key('charakter_anzeige'));
@@ -299,15 +301,16 @@ void main() {
     }
 
     testWidgets(
-      'Spielwelt: Kosmo-Knopf und Garderobe laufen nach dem Umbau unverändert weiter (AK3)',
+      'Spielwelt: Eltern-Knopf und Garderobe laufen nach dem Umbau unverändert weiter (AK3)',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
         alsAufloesung(tester, aufloesungNormal.groesse);
         await weltOeffnen(tester);
 
-        // Kosmo-Knopf rechts außen öffnet den Charakterbogen (AP3): Der
-        // Helfer tippt den Knopf, wählt das Alter und schließt den Bogen.
+        // Eltern-Knopf rechts außen führt in den Eltern-Bereich (AP1): Der
+        // Helfer tippt den Knopf, löst die Sperre, wählt das Alter und kehrt
+        // mit „Zurück“ zurück.
         await alterAendern(tester, 8);
 
         // Garderobe: Zurück-Knopf führt in die Spielwelt zurück, die Figur
@@ -579,7 +582,7 @@ void main() {
 
   // 12 dp zwischen getrennten Blöcken (UI-Überholung 2, Teil 2 – AP8,
   // Kriterium 5): Kopfzeile (Zurück-Kreis, HUD-Karte und ihre drei Chips,
-  // Charakter-Mini, Garderoben-Knopf, Kosmo-Knopf), Ortskacheln und
+  // Charakter-Mini, Garderoben-Knopf, Eltern-Knopf), Ortskacheln und
   // Kosmo-Leiste der echten Spielwelt. Die drei HUD-Chips (Sterne,
   // Fortschritt, Geld) sind
   // eigene Blöcke – mit dem HUD als einem Block blieb die Messung grün,
@@ -606,7 +609,7 @@ void main() {
         'Garderoben-Knopf': tester.getRect(
           find.byKey(const Key('charakter_ankleiden_button')),
         ),
-        'Kosmo-Knopf': tester.getRect(find.byKey(const Key('kosmo_knopf'))),
+        'Eltern-Knopf': tester.getRect(find.byKey(const Key('eltern_knopf'))),
         'Kosmo-Leiste': tester.getRect(find.byKey(const Key('companion'))),
         for (final ort in placeRegistry.places)
           'Kachel „${ort.name}“': tester.getRect(
@@ -660,16 +663,16 @@ void main() {
                 'Charakter-Mini und Garderoben-Knopf liegen 12 dp auseinander '
                 '(vorher 8).',
           );
-          // Der Kosmo-Knopf (AP3) schließt sich rechts mit ebenfalls 12 dp an.
+          // Der Eltern-Knopf (AP3) schließt sich rechts mit ebenfalls 12 dp an.
           expect(
-            aussen['Kosmo-Knopf']!.left - aussen['Garderoben-Knopf']!.right,
+            aussen['Eltern-Knopf']!.left - aussen['Garderoben-Knopf']!.right,
             closeTo(AppSpacing.s12, 0.5),
-            reason: 'Garderoben-Knopf und Kosmo-Knopf liegen 12 dp auseinander.',
+            reason: 'Garderoben-Knopf und Eltern-Knopf liegen 12 dp auseinander.',
           );
           expect(
-            aussen['Kosmo-Knopf']!.right,
+            aussen['Eltern-Knopf']!.right,
             closeTo(variant.groesse.width - AppSpacing.s16, 0.5),
-            reason: 'Der Kosmo-Knopf steht ganz rechts oben (16 dp zum Rand).',
+            reason: 'Der Eltern-Knopf steht ganz rechts oben (16 dp zum Rand).',
           );
           waechter.pruefen();
         },
