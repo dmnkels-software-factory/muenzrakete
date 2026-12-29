@@ -34,7 +34,10 @@ typedef StandMigration = Map<String, Object?> Function(
 /// Welten …“ (AP1) trägt der Stand die Welt-Struktur: [fortschritt] je Welt
 /// und Ort (geschrieben über [ortGeschafft]) und das [alter] des Kindes
 /// (AP2: gesetzt über [alterSetzen], bei [charakterErstellen] ohne Angabe
-/// [standardAlter]; `null` nur bei einem Altstand von vor dem Issue).
+/// [standardAlter]; `null` nur bei einem Altstand von vor dem Issue). Seit
+/// Issue „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter und Alter
+/// fehlt“ (AP2) trägt er die Schalter [soundAn] und [spracheAn] (gesetzt
+/// über [setSoundAn] und [setSpracheAn] aus der Eltern-Seite).
 ///
 /// AP6 (R3, R5): Wird mit einer Belohnung oder einem gemeldeten Ort eine Welt
 /// vollständig, merkt der Stand die Welt in [weltenUngefeiert] vor – wie der
@@ -57,6 +60,8 @@ class GameState extends ChangeNotifier {
     Map<WeltId, Map<String, OrtFortschritt>>? fortschritt,
     this.alter,
     Set<WeltId>? weltenUngefeiert,
+    this.soundAn = true,
+    this.spracheAn = true,
   }) : outfitFrei = outfitFrei ?? <String>{},
        // Invariante von Anfang an: höchstens ein Teil je Kategorie (AP7).
        outfitAngelegt = einTeilJeKategorie(outfitAngelegt ?? <String>{}),
@@ -256,6 +261,18 @@ class GameState extends ChangeNotifier {
   /// Flag zu tragen, feiert nicht nach.
   final Set<WeltId> weltenUngefeiert;
 
+  /// Spielen die Soundeffekte? (Issue „Eltern-Bereich mit Erwachsenen-Sperre,
+  /// Ton-Schalter und Alter fehlt“, AP2, AK6–AK8.) Standard `true`; `false`
+  /// lässt `SchaltbarerSoundService.play` nichts tun (`stop` bleibt
+  /// wirksam). Änderungen nur über [setSoundAn] (dort wird gespeichert) –
+  /// aus der Eltern-Seite hinter der Erwachsenen-Sperre.
+  bool soundAn;
+
+  /// Läuft die Sprachausgabe (Kosmo)? Wie [soundAn]: Standard `true`, `false`
+  /// lässt `SchaltbarerSpeechService.speak` nichts tun; Änderungen nur über
+  /// [setSpracheAn].
+  bool spracheAn;
+
   /// Die Welt, deren Feier als Nächstes aussteht – `null`, wenn keine. Es
   /// ist immer die erste vollständig geschaffte Welt in Reihenfolge.
   WeltId? get weltFeierAusstehend {
@@ -410,6 +427,25 @@ class GameState extends ChangeNotifier {
     await _speichern();
   }
 
+  /// Schaltet die Soundeffekte an oder aus (Issue „Eltern-Bereich …“, AP2,
+  /// AK6–AK8): Das Feld steht sofort (der Schalter-Wrapper der Dienste liest
+  /// es bei jedem Aufruf), die Zuhörer werden benachrichtigt und der Stand
+  /// wird gesichert – wie [levelAufstiegGefeiert]. Der Wert überlebt damit
+  /// den Neustart.
+  Future<void> setSoundAn(bool an) async {
+    soundAn = an;
+    notifyListeners();
+    await _speichern();
+  }
+
+  /// Schaltet die Sprachausgabe an oder aus (AP2, AK6–AK8) – wie
+  /// [setSoundAn].
+  Future<void> setSpracheAn(bool an) async {
+    spracheAn = an;
+    notifyListeners();
+    await _speichern();
+  }
+
   /// Angezogene Outfit-Teile als Aufzählung (für den Charakter-Renderer).
   Set<OutfitTeil> get angezogeneOutfits =>
       outfitAngelegt.map(OutfitTeil.ausId).whereType<OutfitTeil>().toSet();
@@ -546,6 +582,8 @@ class GameState extends ChangeNotifier {
     },
     'alter': alter,
     'weltenUngefeiert': [for (final welt in weltenUngefeiert) welt.name],
+    'soundAn': soundAn,
+    'spracheAn': spracheAn,
   };
 
   /// Liest das Feld `weltenUngefeiert`: eine Liste von Welt-Schlüsseln
@@ -642,6 +680,13 @@ class GameState extends ChangeNotifier {
       fortschritt: _fortschrittAusJson(json),
       alter: _alterAusJson(json),
       weltenUngefeiert: _weltenUngefeiertAusJson(json),
+      // Ton- und Sprach-Schalter (Issue „Eltern-Bereich …“, AP2): Ein Stand
+      // ohne die Felder (vor AP2) lädt mit „an“. Gelesen wird wie überall
+      // über den Helfer – `json['soundAn'] as bool? ?? true` hätte bei einem
+      // Feld mit falschem Typ das Laden abreißen lassen; so gilt wie bei
+      // den anderen Feldern: falscher Typ → Standardwert „an“.
+      soundAn: alsBool(json, 'soundAn', standard: true),
+      spracheAn: alsBool(json, 'spracheAn', standard: true),
     );
   }
 

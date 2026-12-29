@@ -10,9 +10,11 @@ import 'speech.dart';
 /// Parameter durch alle Schichten gereicht werden müssen – die Registry
 /// (`Place.buildScreen`) kennt sonst keinen Weg zu den Services.
 ///
-/// In den Abnahmetests liegt hier derselbe Fake, den der Test der App
-/// übergeben hat: Die Instanz bleibt dieselbe, der Test kann also weiterhin
-/// `FakeSpeechService.aufrufe` auswerten.
+/// In den Abnahmetests liegt hier seit Issue „Eltern-Bereich …“ (AP2) der
+/// Schalter-Wrapper (`schaltbar.dart`) um denselben Fake, den der Test der
+/// App übergeben hat: Der Fake bleibt die innere Instanz, der Test kann also
+/// weiterhin `FakeSpeechService.aufrufe` auswerten – bei „aus“ kommt dort
+/// einfach kein Aufruf mehr an.
 class ServiceScope extends InheritedWidget {
   const ServiceScope({
     super.key,

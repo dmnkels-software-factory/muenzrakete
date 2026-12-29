@@ -9,6 +9,7 @@ import 'package:muenzrakete/core/fortschritt/freischaltung_regeln.dart';
 import 'package:muenzrakete/core/registry/modules.dart';
 import 'package:muenzrakete/core/registry/place_registry.dart';
 import 'package:muenzrakete/core/services/persistence.dart';
+import 'package:muenzrakete/core/services/schaltbar.dart';
 import 'package:muenzrakete/core/services/service_scope.dart';
 import 'package:muenzrakete/core/services/speech.dart';
 import 'package:muenzrakete/core/services/sound.dart';
@@ -1203,13 +1204,18 @@ void main() {
     Finder abgedunkelt(WeltId welt) =>
         find.descendant(of: planet(welt), matching: find.byType(Opacity));
 
-    /// Der Sprach-Dienst, über den Kosmo in dieser App spricht.
+    /// Der Sprach-Dienst, über den Kosmo in dieser App spricht: Seit AP2
+    /// (Issue „Eltern-Bereich …“) liegt im ServiceScope der Schalter-Wrapper
+    /// um den Fake („Sprachausgabe aus“); `inner` ist weiterhin der Fake,
+    /// der die Aufrufe aufzeichnet.
     FakeSpeechService spracheVon(WidgetTester tester) =>
-        ServiceScope.maybeOf(
-              tester.element(find.byKey(const Key('welt_zurueck_button'))),
-            )!
-            .sprache
-            as FakeSpeechService;
+        (ServiceScope.maybeOf(
+                  tester.element(find.byKey(const Key('welt_zurueck_button'))),
+                )!
+                .sprache
+            as SchaltbarerSpeechService)
+        .inner
+        as FakeSpeechService;
 
     testWidgets(
       'sieben Planeten stehen in fester Reihenfolge, die gesperrten mit Schloss (AK1, AK3)',
