@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Minispiel-Karte ohne Schwierigkeits-Sterne",
+    "ziel": "Die Minigame-Karte zeigt keine Schwierigkeits-Sterne mehr, damit Sterne auf der Karte nur noch erreichte Sterne bedeuten.",
+    "kriterien": [
+      "In MinigameKarte gibt es kein SymbolBild mit Symbol.stern oder Symbol.sternLeer; _sterne() und sein Aufruf sind entfernt. [test]",
+      "Der Semantik-Text der Karte enthält keinen Teil „Schwierigkeit x von 3 Sternen“ mehr. [test]",
+      "minigame.schwierigkeit bleibt im Modell unverändert: Ein Abnahmetest legt ein Minigame mit einer Schwierigkeit an und liest sie unverändert wieder aus. [test]",
+      "flutter analyze, flutter test --exclude-tags langsam und flutter test --tags langsam laufen grün; die betroffenen Goldens in test/ui und test/langsam sind neu erzeugt und ihre Tests sind grün. [schritt:flutter analyze, schritt:flutter test --exclude-tags langsam, schritt:flutter test --tags langsam]",
+      "Die Karte ist auch ohne die Sterne auf einen Blick verständlich; an der freigewordenen Stelle entsteht kein störender Leerraum. [manuell]"
+    ],
+    "braucht": []
+  }
+]
