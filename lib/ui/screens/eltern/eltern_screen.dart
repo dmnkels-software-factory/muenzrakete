@@ -262,9 +262,13 @@ class ElternScreen extends StatelessWidget {
 }
 
 /// Eine Schalterzeile: Beschriftung links in der normalen Textart, rechts
-/// der Flutter-`Switch` mit Aktivfarbe aus dem Akzent-Token (Aufdruck weiß
-/// auf der Primärfarbe, Bahn im „aus“-Zustand). Die Zeile ist [hoehe] hoch
-/// (Normalmaß 56 dp, kompakt das Touch-Minimum 48 dp).
+/// der Flutter-`Switch`. Die aktive Bahn trägt das rote Akzent-Token der App
+/// ([AppColors.aktionText] – dieselbe Farbe wie die Zahl des gewählten
+/// Alters im Picker darunter und die Schrift der Haupt-Buttons), der Daumen
+/// darauf hell ([AppColors.text]; Kontrast auf der roten Bahn rund 4,4:1).
+/// Ausgeschaltet: Bahn [AppColors.bahn], Daumen [AppColors.textGedaempft].
+/// Die Zeile ist [hoehe] hoch (Normalmaß 56 dp, kompakt das Touch-Minimum
+/// 48 dp).
 class _SchalterZeile extends StatelessWidget {
   const _SchalterZeile({
     required this.label,
@@ -298,7 +302,7 @@ class _SchalterZeile extends StatelessWidget {
             value: wert,
             onChanged: beimAendern,
             activeThumbColor: AppColors.text,
-            activeTrackColor: AppColors.primaer,
+            activeTrackColor: AppColors.aktionText,
             inactiveThumbColor: AppColors.textGedaempft,
             inactiveTrackColor: AppColors.bahn,
           ),

@@ -700,8 +700,12 @@ lib/
                                 Sentry.captureException, No-op ohne
                                 Schlüssel; Dokumentation aller Fangstellen
                                 unter lib/), starteApp (appRunner)
-  app.dart                      MaterialApp: Spielstand laden, Services, Routen,
-                                Neustart-Simulation (sitzung, AP9)
+  app.dart                      MaterialApp: Spielstand laden, Services (seit
+                                Issue „Eltern-Bereich …“, AP2 über die
+                                Schalter-Wrapper aus services/schaltbar.dart
+                                – im ServiceScope, in den Routen und in der
+                                Altersabfrage), Routen, Neustart-Simulation
+                                (sitzung, AP9)
   core/
     money/money.dart            Euro-Münzen/-Scheine als Aufzählung, Cent-Werte,
                                 Anzeige-Formatierung (Anforderung 16), negative
@@ -732,6 +736,14 @@ lib/
                                 kleiner Player-Pool für überlappende Effekte);
                                 Fehler laufen stumm weiter und werden gemeldet
     services/service_scope.dart Stellt Sprache/Sound im Widget-Baum bereit
+    services/schaltbar.dart     Schalter-Wrapper (Issue „Eltern-Bereich mit
+                                Erwachsenen-Sperre …“, AP2):
+                                SchaltbarerSoundService und
+                                SchaltbarerSpeechService umhüllen den echten
+                                Dienst und fragen vor jedem Aufruf `an()`
+                                (der Spielstand) ab – bei „aus“ tun play/speak
+                                nichts, stop bleibt wirksam; in app.dart
+                                um jeden Dienst gelegt
     safe_json.dart              Typsichere Feldhelfer für Spielstand-JSON
                                 (alsInt, alsBool, alsString, alsEnum, alsMap,
                                 alsStringListe): liefern bei fehlendem Feld
@@ -774,7 +786,10 @@ lib/
                                 Spielstand-Version (aktuelleSpielstandVersion 2,
                                 migrationen: Schritt 1 → 2), Welt-Struktur
                                 (fortschritt je Welt/Ort, ortGeschafft, alter –
-                                gesetzt nur über alterSetzen, 6–10) und
+                                gesetzt nur über alterSetzen, 6–10; Ton- und
+                                Sprach-Schalter soundAn/spracheAn, Standard
+                                an, gesetzt über setSoundAn/setSpracheAn –
+                                Issue „Eltern-Bereich …“, AP2) und
                                 Übernahme alter Stände (Issue „Sechs neue
                                 Welten“, AP1), laden liefert immer einen Stand
                                 (Issue „Spielstand sicher speichern“, AP3)
@@ -800,7 +815,8 @@ lib/
                                 des Nachtrags (Start/Charaktererstellung, Orte
                                 Geldstadt/Einkaufsladen) und Illustrationen
     routes.dart                 Routennamen (Start, Spielwelt, Garderobe,
-                                /ort/<id>, /spiel/<id>)
+                                /ort/<id>, /spiel/<id>, /elternsperre und
+                                /elternbereich – Issue „Eltern-Bereich …“)
     widgets/screen_scaffold.dart  Screen-Gerüst: transparentes Scaffold als
                                 Material-Fläche für alle Texte (kein
                                 Fehlerstil), Weltraum-Hintergrund, SafeArea,
@@ -1003,11 +1019,15 @@ lib/
     screens/alters_abfrage/    AltersAbfrageScreen: Start-Route bei Spielstand
                                 ohne Alter (AP2) – Kosmo fragt das Alter einmalig
     screens/eltern/             Eltern-Bereich (Issue „Eltern-Bereich mit
-                                Erwachsenen-Sperre …“, AP1): SperreScreen
+                                Erwachsenen-Sperre …“, AP1/AP2): SperreScreen
                                 (Rechenaufgabe a × b, Faktoren 12–19, Zufall
                                 injizierbar, nach 3 Fehlern zu), Ziffernfeld
-                                (3×4 Texttasten), ElternScreen (Alters-Picker,
-                                speichert sofort; Schalter folgen mit AP2)
+                                (3×4 Texttasten), ElternScreen mit den
+                                Schaltern „Töne“ und „Sprachausgabe“
+                                (Flutter-Switch, aktive Bahn im roten
+                                Akzent-Token, AP2) und dem Alters-Picker –
+                                alles speichert sofort; auf dem Phone im
+                                Querformat stehen die Schalter nebeneinander
     screens/start_screen.dart   Start-Screen; erster Start = Charaktererstellung
                                 (zuvor Altersabfrage, AP2); Begrüßung mit
                                 Spielstand im Handy-Querformat kompakt (Rakete
@@ -1540,6 +1560,24 @@ test/abnahme/start_screen_kompakt_test.dart Layout-Test zu AP1 des Issues
                                 überlappen sich nicht, liegen im Bild, kein
                                 Overflow; Gegenprobe Tablet 1280×800: Rakete
                                 180 dp, Layout unverändert
+test/abnahme/eltern_ap1_test.dart Abnahme AP1 des Issues „Eltern-Bereich mit
+                                Erwachsenen-Sperre …“ (Rolle Test, 8 Tests):
+                                Knopf „Für Eltern“ ersetzt `kosmo_knopf`, Sperre
+                                mit Ziffernfeld, drei Fehler schließen, richtige
+                                Lösung öffnet die Eltern-Seite, geändertes Alter
+                                überlebt das Neuladen, Pflichtabfrage beim
+                                ersten Start unverändert – auf der echten App
+                                mit Datei-Persistenz im Temporärverzeichnis
+test/abnahme/eltern_ap2_test.dart Abnahme AP2 desselben Issues (Rolle Test,
+                                4 Tests, mit echten Neustarts): Ton-Schalter nur
+                                über Sperre und Eltern-Seite erreichbar, Zustand
+                                überlebt den Neustart (AK6); Töne und Sprache
+                                aus lassen FakeSoundService und
+                                FakeSpeechService leer, stop bleibt wirksam
+                                (AK7); soundAn/spracheAn überleben das
+                                Neuladen, Altstand ohne die Felder lädt mit
+                                „an“ (AK8); dazu das Layout der Eltern-Seite im
+                                Phone-Querformat (Schalter nebeneinander)
 test/REGRESSION.md              Entfernte Abnahme-Dateien mit dem verbleibenden
                                 Test derselben Abdeckung (Issue „Testsuite
                                 verschlanken“; abgeschlossen für alle sechs
@@ -1670,6 +1708,65 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP2 – Töne und Sprachausgabe ausschalten und speichern** (Issue
+  „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter und Alter fehlt“,
+  umgesetzt; Pull Request #17): In der Eltern-Seite hinter der Sperre
+  schalten zwei Flutter-`Switch` „Töne“ (Key `eltern_schalter_toene`) und
+  „Sprachausgabe“ (Key `eltern_schalter_sprache`) die Soundeffekte und Kosmos
+  Stimme aus; jeder Tipp wirkt sofort und speichert
+  (`GameState.setSoundAn`/`setSpracheAn` – Feld setzen, Zuhörer benachrichtigen,
+  sichern, wie `levelAufstiegGefeiert`), es gibt keinen Speichern-Knopf. Beim
+  Ausschalten der Sprache ruft die Seite `stop()` auf, damit eine laufende
+  Ausgabe endet; der Klick nach dem Umschalten ist nur beim Einschalten zu
+  hören (der Wrapper liest den Wert je Aufruf). Spielstand
+  (`lib/core/state/game_state.dart`): neue Felder `bool soundAn` und
+  `bool spracheAn`, Standard `true`, in `toJson`/`fromJson` – gelesen über
+  `alsBool(json, 'soundAn', standard: true)` statt wörtlich
+  `as bool? ?? true`: für ein fehlendes Feld gleiche Semantik (Altstand lädt
+  mit „an“), ein Feld mit falschem Typ reißt das Laden nicht ab (Konvention
+  „ausJson wirft nie“). Neu `lib/core/services/schaltbar.dart`:
+  `SchaltbarerSoundService(inner, an:)` und `SchaltbarerSpeechService(inner,
+  an:)` implementieren die Schnittstelle des umhüllten Dienstes; bei
+  `an() == false` tun `play`/`speak` nichts, `stop` wird immer
+  weitergeleitet, `verfuegbar` meldet der innere Dienst. Eingehängt in
+  `lib/app.dart`: Die App gibt die Dienste nirgends direkt weiter, sondern
+  die Wrapper (`an: () => spielstand.soundAn` bzw. `.spracheAn`, ohne
+  geladenen Stand „an“) – im ServiceScope, in allen Routen und in der
+  Altersabfrage; `didUpdateWidget` umhüllt einen neu injizierten Dienst neu.
+  Keine Aufrufstelle im Widget-Baum wurde geändert, der Ton-Schalter gilt
+  damit für jeden Effekt der App (auch die Tasten der Sperre); die
+  Pflichtabfrage des Alters beim ersten Start ist unverändert. Gestaltung
+  (Nachbesserung nach dem Review): Die aktive Bahn der Schalter trägt das
+  rote Akzent-Token `AppColors.aktionText` (dieselbe Farbe wie die Zahl des
+  gewählten Alters im Picker und die Schrift der Haupt-Buttons), der Daumen
+  `AppColors.text` (weiß, Kontrast auf der roten Bahn rund 4,4:1);
+  ausgeschaltet Bahn `AppColors.bahn`, Daumen `AppColors.textGedaempft` –
+  vorher war die Bahn `AppColors.primaer` (Indigo) und widersprach dem
+  Entwurf („Aktivfarbe aus dem Akzent-Token“). Layout: Ab
+  `ElternScreen.hoeheKomfortabel` (Tablets) stehen die beiden Schalterzeilen
+  untereinander (56 dp); im flachen Phone-Querformat des Owners (Pixel 7 Pro,
+  844×390 dp) nebeneinander (48 dp, Abstände 8/12 dp), damit die Karte ohne
+  Scrollen im Bild bleibt. Keine neuen Pakete, keine Material-Icons, nichts
+  im Code gezeichnet, Werte nur aus `lib/ui/theme.dart`. Goldens neu erzeugt
+  und gesichtet: `eltern_quer_{1920x1200,1280x800}`. Tests:
+  `test/unit/kern_modell_test.dart` – Gruppen „AP2 –
+  soundAn und spracheAn im Spielstand (AK8)“ (Roundtrip true/false, Altstand
+  ohne die Felder lädt mit true), „AP2 – SchaltbarerSoundService und
+  SchaltbarerSpeechService (AK7)“ (mit den Fakes: bei aus bleibt die Liste
+  nach `play`/`speak` leer, `stop` ruft den Fake auf, bei an wird
+  weitergeleitet) und „AP2 – Über den Eltern-Bereich geschaltete Töne und
+  Sprache wirken in der App“ (Nutzerfluss über Knopf, Sperre und Schalter);
+  `test/unit/widgets_test.dart` – Gruppe „Eltern-Seite: Schalter und
+  Alters-Picker speichern sofort (AK4, AP2: AK6)“. Abnahme (Rolle Test):
+  `test/abnahme/eltern_ap2_test.dart` – AK6–AK8 auf der echten App mit
+  Datei-Persistenz und echten Neustarts sowie das Layout im Phone-Querformat
+  (4 Tests). `test/ui/welt_screen_ui_test.dart` (Planeten-Leiste, vier
+  Tests) liest den Sprach-Fake seitdem über `.inner` des Wrappers statt per
+  Cast aus dem ServiceScope. Hinweis zu AK7: Die Sound-Schnittstelle hat kein
+  `stop` – für „Töne aus“ ist `play` stumm; für die Sprache bleibt `stop`
+  wirksam. Prüfungen (AK9): `flutter analyze` ohne Befund;
+  `flutter test --exclude-tags langsam`: 1430 Tests grün, 1 übersprungen
+  (6:27 min); `flutter test --tags langsam`: 43 Tests grün.
 - **AP1 – Eltern-Bereich mit Sperre öffnen und Alter ändern** (Issue
   „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter und Alter fehlt“,
   umgesetzt): In der Spielwelt ersetzt der runde Knopf „Für Eltern“ (Key
@@ -1706,23 +1803,22 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   schrumpfen, sodass das Feld nie überläuft; Goldens unverändert (Tablets und
   Projekt-Phone-Quer bleiben beim Normalmaß). Prüfungen:
   `flutter analyze` ohne Befund; `flutter test --exclude-tags langsam`: 1380
-  Tests grün, 35 rot allein in den unten genannten überholten Abnahmetests
-  (ohne diese 12 Dateien ist der Lauf grün, 1303 Tests); `flutter test --tags
-  langsam` (43 Tests) grün. Die roten Abnahmetests früherer Pakete schreiben
-  den alten Alters-Knopf `kosmo_knopf` bzw. den Weg über den Charakterbogen
-  fest – als überholt gemeldet
-  (`abnahme_veraltet`, passt die Rolle Test an): `alters_dialog_ap1_querformat`,
-  `alters_dialog_schliessbar_ap1`, `bilder_ap9_anzeigegroesse`,
-  `feier_ap1_querformat`, `knopf_alter_ap2`, `ui2t2_ap4_level_feier`,
-  `ui_ap5_belohnungen_golden`, `welten_ap3_alter_aendern`,
-  `welten_ap4_fortschritt_je_ort` und `orte_test` (dort nur die zwei
-  Golden-Ablauf-Tests in `_goldenAblaufPruefen`; die Datei bleibt als
-  Orte-Regressionssuite bestehen und ist auf `eltern_knopf` umzustellen, nicht
-  zu entfernen), dazu `ui2t2_ap10_goldens_test.dart` (Whitelist
-  `_geaenderteScreens` kennt die Präfixe `sperre_`/`eltern_` noch nicht) und
-  `struktur_test.dart` (Kollateral: AK6–AK8 lesen `orte_test.dart` vom
-  Datenträger; die Prüfung selbst bleibt unverändert gültig). Die übrigen 54
-  Abnahmetest-Dateien laufen grün.
+  Tests grün, 35 rot allein in den überholten Abnahmetests früherer Pakete
+  (ohne diese Dateien ist der Lauf grün, 1303 Tests); `flutter test --tags
+  langsam` (43 Tests) grün. Die roten Abnahmetests schrieben den alten
+  Alters-Knopf `kosmo_knopf` bzw. den Weg über den Charakterbogen fest – als
+  überholt gemeldet (`abnahme_veraltet`) und in #16 von der Rolle Test
+  aufgelöst (angepasst, eine Datei zu dem alten Knopf gelöscht):
+  `alters_dialog_ap1_querformat`, `alters_dialog_schliessbar_ap1`,
+  `bilder_ap9_anzeigegroesse`, `feier_ap1_querformat`,
+  `ui2t2_ap4_level_feier`, `ui_ap5_belohnungen_golden`,
+  `welten_ap3_alter_aendern`, `welten_ap4_fortschritt_je_ort` und `orte_test`
+  (dort nur die zwei Golden-Ablauf-Tests in `_goldenAblaufPruefen`; die
+  Datei bleibt als Orte-Regressionssuite bestehen, umgestellt auf
+  `eltern_knopf`), dazu `ui2t2_ap10_goldens_test.dart` (Whitelist
+  `_geaenderteScreens` kennt inzwischen die Präfixe `sperre_`/`eltern_`) und
+  `struktur_test.dart` (Kollateral über `orte_test.dart`; die Prüfung selbst
+  blieb unverändert). Seit #16 laufen alle Abnahmetest-Dateien grün.
 - **AP2 – Knopf oben rechts zeigt Alter als Zahl statt Rakete** (Issue
   „Alters-Dialog: ohne Auswahl nicht schließbar“, umgesetzt): Der Knopf oben
   rechts in der Spielwelt-Kopfzeile (`lib/ui/screens/world/world_screen.dart`,
