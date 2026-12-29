@@ -976,7 +976,10 @@ lib/
                                 links vollständig auf der Karte)
     widgets/minigame_karte.dart Auswahl-Karte eines Minispiels im Ort (AP5;
                                 Gestalt UI-Überholung AP2: Vorschaubild, Name,
-                                Schwierigkeitssterne, ≥ 96 dp hoch)
+                                Play-Symbol, ≥ 96 dp hoch; seit dem Issue
+                                „Minispiel-Karten: Schwierigkeits-Sterne …“
+                                ohne Sterne – `Minigame.schwierigkeit` bleibt
+                                im Modell, die Karte zeigt sie nicht)
     widgets/symbol_bild.dart   Enum `Symbol` (26 eigene Symbole) und
                                 `SymbolBild(Symbol.stern, groesse: 30)`: das
                                 zentrale Widget für alle Piktogramme aus
@@ -1202,6 +1205,16 @@ test/unit/symbol_bild_test.dart Eigenes Symbol-Widget (Issue „Eigene Symbole�
                                 Opacity 0,35, in Knöpfen kein „Bild“-Flag und
                                 keine eigene Semantik; kein `Icons.`/`CustomPainter`
                                 in lib/
+test/unit/minigame_karte_test.dart
+                                Minispiel-Karte ohne Schwierigkeits-Sterne
+                                (Issue „Minispiel-Karten: Schwierigkeits-Sterne
+                                sehen wie verdiente Sterne aus“, AP1): kein
+                                `SymbolBild` mit `Symbol.stern`/`sternLeer` auf
+                                der Karte (regulär und kompakt, alle drei
+                                Minispiele), Semantik-Label nur „Minispiel …
+                                starten“, Karte bleibt 96 dp (kompakt 56 dp)
+                                hoch mit dem Namen mittig, `Minigame.schwierigkeit`
+                                unverändert (Registry, Standard, eigene Angabe)
 test/unit/gen_sounds_test.dart Bausteine und Gerüst von tools/gen_sounds.dart
                                 (Issue „Töne überarbeiten“, AP1 bis AP5):
                                 deterministischer Zufall (Seed 42), Pegelstufe
@@ -1708,6 +1721,33 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Minispiel-Karte ohne Schwierigkeits-Sterne** (Issue „Minispiel-
+  Karten: Schwierigkeits-Sterne sehen wie verdiente Sterne aus“, umgesetzt):
+  Die Auswahl-Karte eines Minispiels (`lib/ui/widgets/minigame_karte.dart`)
+  zeigt die Schwierigkeit nicht mehr als 1–3 Sterne: `_sterne()` samt Aufruf
+  und der Abstand davor sind entfallen, die Karte zeigt nur noch Vorschaubild,
+  Name und Play-Symbol, bleibt 96 dp hoch (kompakt 56 dp) und der Name steht
+  mittig – kein Leerraum an der freigewordenen Stelle. Sterne auf und um eine
+  Karte bedeuten damit nur noch erreichte Sterne (3 von 3 am geschafften Ort);
+  die Karte widerspricht der Fortschrittsanzeige des Orts nicht mehr. Der
+  Semantik-Text der Karte heißt jetzt „Minispiel <Name> starten“ (vorher mit
+  dem Zusatz „Schwierigkeit x von 3 Sternen“). Das Modell ist unverändert:
+  `Minigame.schwierigkeit` bleibt (Standard 1; Sparabenteuer 1, Münzen
+  sortieren 2, Einkaufen 3). Geändert wurde nur diese Stelle – keine neuen
+  Pakete, Icons, Zeichnungen oder Werte. Tests: neu
+  `test/unit/minigame_karte_test.dart` (neun Tests: keine `SymbolBild`-Sterne
+  auf der Karte, regulär und kompakt, für alle drei Minispiele; Höhe und
+  mittiger Name; Semantik-Label; `schwierigkeit` aus Registry, Standard und
+  eigener Angabe unverändert – vor der Änderung rot, danach grün). Goldens neu
+  erzeugt und angesehen: `minispiel_auswahl_quer_{1920x1200,1280x800}`,
+  `bank_quer_{1920x1200,1280x800}` und `bank_feier_quer_{1920x1200,1280x800}`
+  unter `test/ui/goldens/`. In `test/ui/bank_ui_test.dart` ist nur der
+  Kommentar zum Sparziel-Golden angepasst (der „vierte Stern“ der
+  Minispiel-Karte existiert nicht mehr). Die Abnahmetests
+  `test/abnahme/symbole_ap46_semantik_test.dart` (altes Label, drei Sterne auf
+  der Karte) und `test/abnahme/symbole_ap46_layout_test.dart` (drei Sterne auf
+  dem Ort Einkaufsladen) schrieben das alte Verhalten fest und sind der Rolle
+  Test als überholt gemeldet.
 - **AP2 – Töne und Sprachausgabe ausschalten und speichern** (Issue
   „Eltern-Bereich mit Erwachsenen-Sperre, Ton-Schalter und Alter fehlt“,
   umgesetzt; Pull Request #17): In der Eltern-Seite hinter der Sperre

@@ -413,8 +413,10 @@ void main() {
         findsOneWidget,
         reason: 'Das Erreichen des Sparziels wird gefeiert.',
       );
-      // Die drei Sterne der Feier; der vierte Stern auf dem Screen gehört zur
-      // Schwierigkeit der Minispiel-Karte darunter (vorher ein anderes Glyph).
+      // Die drei Sterne der Feier – die einzigen Sterne auf dem Screen: Die
+      // Minispiel-Karte darunter zeigt seit dem Issue „Minispiel-Karten:
+      // Schwierigkeits-Sterne sehen wie verdiente Sterne aus“ keine Sterne
+      // mehr, Sterne stehen in der Bank nur für erreichte Sterne.
       expect(
         find.descendant(
           of: find.byKey(const Key('sparziel_feier')),
