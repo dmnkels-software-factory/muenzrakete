@@ -35,7 +35,9 @@ import 'ziffernfeld.dart';
 /// Layout: Kopfzeile („Zurück“, Titel „Für Eltern“), darunter ab 600 dp
 /// Breite die Aufgabenfläche links und das Ziffernfeld rechts, darunter
 /// untereinander. Alles ohne Scrollen bedienbar – auch auf dem flachen
-/// Phone im Querformat (dann skaliert die große Zahl mit der Höhe).
+/// Phone im Querformat (dann skaliert die große Zahl mit der Höhe); bei
+/// knapper Höhe ([hoeheKomfortabel]) schrumpfen Außenpadding und Abstand
+/// zur Kopfzeile von 16 auf 8 dp, damit das Ziffernfeld immer ganz passt.
 class SperreScreen extends StatefulWidget {
   const SperreScreen({super.key, this.sound, this.random});
 
@@ -87,6 +89,20 @@ class SperreScreen extends StatefulWidget {
 
   /// Ab dieser Breite (dp) stehen Aufgabenfläche und Ziffernfeld nebeneinander.
   static const double zweiSpaltenAb = 600;
+
+  /// Höhe in dp innerhalb der Safe Area, ab der das Ziffernfeld mit den
+  /// normalen Abständen in die Höhe passt: Außenpadding 16 oben und unten,
+  /// Kopfzeile im Touch-Minimum 48, Abstand 16, dazu [Ziffernfeld.minHoehe]
+  /// (216) – zusammen 312. Darunter (844×390 mit Tablet-Systemleisten
+  /// 32/48: 310 dp) schrumpfen Außenpadding und Abstand auf [AppSpacing.s8];
+  /// das Feld bekommt dann 246 dp statt 214 dp und überläuft nicht (Befund
+  /// der Rolle Test zu #16). Auf den Tablets und dem Phone quer mit den
+  /// Projekt-Insets (332 dp) bleibt alles beim Normalmaß.
+  static const double hoeheKomfortabel =
+      Ziffernfeld.minHoehe +
+      2 * AppSpacing.s16 +
+      AppTouch.min +
+      AppSpacing.s16;
 
   @override
   State<SperreScreen> createState() => _SperreScreenState();
@@ -217,56 +233,71 @@ class _SperreScreenState extends State<SperreScreen>
       key: SperreScreen.schluessel,
       body: SceneBackground(
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Kopfzeile(zurueck: _schliessen),
-                const SizedBox(height: AppSpacing.s16),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, mass) {
-                      final feld = Ziffernfeld(
-                        onZiffer: _ziffer,
-                        onLoeschen: _loeschen,
-                        onOk: _ok,
-                        sound: widget.sound,
-                      );
-                      final aufgabenflaeche = _AufgabenFlaeche(
-                        aufgabe: _aufgabe.text,
-                        eingabe: _eingabe,
-                        versatz: _versatz,
-                        hinweis: _fehler == 0
-                            ? null
-                            : SperreScreen.hinweisNachFehler(_fehler),
-                      );
-                      if (mass.maxWidth >= SperreScreen.zweiSpaltenAb) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(child: aufgabenflaeche),
-                            const SizedBox(width: AppSpacing.s24),
-                            // Das Feld bekommt seine volle Breite (drei
-                            // größte Zellen); die Zellen bleiben quadratisch,
-                            // solange die Höhe reicht, und werden sonst nur
-                            // flacher – die Tasten-Texte bleiben lesbar.
-                            SizedBox(width: Ziffernfeld.feldBreiteMax, child: feld),
-                          ],
-                        );
-                      }
-                      return Column(
-                        children: [
-                          Expanded(child: aufgabenflaeche),
-                          const SizedBox(height: AppSpacing.s16),
-                          feld,
-                        ],
-                      );
-                    },
-                  ),
+          child: LayoutBuilder(
+            builder: (context, mass) {
+              // Bei knapper Höhe (flaches Phone mit Systemleisten) schrumpfen
+              // Außenpadding und Abstand zur Kopfzeile von 16 auf 8 dp, damit
+              // das Ziffernfeld mindestens [Ziffernfeld.minHoehe] bekommt und
+              // nie überläuft (Befund der Rolle Test zu #16).
+              final abstand = mass.maxHeight < SperreScreen.hoeheKomfortabel
+                  ? AppSpacing.s8
+                  : AppSpacing.s16;
+              return Padding(
+                padding: EdgeInsets.all(abstand),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Kopfzeile(zurueck: _schliessen),
+                    SizedBox(height: abstand),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, mass) {
+                          final feld = Ziffernfeld(
+                            onZiffer: _ziffer,
+                            onLoeschen: _loeschen,
+                            onOk: _ok,
+                            sound: widget.sound,
+                          );
+                          final aufgabenflaeche = _AufgabenFlaeche(
+                            aufgabe: _aufgabe.text,
+                            eingabe: _eingabe,
+                            versatz: _versatz,
+                            hinweis: _fehler == 0
+                                ? null
+                                : SperreScreen.hinweisNachFehler(_fehler),
+                          );
+                          if (mass.maxWidth >= SperreScreen.zweiSpaltenAb) {
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(child: aufgabenflaeche),
+                                const SizedBox(width: AppSpacing.s24),
+                                // Das Feld bekommt seine volle Breite (drei
+                                // größte Zellen); die Zellen bleiben
+                                // quadratisch, solange die Höhe reicht, und
+                                // werden sonst nur flacher – die Tasten-Texte
+                                // bleiben lesbar.
+                                SizedBox(
+                                  width: Ziffernfeld.feldBreiteMax,
+                                  child: feld,
+                                ),
+                              ],
+                            );
+                          }
+                          return Column(
+                            children: [
+                              Expanded(child: aufgabenflaeche),
+                              const SizedBox(height: AppSpacing.s16),
+                              feld,
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),

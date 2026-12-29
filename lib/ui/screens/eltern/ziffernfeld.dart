@@ -21,7 +21,11 @@ import '../../widgets/auto_scale_text.dart';
 /// im Querformat), behält die Zelle ihre Breite und schrumpft nur in der
 /// Höhe – nie unter das Touch-Minimum [AppTouch.min] – und die Lücke weicht
 /// von 16 auf 8 dp. So bleibt das Feld ohne Scrollen vollständig bedienbar
-/// und die Tasten-Texte bleiben einzeilig lesbar.
+/// und die Tasten-Texte bleiben einzeilig lesbar. Reicht die Höhe nicht
+/// einmal dafür (Befund der Rolle Test zu #16: 214 dp statt 216 dp), bleiben
+/// die Zellen beim Touch-Minimum und die Lücke schrumpft auf den Rest – das
+/// Feld überläuft nie, solange vier Touch-Minima in die Höhe passen; der
+/// Sperre-Screen gibt ihm dafür die Höhe frei ([Ziffernfeld.minHoehe]).
 ///
 /// Zustandsloser Baustein: Das Feld kennt weder Eingabe noch Lösung, es
 /// meldet nur die Tipps ([onZiffer], [onLoeschen], [onOk]); der Screen
@@ -70,6 +74,13 @@ class Ziffernfeld extends StatelessWidget {
   static const double feldBreiteMax =
       spalten * zelleMax + (spalten - 1) * luecke;
 
+  /// Kleinste Höhe in dp, in der das Feld noch mit einer Lücke aus dem
+  /// Abstand-Token passt: vier Zellen im Touch-Minimum mit drei engen Lücken
+  /// (216 dp). Ab dieser Fläche bleibt die Lücke ein Token; der Sperre-Screen
+  /// stellt sie über [SperreScreen.hoeheKomfortabel] frei.
+  static const double minHoehe =
+      reihen * AppTouch.min + (reihen - 1) * lueckeEng;
+
   /// Kleinste Schriftgröße der Texttasten „Löschen“/„OK“, bis zu der sie in
   /// einer engen Zelle schrumpfen (die normale Textart [AppText.fliess]) –
   /// statt umzubrechen.
@@ -87,30 +98,38 @@ class Ziffernfeld extends StatelessWidget {
   /// Testschlüssel der Taste „OK“.
   static const Key okSchluessel = Key('ziffernfeld_ok');
 
-  /// Zellgröße (Breite × Höhe in dp) für eine Feldfläche von [breite] ×
-  /// [hoehe]: Breite ein Drittel der Feldbreite (ohne Lücken), begrenzt auf
-  /// 64 … 104; quadratisch, sofern vier Reihen mit Lücken in die Höhe passen
-  /// (unendliche Höhe: immer). Sonst behält die Zelle ihre Breite und wird
-  /// nur so hoch, dass vier Reihen mit der engen Lücke hineinpassen – nie
-  /// unter [AppTouch.min].
-  static Size zellenGroesse({
+  /// Zellgröße (Breite × Höhe in dp) und Lücke für eine Feldfläche von
+  /// [breite] × [hoehe] – beides aus einer Rechnung, weil Zellhöhe und Lücke
+  /// zusammen in die Höhe passen müssen.
+  ///
+  /// Zellbreite: ein Drittel der Feldbreite (ohne Lücken), begrenzt auf
+  /// 64 … 104. Zellhöhe: quadratisch, sofern vier Reihen mit der großen
+  /// Lücke in die Höhe passen (unendliche Höhe: immer); sonst so hoch, dass
+  /// vier Reihen mit der engen Lücke hineinpassen – nie unter [AppTouch.min].
+  /// Reicht die Höhe nicht einmal für [minHoehe], bleiben die Zellen beim
+  /// Touch-Minimum und die Lücke schrumpft auf den Rest (höchstens die enge
+  /// Lücke) – das Feld überläuft nie, solange vier Touch-Minima in die Höhe
+  /// passen.
+  static ({Size zelle, double luecke}) layout({
     required double breite,
     required double hoehe,
   }) {
     final ausBreite = ((breite - 2 * luecke) / spalten).clamp(zelleMin, zelleMax);
     if (!hoehe.isFinite ||
         reihen * ausBreite + (reihen - 1) * luecke <= hoehe) {
-      return Size(ausBreite, ausBreite);
+      return (zelle: Size(ausBreite, ausBreite), luecke: luecke);
     }
-    final ausHoehe = ((hoehe - (reihen - 1) * lueckeEng) / reihen)
-        .clamp(AppTouch.min, ausBreite);
-    return Size(ausBreite, ausHoehe);
+    if (hoehe >= minHoehe) {
+      final ausHoehe = ((hoehe - (reihen - 1) * lueckeEng) / reihen)
+          .clamp(AppTouch.min, ausBreite);
+      return (zelle: Size(ausBreite, ausHoehe), luecke: lueckeEng);
+    }
+    final rest = (hoehe - reihen * AppTouch.min) / (reihen - 1);
+    return (
+      zelle: Size(ausBreite, AppTouch.min),
+      luecke: rest.clamp(0.0, lueckeEng),
+    );
   }
-
-  /// Lücke, die zur Zellhöhe [zelle] und [hoehe] passt: die große Lücke, wenn
-  /// vier Reihen damit hineinpassen, sonst die kleine.
-  static double lueckeFuer({required double zelle, required double hoehe}) =>
-      reihen * zelle + (reihen - 1) * luecke <= hoehe ? luecke : lueckeEng;
 
   @override
   Widget build(BuildContext context) {
@@ -119,8 +138,9 @@ class Ziffernfeld extends StatelessWidget {
       builder: (context, mass) {
         final breite = mass.hasBoundedWidth ? mass.maxWidth : feldBreiteMax;
         final hoehe = mass.hasBoundedHeight ? mass.maxHeight : double.infinity;
-        final zelle = zellenGroesse(breite: breite, hoehe: hoehe);
-        final luecke = lueckeFuer(zelle: zelle.height, hoehe: hoehe);
+        final raster = Ziffernfeld.layout(breite: breite, hoehe: hoehe);
+        final zelle = raster.zelle;
+        final luecke = raster.luecke;
         Widget taste(Key key, String text, VoidCallback onTap,
             {bool ok = false, bool ziffer = true}) {
           // Ziffern in der größten Textart, Texttasten eine Stufe kleiner

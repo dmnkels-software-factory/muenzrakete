@@ -4978,6 +4978,131 @@ void gruppeElternBereich() {
           findsOneWidget, reason: '„Zurück“ bleibt treffbar.');
       expect(tester.takeException(), isNull, reason: 'Kein Overflow.');
     });
+
+    // Befund der Rolle Test zu #16: 844×390 dp mit den Tablet-Systemleisten
+    // (32/48 dp – die Testgröße „Phone quer“ der älteren Abnahmetests) lassen
+    // dem Ziffernfeld nur 214 dp; vier 48-dp-Zellen mit 8-dp-Lücke brauchen
+    // aber 216 dp → „A RenderFlex overflowed by 2.0 pixels on the bottom“.
+    // Der Screen muss dem Feld die Höhe freigeben (Außenpadding und Abstand
+    // zur Kopfzeile schrumpfen bei knapper Höhe), das Feld selbst darf nie
+    // überlaufen.
+    testWidgets(
+        'Auf 844×390 dp mit Tablet-Systemleisten (32/48 dp) bleibt die Sperre '
+        'ohne Overflow: Das Ziffernfeld passt in die Höhe, jede Taste ist '
+        'treffbar und mindestens 48 dp hoch, „Zurück“ bleibt treffbar (AK2)',
+        (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      await appBauen(tester, random: math.Random(7), viewport: (t) {
+        setzePruefViewport(t, phoneQuer844, insets: tabletSystemleistenInsets);
+      });
+      waechter.pruefen();
+      expect(tester.takeException(), isNull, reason: 'Kein Overflow.');
+
+      final feld = tester.getRect(find.byKey(Ziffernfeld.schluessel));
+      expect(
+        feld.bottom,
+        lessThanOrEqualTo(390 - tabletSystemleistenInsets.bottom),
+        reason: 'Das Feld endet über der unteren Systemleiste '
+            '(${390 - tabletSystemleistenInsets.bottom} dp).',
+      );
+      expect(
+        feld.top,
+        greaterThanOrEqualTo(tabletSystemleistenInsets.top),
+        reason: 'Das Feld beginnt unter der Statusleiste.',
+      );
+      for (var z = 0; z <= 9; z++) {
+        final taste = find.byKey(Ziffernfeld.zifferSchluessel(z));
+        expect(taste.hitTestable(), findsOneWidget,
+            reason: 'Die Ziffer $z ist treffbar.');
+        expect(tester.getSize(taste).height, greaterThanOrEqualTo(AppTouch.min),
+            reason: 'Die Zelle der Ziffer $z bleibt mindestens 48 dp hoch.');
+      }
+      for (final key in [Ziffernfeld.loeschenSchluessel, Ziffernfeld.okSchluessel]) {
+        expect(find.byKey(key).hitTestable(), findsOneWidget,
+            reason: 'Die Texttaste $key ist treffbar.');
+        expect(tester.getSize(find.byKey(key)).height,
+            greaterThanOrEqualTo(AppTouch.min),
+            reason: 'Die Texttaste $key bleibt mindestens 48 dp hoch.');
+      }
+      for (final text in ['Löschen', 'OK']) {
+        final zeilen = zeilenVon(
+          tester.renderObject<RenderParagraph>(find.text(text)),
+        );
+        expect(zeilen, 1, reason: '„$text“ steht in einer Zeile ($zeilen).');
+      }
+      expect(find.byKey(SperreScreen.zurueckSchluessel).hitTestable(),
+          findsOneWidget, reason: '„Zurück“ bleibt treffbar.');
+      expect(find.byKey(SperreScreen.aufgabeSchluessel).hitTestable(),
+          findsOneWidget, reason: 'Die Aufgabe steht im Screen.');
+      // Das Feld nutzt die freigegebene Höhe: Die Lücken sind die enge
+      // 8-dp-Lücke (nicht kleiner), die Zellen höher als das Touch-Minimum.
+      final zellen = [
+        for (var z = 0; z <= 9; z++)
+          tester.getSize(find.byKey(Ziffernfeld.zifferSchluessel(z))).height,
+      ];
+      expect(zellen.every((h) => h > AppTouch.min), isTrue,
+          reason: 'Bei 310 dp Safe-Area-Höhe reichen die Zellen über 48 dp '
+              'hoch (Zellen: $zellen).');
+
+      // Maximaler Inhalt (Erkenntnis „layout-overflow-bei-maximalinhalt“):
+      // drei getippte Ziffern, ein Fehler mit Hinweis und Schütteln – auch
+      // während der Animationen kein Overflow, „OK“ und „Zurück“ treffbar.
+      final (a, b) = aufgabe(tester);
+      await tippe(tester, '${a * b + 1}');
+      await tester.tap(find.byKey(Ziffernfeld.okSchluessel));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull,
+          reason: 'Kein Overflow, während Hinweis und Schütteln laufen.');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull,
+          reason: 'Kein Overflow nach dem Schütteln.');
+      expect(find.byKey(SperreScreen.hinweisSchluessel), findsOneWidget,
+          reason: 'Der Hinweis nach dem ersten Fehler steht im Screen.');
+      final hinweis = tester.getRect(find.byKey(SperreScreen.hinweisSchluessel));
+      expect(hinweis.overlaps(feld), isFalse,
+          reason: 'Der Hinweis liegt nicht unter dem Ziffernfeld.');
+      expect(find.byKey(Ziffernfeld.okSchluessel).hitTestable(), findsOneWidget,
+          reason: '„OK“ bleibt treffbar.');
+      expect(find.byKey(SperreScreen.zurueckSchluessel).hitTestable(),
+          findsOneWidget, reason: '„Zurück“ bleibt treffbar.');
+    });
+
+    test('Ziffernfeld.layout passt das Feld in jede Höhe ab vier Touch-'
+        'Minima ein: große Lücke bei Platz, enge Lücke bei knapper Höhe, '
+        'als letzte Reserve die Lücke, die übrig bleibt – nie Overflow', () {
+      // Tablet: quadratische Zellen aus der Breite, große Lücke.
+      var l = Ziffernfeld.layout(breite: Ziffernfeld.feldBreiteMax, hoehe: 600);
+      expect(l.zelle, const Size(104, 104), reason: 'Tablet: 104er Zellen.');
+      expect(l.luecke, Ziffernfeld.luecke, reason: 'Tablet: 16-dp-Lücke.');
+
+      // Phone quer mit Projekt-Insets (47/24/34): Höhe reicht für enge Lücke.
+      l = Ziffernfeld.layout(breite: Ziffernfeld.feldBreiteMax, hoehe: 236);
+      expect(l.luecke, Ziffernfeld.lueckeEng, reason: 'Eng: 8-dp-Lücke.');
+      expect(l.zelle.height, closeTo((236 - 24) / 4, 0.001),
+          reason: 'Zellen teilen sich die Höhe (53 dp).');
+
+      // Der Befund: 214 dp – weniger als vier 48-dp-Zellen mit drei 8-dp-
+      // Lücken (216 dp). Die Lücke schrumpft auf das, was übrig bleibt.
+      l = Ziffernfeld.layout(breite: Ziffernfeld.feldBreiteMax, hoehe: 214);
+      expect(l.zelle.height, AppTouch.min, reason: 'Zellen auf das Minimum.');
+      expect(l.luecke, closeTo((214 - 4 * AppTouch.min) / 3, 0.001),
+          reason: 'Die Lücke ist der Rest (7,33 dp).');
+      expect(4 * l.zelle.height + 3 * l.luecke, lessThanOrEqualTo(214),
+          reason: 'Das Feld passt in 214 dp.');
+
+      // Äußerster Fall: genau vier Touch-Minima, Lücke 0 – noch ohne Overflow.
+      l = Ziffernfeld.layout(
+        breite: Ziffernfeld.feldBreiteMax,
+        hoehe: 4 * AppTouch.min,
+      );
+      expect(l.luecke, 0, reason: 'Kein Platz für eine Lücke.');
+      expect(4 * l.zelle.height + 3 * l.luecke, 4 * AppTouch.min,
+          reason: 'Das Feld passt genau.');
+
+      expect(Ziffernfeld.minHoehe, 216,
+          reason: 'minHoehe: vier 48-dp-Zellen mit drei 8-dp-Lücken.');
+    });
   });
 
   group('Eltern-Seite: Alters-Picker speichert sofort (AK4)', () {

@@ -1697,12 +1697,20 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   (Aufgabenziehung über 200 Seeds und 10 000 Ziehungen, Ziffernfeld-Regeln,
   drei Fehler schließen, richtige Lösung öffnet die Eltern-Seite, kein Vorlesen,
   Phone-Querformat 844×390 ohne Overflow), Nutzerfluss über die echte App in
-  `test/unit/kern_modell_test.dart` („AP3 – Alter später ändern“). Prüfungen:
-  `flutter analyze` ohne Befund; `flutter test test/unit test/ui
-  test/fehlerberichte_test.dart` (863 Tests) und `flutter test --tags langsam`
-  (43 Tests) grün; `flutter test --exclude-tags langsam` ist rot allein in den
-  Abnahmetests früherer Pakete, die den alten Alters-Knopf `kosmo_knopf` bzw.
-  den Weg über den Charakterbogen festschreiben – als überholt gemeldet
+  `test/unit/kern_modell_test.dart` („AP3 – Alter später ändern“). Nachbesserung
+  nach dem Testbericht zu #16: Auf 844×390 dp mit Tablet-Systemleisten (32/48
+  dp, nur 310 dp Safe Area) überlief das Ziffernfeld um 2 px – die Sperre
+  schrumpft nun bei knapper Höhe (`SperreScreen.hoeheKomfortabel`, 312 dp)
+  Außenpadding und Abstand zur Kopfzeile von 16 auf 8 dp, und `Ziffernfeld.layout`
+  (Zellgröße und Lücke aus einer Rechnung) lässt als letzte Reserve die Lücke
+  schrumpfen, sodass das Feld nie überläuft; Goldens unverändert (Tablets und
+  Projekt-Phone-Quer bleiben beim Normalmaß). Prüfungen:
+  `flutter analyze` ohne Befund; `flutter test --exclude-tags langsam`: 1380
+  Tests grün, 35 rot allein in den unten genannten überholten Abnahmetests
+  (ohne diese 12 Dateien ist der Lauf grün, 1303 Tests); `flutter test --tags
+  langsam` (43 Tests) grün. Die roten Abnahmetests früherer Pakete schreiben
+  den alten Alters-Knopf `kosmo_knopf` bzw. den Weg über den Charakterbogen
+  fest – als überholt gemeldet
   (`abnahme_veraltet`, passt die Rolle Test an): `alters_dialog_ap1_querformat`,
   `alters_dialog_schliessbar_ap1`, `bilder_ap9_anzeigegroesse`,
   `feier_ap1_querformat`, `knopf_alter_ap2`, `ui2t2_ap4_level_feier`,
