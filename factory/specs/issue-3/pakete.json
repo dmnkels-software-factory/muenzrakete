@@ -1,0 +1,30 @@
+[
+  {
+    "id": "AP1",
+    "name": "Eltern-Bereich mit Sperre öffnen und Alter ändern",
+    "ziel": "Hinter dem Knopf „Für Eltern“ öffnet eine Erwachsenen-Sperre den Eltern-Bereich, in dem sich das Alter ändern lässt.",
+    "kriterien": [
+      "AK1: Der Knopf „Für Eltern“ (Key eltern_knopf, Symbol.schloss, Label „Für Eltern“) ersetzt den bisherigen Alters-Knopf kosmo_knopf in der Spielwelt; das Alter lässt sich von der Spielwelt aus nicht mehr ändern. [test]",
+      "AK2: Tippen auf den Knopf öffnet die Sperre mit einer Rechenaufgabe a × b und einem Ziffernfeld; beide Faktoren sind zufällig aus 12–19 und verschieden. [test]",
+      "AK3: Eine falsche Lösung öffnet den Eltern-Bereich nicht; nach drei falschen Lösungen schließt die Sperre. [test]",
+      "AK4: Nach der richtigen Lösung öffnet sich die Eltern-Seite; das dort mit dem Alters-Picker eingestellte Alter wird gespeichert und überlebt den Neustart. [test]",
+      "AK5: Die Pflichtabfrage des Alters beim ersten Start bleibt unverändert. [test]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Töne und Sprachausgabe ausschalten und speichern",
+    "ziel": "In der Eltern-Seite schalten zwei Schalter Töne und Sprachausgabe ab; die Einstellung wirkt sofort und überlebt den Neustart.",
+    "kriterien": [
+      "AK6: Der Ton-Schalter ist über den Knopf „Für Eltern“ von der Spielwelt aus erreichbar; sein Zustand überlebt den Neustart. [test]",
+      "AK7: Töne aus: FakeSoundService bleibt leer (play stumm, stop bleibt wirksam). Sprache aus: FakeSpeechService bleibt leer (speak stumm, stop bleibt wirksam). [test]",
+      "AK8: soundAn und spracheAn überleben das Neuladen des Spielstands; ein alter Spielstand ohne diese Felder lädt mit true. [test]",
+      "AK9: flutter analyze und flutter test sind grün; die betroffenen Goldens in test/ui und test/langsam sind neu erzeugt. [schritt:flutter analyze, schritt:flutter test --exclude-tags langsam, schritt:flutter test --tags langsam]",
+      "AK10: Spielwelt mit „Für Eltern“-Knopf, Sperre und Eltern-Seite entsprechen dem Entwurf. [manuell]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  }
+]
