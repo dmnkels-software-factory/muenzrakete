@@ -61,6 +61,9 @@ import '../../widgets/welt_feier.dart';
 /// Ort sagt Kosmo die neue Zahl, ist der Planet inzwischen frei, die
 /// Begrüßung der ausgewählten Welt – jeweils, sobald das Kind zurück in der
 /// Spielwelt ist (siehe [_hinweisAktualisieren]).
+/// Der gewählte Planet ist größer mit hellem Rahmen ([PlanetenKarte]) und
+/// sein Name steht einmal unter der Reihe ([_PlanetenName]; Issue „Planeten
+/// ohne sichtbare Namen, Auswahl kaum erkennbar“, AP1).
 ///
 /// Im kompakten Phone-Querformat (UI-Überholung 2, Teil 3) steht die Leiste
 /// ebenfalls unter der Kopfzeile, als feste Reihe ohne Scrollen
@@ -246,6 +249,9 @@ class _WorldScreenState extends State<WorldScreen> {
             ausgewaehlt: _ausgewaehlt,
             antippen: _planetAngetippt,
           ),
+          // Name des gewählten Planeten einmal unter der Reihe (Issue
+          // „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“, AP1).
+          _PlanetenName(welt: _ausgewaehlt),
           Expanded(
             child: _KachelBereich(
               welt: _ausgewaehlt,
@@ -433,10 +439,12 @@ class _CharakterMini extends StatelessWidget {
 /// Kompakter Inhalt der Spielwelt im Phone-Querformat (< 480 dp Höhe, AP3):
 /// Die Planeten-Leiste steht in einer Reihe oben (alle sieben Planeten wie
 /// im Tablet-Layout, Issue „Sechs neue Welten …“, AP5 – ohne Scrollable;
-/// sieben Karten à 72 dp passen nebeneinander, erst auf noch schmaleren
-/// Bildschirmen verkleinert die Reihe als Ganzes), darunter die Ortskacheln
-/// der ausgewählten Welt in einer Reihe (bis drei Orte) bzw. in zwei Zeilen
-/// ohne Scrollen – alles ist sofort sichtbar und ohne Scroll-Geste treffbar.
+/// sieben Karten à 72–80 dp passen nebeneinander, erst auf noch schmaleren
+/// Bildschirmen verkleinert die Reihe als Ganzes), darunter einmal der Name
+/// des gewählten Planeten (Issue „Planeten ohne sichtbare Namen …“, AP1),
+/// darunter die Ortskacheln der ausgewählten Welt in einer Reihe (bis drei
+/// Orte) bzw. in zwei Zeilen ohne Scrollen – alles ist sofort sichtbar und
+/// ohne Scroll-Geste treffbar.
 class _WeltKompaktInhalt extends StatelessWidget {
   const _WeltKompaktInhalt({
     required this.welt,
@@ -468,27 +476,6 @@ class _WeltKompaktInhalt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final orte = orteDerWelt(welt);
-    final planeten = SizedBox(
-      key: const Key('planeten_leiste'),
-      height: _PlanetenLeiste.kartenGroesse,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (i, planet) in WeltKatalog.welten.indexed) ...[
-              if (i > 0) const SizedBox(width: AppSpacing.s8),
-              _PlanetenLeiste.karte(
-                planet,
-                stand: stand,
-                ausgewaehlt: welt,
-                antippen: antippen,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
 
     Widget kacheln;
     if (orte.isEmpty) {
@@ -538,16 +525,101 @@ class _WeltKompaktInhalt extends StatelessWidget {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        planeten,
-        // Nur 4 dp: Auf dem kleinsten Phone-Quer (844×390 mit Systemleisten)
-        // bleiben den Kacheln sonst zu wenige Pixel für Name, Unterzeile und
-        // das Fortschritts-Abzeichen (RenderFlex-Overflow).
-        const SizedBox(height: AppSpacing.s4),
-        Expanded(child: kacheln),
-      ],
+    // Maßstab der Reihe: voll (1), solange unter dem Namen den Kacheln ihr
+    // Mindestmaß ([AppKachel.minHoeheKompakt]) bleibt; reicht der Platz
+    // nicht (kleinstes Phone-Quer mit Systemleisten), werden die Karten als
+    // Ganzes so weit verkleinert, bis nichts überläuft – mindestens aber so
+    // groß, dass die kleinste Karte ein Touch-Ziel ≥ [AppTouch.min] bleibt
+    // (Issue „Planeten ohne sichtbare Namen …“, AP1: „sonst den Abstand der
+    // Reihe verkleinern“). Als echtes Layoutmaß statt einer Transformation
+    // haben Größe und Trefferfläche der Karten überall dasselbe Maß.
+    return LayoutBuilder(
+      builder: (context, mass) {
+        // Kleinster Maßstab, bei dem die kleinste Karte (72 dp) noch ein
+        // Touch-Ziel ≥ AppTouch.min ist.
+        const mindestMassstab = AppTouch.min / PlanetenKarte.kartenGroesse;
+        final massstab = mass.hasBoundedHeight
+            ? ((mass.maxHeight -
+                        _PlanetenName.hoeheKompakt -
+                        AppKachel.minHoeheKompakt) /
+                    PlanetenKarte.kartenGroesseGewaehlt)
+                  .clamp(mindestMassstab, 1.0)
+                  .toDouble()
+            : 1.0;
+        final planeten = SizedBox(
+          key: const Key('planeten_leiste'),
+          height: PlanetenKarte.kartenGroesseGewaehlt * massstab,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (i, planet) in WeltKatalog.welten.indexed) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.s8),
+                  _PlanetenLeiste.karte(
+                    planet,
+                    stand: stand,
+                    ausgewaehlt: welt,
+                    antippen: antippen,
+                    massstab: massstab,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            planeten,
+            // Name des gewählten Planeten einmal unter der Reihe (Issue
+            // „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“, AP1);
+            // die Kacheln schließen direkt daran an – auf dem kleinsten
+            // Phone-Quer (844×390 mit Systemleisten) bleibt sonst zu wenig
+            // Platz für Name, Unterzeile und das Fortschritts-Abzeichen.
+            _PlanetenName(welt: welt, kompakt: true),
+            Expanded(child: kacheln),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Name des gewählten Planeten (Issue „Planeten ohne sichtbare Namen, Auswahl
+/// kaum erkennbar“, AP1): steht einmal unter der Planeten-Reihe – zentriert,
+/// eine Zeile, [AppText.hinweis] – und zieht mit der Wahl mit. Die
+/// Planeten-Karten selbst bleiben ohne Text; das Kriterium „ohne Lesen“
+/// erfüllt weiter die Markierung (größerer Ring mit hellem Rahmen).
+class _PlanetenName extends StatelessWidget {
+  const _PlanetenName({required this.welt, this.kompakt = false});
+
+  /// Die gewählte Welt, deren Name gezeigt wird.
+  final WeltId welt;
+
+  /// Kompaktes Phone-Querformat: Der 4-dp-Abstand zur Reihe entfällt – die
+  /// Höhe ist dort knapp, der Name steht direkt unter der Reihe.
+  final bool kompakt;
+
+  /// Höhe des Namens im kompakten Layout (dp): eine Zeile [AppText.hinweis]
+  /// ohne Abstand darüber – mit der Höhe der Kacheln und dem Zwischenraum
+  /// bleibt so viel Platz für die Planeten-Reihe.
+  static double get hoeheKompakt =>
+      AppText.hinweis.fontSize! * AppText.hoehe;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: kompakt ? EdgeInsets.zero : const EdgeInsets.only(top: AppSpacing.s4),
+      child: Text(
+        WeltKatalog.welt(welt).name,
+        key: const Key('planet_name'),
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppText.hinweis,
+      ),
     );
   }
 }
@@ -573,6 +645,11 @@ List<Place> orteDerWelt(WeltId welt) {
 /// dem [WeltKatalog] – die bisherige Welt zuerst. Gesperrte Planeten bleiben
 /// sichtbar (abgedunkelt, Schloss); tippt das Kind einen an, sagt Kosmo, was
 /// noch fehlt. Freie werden ausgewählt ([antippen]).
+///
+/// Der gewählte Planet ist in der Leiste größer und hat einen hellen Rahmen
+/// ([PlanetenKarte]); sein Name steht einmal direkt unter der Leiste
+/// ([_PlanetenName], ein Geschwister im Screen – nicht in der Leiste, damit
+/// die Karten der Leiste ohne Text bleiben).
 class _PlanetenLeiste extends StatelessWidget {
   const _PlanetenLeiste({
     required this.stand,
@@ -588,9 +665,12 @@ class _PlanetenLeiste extends StatelessWidget {
   /// Ein Planet wurde angetippt.
   final void Function(WeltId welt) antippen;
 
-  /// Kantenlänge einer Planeten-Karte (dp): 64-dp-Ring plus 4 dp Rand rundum
-  /// – im Tablet- wie im kompakten Layout.
-  static const double kartenGroesse = 72;
+  /// Höhe der Leiste (dp): die Karte des gewählten Planeten
+  /// ([PlanetenKarte.kartenGroesseGewaehlt], 72-dp-Ring plus 4 dp Rand) mit
+  /// je 4 dp Luft oben und unten; die nicht gewählten Karten (72 dp) stehen
+  /// darin mittig.
+  static const double hoheLeiste =
+      PlanetenKarte.kartenGroesseGewaehlt + 2 * AppSpacing.s4;
 
   /// Die Kartenhülle einer Planeten-Karte in der Leiste: 12 dp Luft nach
   /// rechts zur nächsten.
@@ -605,6 +685,7 @@ class _PlanetenLeiste extends StatelessWidget {
     required GameState? stand,
     required WeltId ausgewaehlt,
     required void Function(WeltId welt) antippen,
+    double massstab = 1,
   }) {
     final grund = FreischaltungsRegeln.gesperrtGrund(stand, planet.id);
     return PlanetenKarte(
@@ -615,6 +696,7 @@ class _PlanetenLeiste extends StatelessWidget {
       ausgewaehlt: planet.id == ausgewaehlt,
       gesperrt: grund != null,
       gesperrtHinweis: grund == null ? null : KosmoTexte.weltGesperrt(grund),
+      massstab: massstab,
       onTap: () => antippen(planet.id),
     );
   }
@@ -623,7 +705,7 @@ class _PlanetenLeiste extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       key: const Key('planeten_leiste'),
-      height: 80,
+      height: hoheLeiste,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(

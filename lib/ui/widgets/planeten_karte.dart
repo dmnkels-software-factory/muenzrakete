@@ -13,6 +13,14 @@ import 'symbol_bild.dart';
 /// 3/3) ohne Text – vollständig ohne Lesen erkennbar. Das Touch-Ziel liegt
 /// über [AppTouch.comfort] (68×68 dp) und ist über [RepaintBoundary] isoliert.
 ///
+/// Gewählt (Issue „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“,
+/// AP1): Ist [ausgewaehlt] gesetzt (und der Planet nicht gesperrt), ist der
+/// Ring größer ([AppPlanet.ringGroesseGewaehlt] statt
+/// [AppPlanet.ringGroesse]) und trägt einen hellen Rahmen
+/// ([AppColors.primaerHell], [AppPlanet.rahmenBreiteGewaehlt]) – die Wahl ist
+/// auf einen Blick erkennbar. Der Name des gewählten Planeten steht einmal
+/// unter der Reihe (im Screen), nicht auf der Karte.
+///
 /// Gesperrt (AP5, R2, Annahme A5): Ist [gesperrt] gesetzt, ist der Planet
 /// auf 55 % abgedunkelt und zeigt in der Mitte ein Schloss statt der Rakete –
 /// ohne Lesen erkennbar geschlossen. Antippbar bleibt er: Kosmo sagt dann,
@@ -26,6 +34,7 @@ class PlanetenKarte extends StatelessWidget {
     this.ausgewaehlt = false,
     this.gesperrt = false,
     this.gesperrtHinweis,
+    this.massstab = 1,
     this.onTap,
   });
 
@@ -53,31 +62,58 @@ class PlanetenKarte extends StatelessWidget {
   /// Aktion beim Antippen des Planeten.
   final VoidCallback? onTap;
 
+  /// Maßstab der ganzen Karte (1 = voll): Ring, Rand und Symbol werden mit
+  /// ihm kleiner, das Touch-Ziel ebenfalls. Nur das kompakte
+  /// Phone-Querformat nutzt ihn, wenn der Platz für Name und Ortskacheln
+  /// sonst nicht reicht (Issue „Planeten ohne sichtbare Namen …“, AP1:
+  /// „sonst den Abstand der Reihe verkleinern“) – als echtes Layout statt
+  /// einer `FittedBox`-Transformation, damit Größe und Trefferfläche der
+  /// Karte überall dasselbe Maß haben.
+  final double massstab;
+
   /// Deckkraft eines gesperrten Planeten (Entwurf Abschnitt 4: 55 %).
   static const double gesperrtOpazitaet = 0.55;
+
+  /// Kantenlänge der Karte eines nicht gewählten Planeten (dp): 64-dp-Ring
+  /// plus 4 dp Rand rundum.
+  static const double kartenGroesse =
+      AppPlanet.ringGroesse + 2 * AppSpacing.s4;
+
+  /// Kantenlänge der Karte des gewählten Planeten (dp): 72-dp-Ring plus
+  /// 4 dp Rand rundum – jede Karte ist mindestens so groß, die Reihen bleiben
+  /// auch beim Wechsel der Wahl in einer Linie.
+  static const double kartenGroesseGewaehlt =
+      AppPlanet.ringGroesseGewaehlt + 2 * AppSpacing.s4;
 
   @override
   Widget build(BuildContext context) {
     final farbe = AppColors.planetFarbe(welt);
-    final komplett =
-        !gesperrt && gesamt > 0 && geschafft >= gesamt;
+    final komplett = !gesperrt && gesamt > 0 && geschafft >= gesamt;
+    // Gewählt und nicht gesperrt: größerer Ring mit hellem Rahmen.
+    final gewaehlt = ausgewaehlt && !gesperrt;
     final inhalt = DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: ausgewaehlt && !gesperrt ? AppColors.karte : Colors.transparent,
-        border: ausgewaehlt && !gesperrt
-            ? Border.all(color: AppColors.glassRand, width: 2)
+        color: gewaehlt ? AppColors.karte : Colors.transparent,
+        border: gewaehlt
+            ? Border.all(
+                color: AppColors.primaerHell,
+                width: AppPlanet.rahmenBreiteGewaehlt,
+              )
             : null,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s4),
+        padding: EdgeInsets.all(AppSpacing.s4 * massstab),
         child: FortschrittsRing(
           key: Key('fortschritts_ring_${welt.name}'),
           geschafft: geschafft,
           gesamt: gesamt,
           farbe: farbe,
-          groesse: 64,
-          ringBreite: 8,
+          groesse: (gewaehlt
+                  ? AppPlanet.ringGroesseGewaehlt
+                  : AppPlanet.ringGroesse) *
+              massstab,
+          ringBreite: 8 * massstab,
           child: DecoratedBox(
             decoration: BoxDecoration(shape: BoxShape.circle, color: farbe),
             child: Center(
@@ -87,7 +123,7 @@ class PlanetenKarte extends StatelessWidget {
                 gesperrt
                     ? Symbol.schloss
                     : (komplett ? Symbol.stern : Symbol.rakete),
-                groesse: 24,
+                groesse: 24 * massstab,
               ),
             ),
           ),
@@ -107,14 +143,20 @@ class PlanetenKarte extends StatelessWidget {
         ),
       ),
     );
-    if (!gesperrt) return karte;
-    return Semantics(
-      key: Key('planet_gesperrt_${welt.name}'),
-      button: true,
-      label:
-          '${WeltKatalog.welt(welt).name}: gesperrt.'
-          '${gesperrtHinweis == null ? '' : ' $gesperrtHinweis'}',
-      child: karte,
+    // Die Karte füllt die Höhe, die die Leiste ihr lässt, und mittet ihren
+    // Inhalt: Die Leiste ist so hoch wie die gewählte Karte
+    // ([kartenGroesseGewaehlt]); die nicht gewählten behalten darin ihre
+    // 72 dp und ihre Position in der Reihe.
+    if (!gesperrt) return Center(child: karte);
+    return Center(
+      child: Semantics(
+        key: Key('planet_gesperrt_${welt.name}'),
+        button: true,
+        label:
+            '${WeltKatalog.welt(welt).name}: gesperrt.'
+            '${gesperrtHinweis == null ? '' : ' $gesperrtHinweis'}',
+        child: karte,
+      ),
     );
   }
 }

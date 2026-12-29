@@ -400,16 +400,26 @@ void main() {
                 'Die untere Kachelreihe füllt die Fläche bis zur '
                 'Kosmo-Leiste (16 dp Abstand), statt sie leer zu lassen.',
           );
-          // Unter der Planeten-Leiste (AP4): 8 dp Raster-Innenabstand.
+          // Unter dem Namen des gewählten Planeten (seit dem Issue „Planeten
+          // ohne sichtbare Namen …“ steht er einmal zwischen Planeten-Leiste
+          // und Raster): 8 dp Raster-Innenabstand.
           final planeten = tester.getRect(
             find.byKey(const Key('planeten_leiste')),
           );
+          final planetName = tester.getRect(
+            find.byKey(const Key('planet_name')),
+          );
           expect(
-            oben - planeten.bottom,
+            planetName.top,
+            greaterThanOrEqualTo(planeten.bottom - 0.5),
+            reason: 'Der Name steht unter der Planeten-Leiste.',
+          );
+          expect(
+            oben - planetName.bottom,
             closeTo(AppSpacing.s8, 0.5),
             reason:
-                'Die obere Kachelreihe schließt direkt an die Planeten-Leiste '
-                '(8 dp Innenabstand des Rasters).',
+                'Die obere Kachelreihe schließt direkt an den Namen des '
+                'gewählten Planeten (8 dp Innenabstand des Rasters).',
           );
           // Randabstände links und rechts.
           expect(
