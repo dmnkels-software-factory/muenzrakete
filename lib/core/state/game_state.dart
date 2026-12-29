@@ -263,9 +263,10 @@ class GameState extends ChangeNotifier {
 
   /// Spielen die Soundeffekte? (Issue „Eltern-Bereich mit Erwachsenen-Sperre,
   /// Ton-Schalter und Alter fehlt“, AP2, AK6–AK8.) Standard `true`; `false`
-  /// lässt `SchaltbarerSoundService.play` nichts tun (`stop` bleibt
-  /// wirksam). Änderungen nur über [setSoundAn] (dort wird gespeichert) –
-  /// aus der Eltern-Seite hinter der Erwachsenen-Sperre.
+  /// lässt `SchaltbarerSoundService.play` nichts tun – die Sound-Schnittstelle
+  /// hat nur `play` und kein `stop` (im Unterschied zu [SpeechService]).
+  /// Änderungen nur über [setSoundAn] (dort wird gespeichert) – aus der
+  /// Eltern-Seite hinter der Erwachsenen-Sperre.
   bool soundAn;
 
   /// Läuft die Sprachausgabe (Kosmo)? Wie [soundAn]: Standard `true`, `false`
