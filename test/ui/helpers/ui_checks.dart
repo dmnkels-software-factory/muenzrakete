@@ -100,10 +100,18 @@ class LayoutWaechter {
 }
 
 /// Globale Bounding-Box eines Widgets (Rezept aus dem Arbeitsauftrag:
-/// `RenderBox.localToGlobal` + Größe).
+/// `RenderBox.localToGlobal` + Größe). Beide Ecken durch den Render-Baum
+/// gerechnet – seit dem Issue „Planeten ohne sichtbare Namen …“ wird die
+/// Planeten-Reihe im kompakten Phone-Querformat als Ganzes verkleinert
+/// (`FittedBox`); die Layout-Größe unverändert an den transformierten
+/// Ursprung gesetzt, hätte dort eine Überlappung mit den Kacheln gemeldet,
+/// die auf dem Bildschirm nicht existiert.
 Rect globaleBox(WidgetTester tester, Finder finder) {
   final box = tester.renderObject<RenderBox>(finder);
-  return box.localToGlobal(Offset.zero) & box.size;
+  return Rect.fromPoints(
+    box.localToGlobal(Offset.zero),
+    box.localToGlobal(box.size.bottomRight(Offset.zero)),
+  );
 }
 
 /// Anzahl Zeilen eines gelegten Absatzes: bestimmt über die Cursor-Y-Position

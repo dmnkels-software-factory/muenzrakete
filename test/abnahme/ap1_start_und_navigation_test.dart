@@ -71,9 +71,30 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
         await alterBeantworten(tester, 7);
 
-        // Schritt 2: Der Spielwelt-Screen ist sichtbar (eigenes Zurück-Haus).
+        // Schritt 2: Der Spielwelt-Screen ist sichtbar (eigenes Zurück-Haus),
+        // der Start-Screen ist weg. Das Wort „MünzRakete“ steht seit AP1 des
+        // Issues „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“
+        // weiter auf dem Bildschirm – aber genau einmal, als Name des
+        // gewählten Planeten unter der Planeten-Reihe (Key planet_name), nicht
+        // als Titel des Start-Screens.
         expect(find.byKey(const Key('welt_zurueck_button')), findsOneWidget);
-        expect(find.text('MünzRakete'), findsNothing);
+        expect(
+          find.byKey(const Key('start_button')),
+          findsNothing,
+          reason: 'Der Start-Screen mit seinem Start-Button ist weg.',
+        );
+        expect(
+          find.text('MünzRakete'),
+          findsOneWidget,
+          reason:
+              '„MünzRakete“ steht genau einmal da – der Titel des '
+              'Start-Screens ist weg.',
+        );
+        expect(
+          tester.widget<Text>(find.byKey(const Key('planet_name'))).data,
+          'MünzRakete',
+          reason: 'Das eine „MünzRakete“ ist der Name des gewählten Planeten.',
+        );
 
         // Schritt 3: Haus-Button bringt das Kind zurück zum Start.
         await tester.tap(find.byKey(const Key('welt_zurueck_button')));

@@ -731,8 +731,15 @@ const double _randMin = 8.0;
 const double _randMax = 32.0;
 
 /// Anteil der Kachelbreite, den die Grafik mindestens einnimmt (im Entwurf
-/// etwa die Hälfte) – sie darf nicht klein in der Ecke stehen.
-const double _grafikMinAnteil = 0.3;
+/// etwa die Hälfte) – sie darf nicht klein in der Ecke stehen. Seit AP1 des
+/// Issues „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“ steht
+/// zwischen Planeten-Leiste und Raster die Zeile mit dem Namen des gewählten
+/// Planeten (Entwurf Abschnitt 4); auf 1280×800 kostet sie das Raster rund
+/// 22 dp Höhe, die Kacheln werden je Reihe etwa 11 dp niedriger und die
+/// höhenbundene Grafik der Bank schrumpft von knapp 30 % auf 27,5 % der
+/// Kachelbreite (170 von 618 dp). Der Schwellwert bleibt ein Viertel – klein
+/// in der Ecke wäre weiterhin deutlich weniger.
+const double _grafikMinAnteil = 0.25;
 
 /// Anteil der Fläche zwischen Kopfzeile und Kosmo-Leiste, den das Raster
 /// mindestens ausfüllt (mit 12–24 dp Luft sind es über 90 %).
@@ -786,10 +793,14 @@ List<({Element element, String text, Rect rect})> _texteInKachel(
 /// - **Unterzeile:** der Text aus dem Entwurf, eine Zeile, unter dem Namen,
 ///   links bündig.
 /// - **Grafik** (das größte Bild der Kachel): unten rechts, unter den Texten,
-///   überdeckt keinen Text.
+///   überdeckt keinen Text, füllt ihren Platz in der Kachel aus und nimmt
+///   mindestens einen Viertel der Kachelbreite ein.
 /// - **Raster:** alle Kacheln gleich groß, vom linken bis zum rechten Rand,
 ///   von der Kopfzeile bis zur Kosmo-Leiste – mindestens 12 dp Luft zu beiden,
-///   höchstens 24 dp.
+///   höchstens 24 dp. Zwischen Planeten-Karte und Raster steht seit AP1 des
+///   Issues „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“ der Name
+///   des gewählten Planeten (`planet_name`): direkt unter der Karte, das
+///   Raster mit seinem 8-dp-Innenrand direkt unter dem Namen.
 Future<void> _kachelnPruefen(WidgetTester tester, Pruefgroesse groesse) async {
   alsAufloesung(tester, groesse.groesse);
   final waechter = LayoutWaechter();
@@ -947,6 +958,24 @@ Future<void> _kachelnPruefen(WidgetTester tester, Pruefgroesse groesse) async {
     );
     expect(bilder, isNotEmpty, reason: '$wo zeigt eine Grafik.');
     final bild = bilder.first;
+    // Die Grafik füllt ihren Platz in der Kachel (Key `kachel_grafik`) in
+    // mindestens einer Richtung ganz aus – so weit, wie ihr Seitenverhältnis
+    // es erlaubt – und hängt nicht klein irgendwo dazwischen.
+    final grafikKasten = tester.getRect(
+      find.descendant(
+        of: kachel,
+        matching: find.byKey(const Key('kachel_grafik')),
+      ),
+    );
+    expect(
+      bild.height >= grafikKasten.height - toleranz ||
+          bild.width >= grafikKasten.width - toleranz,
+      isTrue,
+      reason:
+          '$wo: Die Grafik füllt ihren Platz in der Kachel aus '
+          '($bild in $grafikKasten) – sie füllt die Kachel unten rechts, '
+          'statt sie ungenutzt zu lassen.',
+    );
     expect(
       _zwischen(kachelRect.right - bild.right, 4, _randMax),
       isTrue,
@@ -998,7 +1027,13 @@ Future<void> _kachelnPruefen(WidgetTester tester, Pruefgroesse groesse) async {
   // Raster: füllt die Fläche unter der Planeten-Leiste bis zur Kosmo-Leiste.
   // Sechs neue Welten (AP4, R1) legt zwischen Kopfzeile und Raster die
   // Planeten-Leiste mit dem Fortschrittsring von Welt 1; sie ist ein eigener
-  // Block mit mindestens 12 dp Luft zu beiden.
+  // Block mit mindestens 12 dp Luft zu beiden. Seit AP1 des Issues
+  // „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“ (Entwurf
+  // Abschnitt 4) folgt auf die Karte einmal der Name des gewählten Planeten
+  // (Key `planet_name`) und erst danach das Raster: Karte, Name und Raster
+  // stehen direkt untereinander; die Luft zum Raster ist der 8-dp-Innenrand
+  // des Rasters (AppSpacing.s8) unter dem Namen – der frühere 4-dp-Rand der
+  // Leiste gehört jetzt zum Namen.
   final planet = tester.getRect(find.byKey(const Key('planet_welt1')));
   expect(
     _zwischen(planet.top - kopfzeileUnten, _luftMin, _luftMax),
@@ -1007,16 +1042,32 @@ Future<void> _kachelnPruefen(WidgetTester tester, Pruefgroesse groesse) async {
         'Die Planeten-Karte liegt direkt unter der Kopfzeile '
         '(${planet.top - kopfzeileUnten} dp).',
   );
+  final planetName = tester.getRect(find.byKey(const Key('planet_name')));
+  expect(
+    _zwischen(planetName.top - planet.bottom, 0, _luftMax),
+    isTrue,
+    reason:
+        'Der Name des gewählten Planeten steht direkt unter der '
+        'Planeten-Karte (${planetName.top - planet.bottom} dp) – zwischen '
+        'beiden liegt nichts als der Rand der Leiste.',
+  );
+  expect(
+    planetName.overlaps(planet),
+    isFalse,
+    reason:
+        'Der Name des gewählten Planeten überdeckt die Planeten-Karte nicht '
+        '($planetName gegenüber $planet).',
+  );
   final oben = kacheln.map((r) => r.top).reduce(math.min);
   final unten = kacheln.map((r) => r.bottom).reduce(math.max);
   final links = kacheln.map((r) => r.left).reduce(math.min);
   final rechts = kacheln.map((r) => r.right).reduce(math.max);
   expect(
-    _zwischen(oben - planet.bottom, _luftMin, _luftMax),
+    _zwischen(oben - planetName.bottom, AppSpacing.s8, _luftMax),
     isTrue,
     reason:
-        'Das Raster beginnt direkt unter der Planeten-Karte '
-        '(${oben - planet.bottom} dp).',
+        'Das Raster beginnt direkt unter dem Namen des gewählten Planeten '
+        '(${oben - planetName.bottom} dp) – der Innenrand des Rasters.',
   );
   expect(
     _zwischen(kosmo.top - unten, _luftMin, _luftMax),

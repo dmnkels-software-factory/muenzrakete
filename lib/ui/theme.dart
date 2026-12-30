@@ -335,6 +335,20 @@ class AppKachel {
   /// zwischen den Blöcken zu schrumpfen.
   static const double minHoehe = 140;
 
+  /// Mindesthöhe einer Kachel im kompakten Phone-Querformat (dp): Innenabstand
+  /// 2 × 12 dp, Name (22 dp × Zeilenhöhe), 2 dp, Unterzeile (14 dp ×
+  /// Zeilenhöhe) und das Fortschritts-Abzeichen (36 dp: Häkchen, 2 dp,
+  /// Sterne) – darunter überlappt das Abzeichen die Unterzeile bzw. die
+  /// Kachel läuft über. Die Spielwelt hält die Planeten-Reihe so klein, dass
+  /// die Kacheln dieses Maß behalten (Issue „Planeten ohne sichtbare Namen,
+  /// Auswahl kaum erkennbar“, AP1).
+  static double get minHoeheKompakt =>
+      2 * AppSpacing.s12 +
+      AppText.kachelName.fontSize! * AppText.hoehe +
+      2 +
+      AppText.hinweis.fontSize! * AppText.hoehe +
+      36;
+
   /// Grafik der Kachel unten rechts: Anteil an der Innenbreite der Kachel,
   /// den sie höchstens einnimmt.
   static const double grafikBreite = 0.65;
@@ -433,6 +447,23 @@ class AppRakete {
   /// Größe der Ebenen-Grafiken in Pixeln: die Obergrenze der Dekodierung.
   static const int bildBreite = 320;
   static const int bildHoehe = 640;
+}
+
+/// Maße der Planeten-Karte in der Planeten-Leiste der Spielwelt (Issue
+/// „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“, AP1) – weder
+/// Abstand noch Touch-Minimum, deshalb eigene Klasse.
+class AppPlanet {
+  AppPlanet._();
+
+  /// Durchmesser des Fortschrittsrings eines nicht gewählten Planeten (dp).
+  static const double ringGroesse = 64;
+
+  /// Durchmesser des Fortschrittsrings des gewählten Planeten (dp): größer
+  /// als die übrigen Ringe, damit die Wahl auf einen Blick erkennbar ist.
+  static const double ringGroesseGewaehlt = 72;
+
+  /// Breite des hellen Rahmens um den gewählten Planeten (dp).
+  static const double rahmenBreiteGewaehlt = 4;
 }
 
 /// Touch-Minima (Owner-Entscheidung „Variante A“): 48×48 dp werden hart

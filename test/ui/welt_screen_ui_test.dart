@@ -16,6 +16,7 @@ import 'package:muenzrakete/core/services/sound.dart';
 import 'package:muenzrakete/core/state/character.dart';
 import 'package:muenzrakete/core/state/game_state.dart';
 import 'package:muenzrakete/core/welten/welt1_orte.dart';
+import 'package:muenzrakete/core/welten/welt_katalog.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/ui/theme.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
@@ -400,16 +401,26 @@ void main() {
                 'Die untere Kachelreihe füllt die Fläche bis zur '
                 'Kosmo-Leiste (16 dp Abstand), statt sie leer zu lassen.',
           );
-          // Unter der Planeten-Leiste (AP4): 8 dp Raster-Innenabstand.
+          // Unter dem Namen des gewählten Planeten (seit dem Issue „Planeten
+          // ohne sichtbare Namen …“ steht er einmal zwischen Planeten-Leiste
+          // und Raster): 8 dp Raster-Innenabstand.
           final planeten = tester.getRect(
             find.byKey(const Key('planeten_leiste')),
           );
+          final planetName = tester.getRect(
+            find.byKey(const Key('planet_name')),
+          );
           expect(
-            oben - planeten.bottom,
+            planetName.top,
+            greaterThanOrEqualTo(planeten.bottom - 0.5),
+            reason: 'Der Name steht unter der Planeten-Leiste.',
+          );
+          expect(
+            oben - planetName.bottom,
             closeTo(AppSpacing.s8, 0.5),
             reason:
-                'Die obere Kachelreihe schließt direkt an die Planeten-Leiste '
-                '(8 dp Innenabstand des Rasters).',
+                'Die obere Kachelreihe schließt direkt an den Namen des '
+                'gewählten Planeten (8 dp Innenabstand des Rasters).',
           );
           // Randabstände links und rechts.
           expect(
@@ -1664,6 +1675,244 @@ void main() {
       },
     );
   });
+
+  // Issue „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“, AP1: Der
+  // gewählte Planet ist größer mit hellem Rahmen (AK1), sein Name steht genau
+  // einmal unter der Reihe und zieht mit der Wahl mit (AK2), und bei
+  // 891×411 dp (Pixel 7 Pro, Querformat, mit Systemleisten) und 1280×800 dp
+  // (Tablet, mit Systemleisten) überlappt nichts und nichts läuft über (AK3).
+  group(
+    'Gewählter Planet deutlich markiert, sein Name unter der Reihe '
+    '(Issue „Planeten ohne sichtbare Namen …“, AK1–AK3)',
+    () {
+      Finder planet(WeltId welt) => find.byKey(Key('planet_${welt.name}'));
+      Finder ring(WeltId welt) =>
+          find.byKey(Key('fortschritts_ring_${welt.name}'));
+      final name = find.byKey(const Key('planet_name'));
+
+      /// Die Rahmen-Fläche der Karte [welt]: trägt nur beim gewählten
+      /// Planeten einen Rand.
+      Finder flaeche(WeltId welt) => find.descendant(
+        of: planet(welt),
+        matching: find.byType(DecoratedBox),
+      ).first;
+
+      /// Die Prüfgrößen des Issues: das Tablet (kleinste Zielauflösung) und
+      /// das Pixel 7 Pro im Querformat, beide mit Systemleisten.
+      const grossen = [
+        ('quer_1280x800', Size(1280, 800), tabletSystemleistenInsets),
+        ('quer_891x411', Size(891, 411), phoneQuerSafeAreaInsets),
+      ];
+
+      /// Die interaktiven Elemente der Spielwelt samt dem Namen: nichts davon
+      /// darf sich überlappen.
+      Map<String, Finder> elemente() => {
+        for (final welt in WeltId.values) 'Planet ${welt.name}': planet(welt),
+        for (final ort in placeRegistry.places) 'Karte ${ort.id}': find.byKey(Key('ort_karte_${ort.id}')),
+        'Zurück zum Start': find.byKey(const Key('welt_zurueck_button')),
+        'Garderoben-Knopf': find.byKey(const Key('charakter_ankleiden_button')),
+        'Eltern-Knopf': find.byKey(const Key('eltern_knopf')),
+        'Kosmos Sprechblase': find.byKey(const Key('companion_sprechblase')),
+        'Name des Planeten': name,
+      };
+
+      for (final (bezeichnung, groesse, insets) in grossen) {
+        testWidgets(
+          'Unter der Planeten-Reihe steht genau einmal der Name des gewählten '
+          'Planeten – zu Beginn „MünzRakete“ ($bezeichnung, AK2)',
+          (tester) async {
+            setzePruefViewport(
+              tester,
+              Pruefgroesse(name: bezeichnung, groesse: groesse, insets: insets),
+            );
+            await weltMitStand(tester);
+
+            expect(
+              name,
+              findsOneWidget,
+              reason: 'AK2: Es gibt genau einen Text mit Key planet_name.',
+            );
+            final text = tester.widget<Text>(name);
+            expect(
+              text.data,
+              WeltKatalog.welt(WeltId.welt1).name,
+              reason: 'AK2: Zu Beginn steht der Name der gewählten Welt '
+                  '(WeltKatalog.welt(welt1).name) da.',
+            );
+            expect(text.data, 'MünzRakete', reason: 'AK2: wörtlich „MünzRakete“.');
+            expect(
+              text.style,
+              AppText.hinweis,
+              reason: 'AK2: Der Name steht im Stil AppText.hinweis.',
+            );
+            expect(
+              text.maxLines,
+              1,
+              reason: 'AK2: Der Name bleibt in einer Zeile (kein Umbruch, der '
+                  'das Layout drückt).',
+            );
+            expect(
+              text.textAlign,
+              TextAlign.center,
+              reason: 'AK2: Der Name steht zentriert unter der Reihe.',
+            );
+
+            // Der Name liegt unter der Reihe und über den Orten – auf ganzer
+            // Breite, damit er zentriert ist.
+            final leiste = tester.getRect(find.byKey(const Key('planeten_leiste')));
+            final nameRect = globaleBox(tester, name);
+            expect(
+              nameRect.top,
+              greaterThanOrEqualTo(leiste.bottom - kantenToleranz),
+              reason: 'AK2: Der Name beginnt unterhalb der Planeten-Reihe '
+                  '(${nameRect.top - leiste.bottom} dp darunter).',
+            );
+            expect(
+              nameRect.center.dx,
+              closeTo(groesse.width / 2, kantenToleranz),
+              reason: 'AK2: Der Name ist über die volle Breite zentriert.',
+            );
+            for (final ort in placeRegistry.places) {
+              final kachel = tester.getRect(find.byKey(Key('ort_karte_${ort.id}')));
+              expect(
+                kachel.top,
+                greaterThanOrEqualTo(nameRect.bottom - kantenToleranz),
+                reason: 'AK3: Die Kachel „${ort.name}“ beginnt unter dem Namen.',
+              );
+            }
+
+            // Der gewählte Planet ist der größere mit Rahmen (AK1) – auch im
+            // kompakten Layout von 891×411.
+            expect(
+              tester.getSize(ring(WeltId.welt1)),
+              const Size(
+                AppPlanet.ringGroesseGewaehlt,
+                AppPlanet.ringGroesseGewaehlt,
+              ),
+              reason: 'AK1: Der Ring des gewählten Planeten ist 72 dp groß.',
+            );
+            final rahmen =
+                tester.widget<DecoratedBox>(flaeche(WeltId.welt1)).decoration
+                    as BoxDecoration;
+            expect(rahmen.border?.top.color, AppColors.primaerHell);
+            expect(rahmen.border?.top.width, AppPlanet.rahmenBreiteGewaehlt);
+          },
+        );
+
+        testWidgets(
+          'Karten, Name und Orte überlappen bei $bezeichnung nicht, jedes '
+          'Element ist treffbar und nichts läuft über (AK3)',
+          (tester) async {
+            setzePruefViewport(
+              tester,
+              Pruefgroesse(name: bezeichnung, groesse: groesse, insets: insets),
+            );
+            final waechter = LayoutWaechter();
+            addTearDown(waechter.stoppen);
+            await weltMitStand(tester);
+
+            for (final eintrag in elemente().entries) {
+              pruefeInteraktiv(
+                tester,
+                finder: eintrag.value,
+                name: eintrag.key,
+                minBreite: eintrag.key == 'Name des Planeten' ? 0 : AppTouch.min,
+                minHoehe: eintrag.key == 'Name des Planeten' ? 0 : AppTouch.min,
+              );
+            }
+            pruefeKeineUeberlappung(tester, interaktiv: elemente());
+            waechter.pruefen();
+          },
+        );
+      }
+
+      testWidgets(
+        'Nach Wahl eines anderen freien Planeten zeigt planet_name dessen '
+        'Namen und die Markierung wechselt mit (AK1, AK2)',
+        (tester) async {
+          setzePruefViewport(
+            tester,
+            const Pruefgroesse(
+              name: 'quer_1280x800',
+              groesse: Size(1280, 800),
+              insets: tabletSystemleistenInsets,
+            ),
+          );
+          final stand = await weltMitStand(tester);
+          expect(tester.widget<Text>(name).data, 'MünzRakete');
+
+          // Wunschmond freischalten: drei geschaffte Orte in Welt 1.
+          for (final ort in Welt1Orte.alle) {
+            await stand.gibBelohnung(
+              xpGewinn: 10,
+              centGewinn: 10,
+              sterneGewinn: 1,
+              welt: WeltId.welt1,
+              ort: ort,
+            );
+          }
+          await tester.pumpAndSettle();
+          await tester.tap(planet(WeltId.wunschmond));
+          await tester.pumpAndSettle();
+
+          expect(name, findsOneWidget, reason: 'AK2: weiterhin genau ein Name.');
+          expect(
+            tester.widget<Text>(name).data,
+            WeltKatalog.welt(WeltId.wunschmond).name,
+            reason: 'AK2: Nach der Wahl steht der Name des freien Planeten da '
+                '(WeltKatalog.welt(wunschmond).name).',
+          );
+          expect(
+            tester.widget<Text>(name).style,
+            AppText.hinweis,
+            reason: 'AK2: Der Stil bleibt AppText.hinweis.',
+          );
+
+          // Die Markierung ist mitgewechselt.
+          expect(
+            tester.getSize(ring(WeltId.wunschmond)).width,
+            AppPlanet.ringGroesseGewaehlt,
+            reason: 'AK1: Der neu gewählte Planet hat den 72-dp-Ring.',
+          );
+          expect(
+            tester.getSize(ring(WeltId.welt1)).width,
+            AppPlanet.ringGroesse,
+            reason: 'AK1: Der abgewählte Planet ist wieder beim 64-dp-Ring.',
+          );
+          final gewaehlt =
+              tester.widget<DecoratedBox>(flaeche(WeltId.wunschmond)).decoration
+                  as BoxDecoration;
+          expect(gewaehlt.border?.top.color, AppColors.primaerHell);
+          expect(gewaehlt.border?.top.width, AppPlanet.rahmenBreiteGewaehlt);
+          expect(
+            (tester.widget<DecoratedBox>(flaeche(WeltId.welt1)).decoration
+                    as BoxDecoration)
+                .border,
+            isNull,
+            reason: 'AK1: Der abgewählte Planet trägt keinen Rahmen mehr.',
+          );
+
+          // Die Karten bleiben in einer Linie, der Name steht weiter unter
+          // der Reihe und über dem Raster.
+          final reiheMitte = tester.getRect(planet(WeltId.welt1)).center.dy;
+          expect(
+            tester.getRect(planet(WeltId.wunschmond)).center.dy,
+            closeTo(reiheMitte, kantenToleranz),
+            reason: 'AK1: Die größere Karte bleibt mittig in der Reihe.',
+          );
+          final nameRect = globaleBox(tester, name);
+          final leiste = tester.getRect(find.byKey(const Key('planeten_leiste')));
+          expect(
+            nameRect.top,
+            greaterThanOrEqualTo(leiste.bottom - kantenToleranz),
+          );
+          // Wunschmond hat noch keine Orte in der Registry – das Raster ist
+          // leer; der Name steht trotzdem an seiner Stelle.
+          expect(nameRect.center.dx, closeTo(640, kantenToleranz));
+        },
+      );
+    },
+  );
 }
 
 /// Minimaler vierter Ort nur für den Registry-Test.
