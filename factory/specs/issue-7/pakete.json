@@ -1,0 +1,25 @@
+[
+  {
+    "id": "AP1",
+    "name": "Im Minispiel führt der Pfeil-Knopf zum Ort",
+    "ziel": "Der Zurück-Knopf im Minispiel zeigt Symbol.pfeilLinks und führt zum Ort; die Zurück-Geste verhält sich genauso.",
+    "kriterien": [
+      "Öffnet man ein Minispiel, zeigt der Knopf oben links den linken Pfeil (Symbol.pfeilLinks) statt des Hauses; ein Tippen darauf führt zum Ort. [test]",
+      "Löst man im Minispiel die Zurück-Geste aus, landet man wie beim Tippen auf den Pfeil-Knopf beim Ort. [test]",
+      "Der neue Abnahmetest für den Minispiel-Zurück-Knopf liegt in test/abnahme/ und flutter test test/abnahme läuft grün. [schritt:flutter test test/abnahme]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Haus nur noch zur Spielwelt oder zum Start",
+    "ziel": "Alle Knöpfe mit Symbol.haus in ort_rahmen.dart, bank.dart, ankleide_screen.dart und world_screen.dart zeigen das Haus nur bei Ziel Spielwelt/Start, sonst den linken Pfeil.",
+    "kriterien": [
+      "Auf den geprüften Bildschirmen (Ort-Rahmen, Bank, Ankleide, Spielwelt) gilt: Jeder Knopf mit Haus-Symbol führt zur Spielwelt bzw. zum Start; jeder Knopf für einen Schritt zurück zeigt den linken Pfeil (Symbol.pfeilLinks). [test]",
+      "flutter analyze läuft ohne Befunde. [schritt:flutter analyze]",
+      "flutter test --exclude-tags langsam läuft grün. [schritt:flutter test --exclude-tags langsam]",
+      "Die betroffenen Golden-Tests in test/ui und test/langsam laufen mit neu erzeugten Goldens grün. [schritt:flutter test --tags langsam]"
+    ],
+    "braucht": []
+  }
+]
