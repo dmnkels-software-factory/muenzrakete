@@ -860,6 +860,250 @@ void gruppeGameState() {
     });
   });
 
+  // Issue „Sparziel bleibt nach der Feier bei 5 €, Anzeige z. B. ‚11,40 € /
+  // 5,00 €‘“, AP2 (K6, K7): Alte Spielstände über dem Ziel werden beim Laden
+  // angehoben. Vor AP1 ließ die Feier das Ziel für immer bei 5,00 € – so
+  // stieg der Stand weiter („11,40 € / 5,00 €“), ohne dass je wieder gefeiert
+  // wurde. Beim Laden hebt [GameState.laden] das Ziel eines **bereits
+  // gefeierten** Standes genauso an wie [GameState.sparzielGefeiert] (gleiche
+  // Schleife, 500-Cent-Schritte strikt über den Stand) und sichert es; ein
+  // noch **ungefeiertes** Ziel bleibt unverändert, damit die ausstehende
+  // Feier erhalten bleibt.
+  group('GameState – Sparziel beim Laden (Issue „Sparziel bleibt nach der '
+      'Feier bei 5 €“, AP2)', () {
+    /// Der Fall aus dem Issue als Datei: 11,40 € im Schwein bei 5,00 € Ziel,
+    /// mit Charakter und Alter 7 (so startet die App direkt in der Spielwelt).
+    Map<String, Object?> spielstandUeberZiel({
+      required bool ungefeiert,
+      int sparschweinCent = 1140,
+      int sparzielCent = 500,
+    }) => GameState(
+      character: const Character(),
+      alter: 7,
+      sparschweinCent: sparschweinCent,
+      sparzielCent: sparzielCent,
+      sparzielUngefeiert: ungefeiert,
+    ).toJson();
+
+    test(
+      'K6: Ein bereits gefeierter Stand über dem Ziel (11,40 € bei 5,00 €) '
+      'bekommt beim Laden Ziel 15,00 € – gesichert; erneutes Laden ändert '
+      'nichts mehr',
+      () async {
+        final persistenz = InMemoryPersistence();
+        await persistenz.save(spielstandUeberZiel(ungefeiert: false));
+        final speicherungenVorher = persistenz.saveCalls;
+
+        final stand = await GameState.laden(persistenz);
+
+        expect(stand.sparschweinCent, 1140, reason: 'K6: Der Stand bleibt.');
+        expect(
+          stand.sparzielCent,
+          1500,
+          reason: 'K6: 500 → 1000 → 1500, kleinstes Vielfaches von 500 über '
+              'dem Stand.',
+        );
+        expect(
+          stand.sparzielErreicht,
+          isFalse,
+          reason: 'K6: Nach dem Laden liegt das Ziel über dem Stand.',
+        );
+        expect(
+          stand.sparzielUngefeiert,
+          isFalse,
+          reason: 'K6: Das alte Ziel war schon gefeiert – keine neue Feier.',
+        );
+        expect(
+          persistenz.saveCalls,
+          speicherungenVorher + 1,
+          reason: 'K6: Die Anhebung ist genau ein Speichervorgang.',
+        );
+        final datei = (await persistenz.load())!;
+        expect(datei['sparzielCent'], 1500, reason: 'K6: In der Datei 15,00 €.');
+        expect(datei['sparschweinCent'], 1140, reason: 'K6: Stand unverändert.');
+        expect(datei['sparzielUngefeiert'], isFalse, reason: 'K6: Flag bleibt.');
+        expect(
+          datei['version'],
+          GameState.aktuelleSpielstandVersion,
+          reason: 'K6: Die Datei trägt danach die Version dieser App.',
+        );
+
+        // Erneutes Laden („auch nach erneutem Laden“): idempotent, kein
+        // weiterer Schreibvorgang.
+        final erneut = await GameState.laden(persistenz);
+        expect(
+          erneut.sparzielCent,
+          1500,
+          reason: 'K6: Auch nach erneutem Laden bleibt das Ziel 15,00 €.',
+        );
+        expect(
+          persistenz.saveCalls,
+          speicherungenVorher + 1,
+          reason: 'K6: Nichts mehr zu sichern – das Laden schreibt nicht.',
+        );
+      },
+    );
+
+    test(
+      'K7: Ein noch ungefeiertes Ziel (11,40 € bei 5,00 €, Feier steht aus) '
+      'bleibt beim Laden bei 5,00 €; erst die Feier hebt es auf 15,00 €',
+      () async {
+        final persistenz = InMemoryPersistence();
+        await persistenz.save(spielstandUeberZiel(ungefeiert: true));
+        final speicherungenVorher = persistenz.saveCalls;
+
+        final stand = await GameState.laden(persistenz);
+
+        expect(
+          stand.sparzielCent,
+          500,
+          reason: 'K7: Das Ziel bleibt 5,00 € – die Feier bleibt fällig.',
+        );
+        expect(
+          stand.sparzielUngefeiert,
+          isTrue,
+          reason: 'K7: Die Feier erscheint der Bank wie gewohnt.',
+        );
+        expect(
+          stand.sparzielErreicht,
+          isTrue,
+          reason: 'K7: Das alte Ziel ist weiterhin erreicht.',
+        );
+        expect(
+          persistenz.saveCalls,
+          speicherungenVorher,
+          reason: 'K7: Beim Laden wird nichts angehoben oder geschrieben.',
+        );
+
+        // „Juhu!“: Jetzt – wie in AP1 – hebt die Feier das Ziel an und
+        // sichert es.
+        await stand.sparzielGefeiert();
+        expect(
+          stand.sparzielCent,
+          1500,
+          reason: 'K7: Danach ist das Ziel 15,00 €.',
+        );
+        expect(stand.sparzielUngefeiert, isFalse);
+        expect(
+          (await persistenz.load())!['sparzielCent'],
+          1500,
+          reason: 'K7: Das neue Ziel ist gespeichert.',
+        );
+        expect(
+          (await GameState.laden(persistenz)).sparzielCent,
+          1500,
+          reason: 'K7: Und überlebt den Neustart.',
+        );
+      },
+    );
+
+    test(
+      'Die Anhebung beim Laden rechnet wie die nach der Feier: exakter '
+      'Treffer hebt ebenfalls an, mehrere Schritte in einem Zug, und ein '
+      'gefeierter Stand unter dem Ziel bleibt unverändert ohne Schreibvorgang',
+      () async {
+        // Unter dem Ziel (3,00 € bei 5,00 €, gefeiert): nichts zu heben.
+        final unter = InMemoryPersistence();
+        await unter.save(
+          spielstandUeberZiel(
+            ungefeiert: false,
+            sparschweinCent: 300,
+            sparzielCent: 500,
+          ),
+        );
+        final standUnter = await GameState.laden(unter);
+        expect(
+          standUnter.sparzielCent,
+          500,
+          reason: 'Unter dem Ziel bleibt das Ziel.',
+        );
+        expect(unter.saveCalls, 1, reason: 'Das Laden schreibt nicht.');
+
+        // Exakter Treffer (15,00 € bei 15,00 €, gefeiert): „<=“ hebt an.
+        final exakt = InMemoryPersistence();
+        await exakt.save(
+          spielstandUeberZiel(
+            ungefeiert: false,
+            sparschweinCent: 1500,
+            sparzielCent: 1500,
+          ),
+        );
+        final standExakt = await GameState.laden(exakt);
+        expect(
+          standExakt.sparzielCent,
+          2000,
+          reason: 'Stand genau auf dem Ziel → neues Ziel liegt darüber.',
+        );
+        expect((await exakt.load())!['sparzielCent'], 2000);
+
+        // Mehrere Schritte (29,90 € bei 5,00 €, gefeiert): 500 → … → 3000.
+        final hoch = InMemoryPersistence();
+        await hoch.save(
+          spielstandUeberZiel(
+            ungefeiert: false,
+            sparschweinCent: 2990,
+            sparzielCent: 500,
+          ),
+        );
+        final standHoch = await GameState.laden(hoch);
+        expect(
+          standHoch.sparzielCent,
+          3000,
+          reason: 'Fünf Schritte in einem Zug: 500 → 3000.',
+        );
+        expect(
+          standHoch.sparzielErreicht,
+          isFalse,
+          reason: 'Danach liegt das Ziel strikt über dem Stand.',
+        );
+      },
+    );
+
+    test(
+      'Auch ein Altstand ohne das Feld sparzielUngefeiert (Version 1) gilt '
+      'als gefeiert und wird angehoben – die Migration läuft vorher',
+      () async {
+        // Vor dem Flag (Version 1) gab es keine Feier-Flag; fehlt das Feld,
+        // liest ausJson „false“ – der Stand über dem Ziel wird angehoben.
+        final persistenz = InMemoryPersistence();
+        await persistenz.save({
+          'version': 1,
+          'character': const Character().toJson(),
+          'taschengeldCent': 200,
+          'sparschweinCent': 1140,
+          'sparzielCent': 500,
+          'sterne': 0,
+          'xp': 0,
+        });
+
+        final stand = await GameState.laden(persistenz);
+
+        expect(
+          stand.sparzielCent,
+          1500,
+          reason: 'Ohne Flag gilt das Ziel als gefeiert: 11,40 € → 15,00 €.',
+        );
+        expect(
+          stand.sparzielUngefeiert,
+          isFalse,
+          reason: 'Ohne Feier-Flag steht keine Feier aus.',
+        );
+        final datei = (await persistenz.load())!;
+        expect(datei['sparzielCent'], 1500, reason: 'Gesichert.');
+        expect(
+          datei['version'],
+          GameState.aktuelleSpielstandVersion,
+          reason: 'Mit demselben Speichervorgang ist der Stand migriert.',
+        );
+        expect(
+          persistenz.saveCalls,
+          2,
+          reason: 'Ein Speichervorgang für Anhebung und Migration zusammen.',
+        );
+      },
+    );
+  });
+
   group('GameState – Outfits (AP8, AK29/AK30)', () {
     test('Freischaltung folgt Level und Sternen (AK29)', () {
       final frisch = GameState();
