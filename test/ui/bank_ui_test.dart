@@ -2,6 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show RenderBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Padding, Rect, Size;
+import 'package:muenzrakete/app.dart';
+import 'package:muenzrakete/core/services/persistence.dart';
+import 'package:muenzrakete/core/services/sound.dart';
+import 'package:muenzrakete/core/services/speech.dart';
+import 'package:muenzrakete/core/state/character.dart';
+import 'package:muenzrakete/core/state/game_state.dart';
 import 'package:muenzrakete/ui/theme.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
 
@@ -145,9 +151,7 @@ void main() {
             abstandRechts: AppSpacing.s24,
           );
           expect(
-            tester
-                .getRect(find.byKey(const Key('bank_minigame_karte')))
-                .right,
+            tester.getRect(find.byKey(const Key('bank_minigame_karte'))).right,
             closeTo(variant.groesse.width - AppSpacing.s16, 0.5),
             reason:
                 'Querformat: Die Startkarte steht rechts neben der Leiste '
@@ -439,9 +443,12 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('sparziel_feier')), findsNothing);
       expect(
-        find.text('5,00 € / 5,00 €'),
+        find.text('5,00 € / 10,00 €'),
         findsOneWidget,
-        reason: 'Nach der Feier bleibt der volle Kontostand sichtbar.',
+        reason:
+            'Nach der Feier startet das nächste Ziel (Issue „Sparziel '
+            'bleibt nach der Feier bei 5 €“, AP1): Der Stand 5,00 € bleibt, '
+            'das Ziel steht 5,00 € darüber – nicht mehr „5,00 € / 5,00 €“.',
       );
       pruefen(tester, muenzeImSack: false);
 
@@ -465,6 +472,146 @@ void main() {
         findsNothing,
         reason: 'Der Zurück-Kreis führt zurück in die Spielwelt.',
       );
+      waechter.pruefen();
+    },
+  );
+
+  // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP1, K1–K3): Nach der
+  // Feier startet ein neues, höheres Ziel. Der Fall aus dem Issue: Das
+  // Schwein liegt mit 11,40 € über dem 5,00-€-Ziel, die Feier steht aus.
+  testWidgets(
+    'Bank: Nach der Sparziel-Feier liegt das Ziel in 5-€-Schritten über dem '
+    'Stand (11,40 € / 15,00 €), überlebt den Neustart, und das nächste '
+    'Erreichen feiert wieder (Issue „Sparziel bleibt nach der Feier bei 5 €“, '
+    'AP1, K1–K3)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, const Size(1280, 800));
+
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(
+        persistenz: persistenz,
+        taschengeldCent: 400,
+        sparschweinCent: 1140,
+        sparzielCent: 500,
+        sparzielUngefeiert: true,
+      );
+      await stand.charakterErstellen(const Character());
+      await stand.alterSetzen(7); // mit Alter startet die App direkt (AP2)
+
+      // Eine neue [sitzung] wirkt wie ein App-Neustart (AK32): Der Spielstand
+      // wird neu aus der Persistenz geladen.
+      Future<void> bankOeffnen({int sitzung = 0}) async {
+        await tester.pumpWidget(
+          MuenzRaketeApp(
+            sound: FakeSoundService(),
+            sprache: FakeSpeechService(),
+            persistenz: persistenz,
+            sitzung: sitzung,
+          ),
+        );
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        await tester.tap(find.byKey(const Key('ort_karte_bank')));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(
+          find.byKey(const Key('ort_screen_bank')),
+          findsOneWidget,
+          reason: 'Die Bank-Kachel muss die Bank öffnen.',
+        );
+      }
+
+      // 1) K1: Die Feier steht aus (Ziel 5,00 € erreicht); „Juhu!“ schließt
+      //    sie, und die Bank zeigt den Stand gegen das neue Ziel.
+      await bankOeffnen();
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsOneWidget,
+        reason: 'K1: Das erreichte Sparziel wird gefeiert.',
+      );
+      await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('sparziel_feier')), findsNothing);
+      expect(
+        find.text('11,40 € / 15,00 €'),
+        findsOneWidget,
+        reason:
+            'K1: Nach der Feier liegt das Ziel in 5,00-€-Schritten über '
+            'dem Stand (500 → 1000 → 1500) – nicht mehr „11,40 € / 5,00 €“.',
+      );
+      pruefen(tester, muenzeImSack: false);
+      waechter.pruefen();
+
+      // 2) K2: Das angehobene Ziel ist mit der Feier gespeichert.
+      final gespeichert = await GameState.laden(persistenz);
+      expect(
+        gespeichert.sparzielCent,
+        1500,
+        reason: 'K2: Das angehobene Ziel steht im Spielstand.',
+      );
+      expect(
+        gespeichert.sparzielUngefeiert,
+        isFalse,
+        reason: 'K2: Die bestätigte Feier kommt nicht wieder.',
+      );
+
+      // 3) K2: Nach einem Neustart zeigt die Bank weiterhin „11,40 € / 15,00 €“
+      //    und feiert das alte Ziel nicht erneut.
+      await bankOeffnen(sitzung: 1);
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsNothing,
+        reason: 'K2: Nach dem Neustart kommt die Feier nicht wieder.',
+      );
+      expect(
+        find.text('11,40 € / 15,00 €'),
+        findsOneWidget,
+        reason: 'K2: Das neue Ziel überlebt den Neustart.',
+      );
+
+      // 4) K3: Zwei 2-€-Münzen bringen den Stand auf 15,40 € – die erste
+      //    bleibt unter dem Ziel, die zweite überspringt es (kein exakter
+      //    Treffer nötig): Die Feier erscheint wieder, danach liegt das Ziel
+      //    erneut über dem Stand.
+      final muenze = find.byKey(const Key('geldsack_200')).first;
+      await ziehe(
+        tester,
+        muenze,
+        find.byKey(const Key('sparschwein_einzahlen')),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.text('13,40 € / 15,00 €'),
+        findsOneWidget,
+        reason: 'K3: 13,40 € liegen noch unter dem neuen Ziel.',
+      );
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsNothing,
+        reason: 'K3: Unter dem Ziel wird nicht gefeiert.',
+      );
+      await ziehe(
+        tester,
+        muenze,
+        find.byKey(const Key('sparschwein_einzahlen')),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsOneWidget,
+        reason: 'K3: Das neue Ziel ist erreicht – die Feier erscheint wieder.',
+      );
+      await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('sparziel_feier')), findsNothing);
+      expect(
+        find.text('15,40 € / 20,00 €'),
+        findsOneWidget,
+        reason:
+            'K3: Danach liegt das Ziel erneut in 5,00-€-Schritten über '
+            'dem Stand.',
+      );
+      pruefen(tester, muenzeImSack: false);
       waechter.pruefen();
     },
   );

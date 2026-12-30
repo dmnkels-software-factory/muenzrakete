@@ -763,6 +763,86 @@ void gruppeGameState() {
       },
     );
 
+    test(
+      'sparzielGefeiert hebt das Ziel in 500-Cent-Schritten über den Stand '
+      'und das nächste Erreichen feiert wieder (Issue „Sparziel bleibt nach '
+      'der Feier bei 5 €“, AP1, K1–K3)',
+      () async {
+        // Der Fall aus dem Issue: 11,40 € im Schwein, Ziel 5,00 €, Feier offen.
+        final persistenz = InMemoryPersistence();
+        final stand = GameState(
+          persistenz: persistenz,
+          sparschweinCent: 1140,
+          sparzielCent: 500,
+          sparzielUngefeiert: true,
+        );
+
+        await stand.sparzielGefeiert();
+
+        expect(
+          stand.sparzielCent,
+          1500,
+          reason: 'K1: 500 → 1000 → 1500, in 5,00-€-Schritten über den Stand.',
+        );
+        expect(
+          stand.sparzielErreicht,
+          isFalse,
+          reason: 'K1: Nach der Feier liegt das Ziel über dem Stand.',
+        );
+        expect(
+          (await GameState.laden(persistenz)).sparzielCent,
+          1500,
+          reason: 'K2: Das angehobene Ziel ist mit der Feier gespeichert.',
+        );
+
+        // Ein exakter Treffer hebt ebenfalls an („<=“): 15,00 € bei 15,00 €.
+        final exakt = GameState(
+          sparschweinCent: 1500,
+          sparzielCent: 1500,
+          sparzielUngefeiert: true,
+        );
+        await exakt.sparzielGefeiert();
+        expect(
+          exakt.sparzielCent,
+          2000,
+          reason: 'K1: Stand genau auf dem Ziel → das neue Ziel liegt darüber.',
+        );
+
+        // K3: Weitersparen bis unters neue Ziel – keine Feier …
+        await stand.insSparschweinLegen(350);
+        expect(stand.sparschweinCent, 1490);
+        expect(
+          stand.sparzielUngefeiert,
+          isFalse,
+          reason: 'K3: 14,90 € von 15,00 € – noch nicht gefeiert.',
+        );
+        // … die nächste Münze überspringt das Ziel (15,10 €): Feier wieder.
+        await stand.insSparschweinLegen(20);
+        expect(
+          stand.sparzielUngefeiert,
+          isTrue,
+          reason: 'K3: Das neue Ziel ist erreicht – die Feier steht aus, auch '
+              'ohne es genau zu treffen.',
+        );
+        await stand.sparzielGefeiert();
+        expect(
+          stand.sparzielCent,
+          2000,
+          reason: 'K3: Danach liegt das Ziel erneut über dem Stand.',
+        );
+        expect(stand.sparzielErreicht, isFalse, reason: 'K3: Nicht erreicht.');
+
+        // Ein weiteres „Juhu!“ ohne offene Feier ändert das Ziel nicht
+        // (idempotent) und speichert nur.
+        await stand.sparzielGefeiert();
+        expect(
+          stand.sparzielCent,
+          2000,
+          reason: 'Liegt das Ziel schon über dem Stand, hebt es nicht weiter.',
+        );
+      },
+    );
+
     test('Persistenz-Roundtrip der neuen Flags (AK32)', () async {
       final persistenz = InMemoryPersistence();
       final original = GameState(

@@ -1796,17 +1796,26 @@ void main() {
         reason: 'Kosmo spricht das Lob zur Feier.',
       );
 
-      // „Juhu!“ schließt die Feier – die Bank zeigt den vollen Stand.
+      // „Juhu!“ schließt die Feier – die Bank zeigt den vollen Stand gegen
+      // das neue, höhere Ziel (Issue „Sparziel bleibt nach der Feier bei
+      // 5 €“, AP1): aus 5,00 € bei 5,00 € Ziel wird 10,00 €.
       await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('sparziel_feier')), findsNothing);
       expect(
-        find.text('5,00 € / 5,00 €'),
+        find.text('5,00 € / 10,00 €'),
         findsOneWidget,
-        reason: 'Nach der Feier bleibt der volle Kontostand sichtbar.',
+        reason:
+            'Nach der Feier bleibt der volle Kontostand sichtbar, und das '
+            'Ziel liegt darüber (AP1) – nicht mehr „5,00 € / 5,00 €“.',
       );
       stand = await GameState.laden(persistenz);
-      expect(stand.sparzielErreicht, isTrue);
+      expect(stand.sparzielCent, 1000);
+      expect(
+        stand.sparzielErreicht,
+        isFalse,
+        reason: 'AP1: Das angehobene Ziel (10,00 €) ist noch nicht erreicht.',
+      );
       expect(stand.sparschweinCent, 500);
     },
   );
@@ -1878,14 +1887,27 @@ void main() {
       expect(sound.hatGespielt(SoundEffekt.erfolg), isTrue);
       expect(sprache.hatGesprochen(KosmoTexte.sparzielErreicht), isTrue);
 
-      // „Juhu!“ bestätigt die Feier dauerhaft.
+      // „Juhu!“ bestätigt die Feier dauerhaft – und hebt das Ziel über den
+      // Stand (Issue „Sparziel bleibt nach der Feier bei 5 €“, AP1): aus
+      // 7,60 € bei 5,00 € Ziel wird 10,00 €.
       await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('sparziel_feier')), findsNothing);
-      expect(find.text('7,60 € / 5,00 €'), findsOneWidget);
+      expect(
+        find.text('7,60 € / 10,00 €'),
+        findsOneWidget,
+        reason:
+            'Nach der Feier zeigt die Bank den Stand gegen das neue Ziel '
+            '(AP1) – nicht mehr „7,60 € / 5,00 €“.',
+      );
       stand = await GameState.laden(persistenz);
       expect(stand.sparschweinCent, 760);
-      expect(stand.sparzielErreicht, isTrue);
+      expect(stand.sparzielCent, 1000);
+      expect(
+        stand.sparzielErreicht,
+        isFalse,
+        reason: 'AP1: Das angehobene Ziel (10,00 €) ist noch nicht erreicht.',
+      );
     },
   );
 

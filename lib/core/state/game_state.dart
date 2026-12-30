@@ -74,6 +74,13 @@ class GameState extends ChangeNotifier {
   /// Sparziel 5,00 € (Entwurf: Balancing).
   static const int _startSparzielCent = 500;
 
+  /// Schritt, in dem das Sparziel nach jeder Feier steigt: 5,00 € (Issue
+  /// „Sparziel bleibt nach der Feier bei 5 €“, AP1). [_sparzielAnheben] hebt
+  /// das Ziel so lange um diesen Schritt, bis es über dem Stand liegt –
+  /// 11,40 € bei 5,00 € Ziel werden 15,00 €. Größer als 0, damit die Schleife
+  /// immer endet.
+  static const int _sparzielSchrittCent = 500;
+
   /// XP je Level-Aufstieg (Entwurf: Level 2 bei 100 XP, dann je +100).
   static const int xpJeLevel = 100;
 
@@ -204,6 +211,12 @@ class GameState extends ChangeNotifier {
 
   int taschengeldCent;
   int sparschweinCent;
+
+  /// Das aktuelle Sparziel in Cent: Start 5,00 € ([_startSparzielCent]); nach
+  /// jeder Feier liegt es in Schritten von [_sparzielSchrittCent] über dem
+  /// Stand ([sparzielGefeiert], Issue „Sparziel bleibt nach der Feier bei
+  /// 5 €“, AP1). Es liegt immer strikt über dem Stand, solange kein neues
+  /// Ziel erreicht ist.
   int sparzielCent;
   int sterne;
   int xp;
@@ -223,7 +236,9 @@ class GameState extends ChangeNotifier {
   /// Ist das Sparziel frisch erreicht, aber noch nicht gefeiert (AK23)?
   /// Wird auch gesetzt, wenn das Ziel außerhalb der Bank überschritten wird
   /// (z. B. durch eine Sparabenteuer-Runde) – die Bank feiert es dann beim
-  /// nächsten Betreten.
+  /// nächsten Betreten. Da [sparzielGefeiert] das Ziel nach der Feier anhebt
+  /// (Issue „Sparziel bleibt nach der Feier bei 5 €“, AP1), feiert jedes neue
+  /// Ziel genau einmal.
   bool sparzielUngefeiert;
 
   /// Fortschritt je Welt und Ort (Issue „Sechs neue Welten …“, R1, R8):
@@ -415,10 +430,30 @@ class GameState extends ChangeNotifier {
 
   /// Bestätigt die Sparziel-Feier (AK23): Erst der „Juhu!“-Button nimmt die
   /// Flag zurück – vorher bleibt die Feier auch über einen Neustart stehen.
+  ///
+  /// Seit Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP1) startet mit der
+  /// Feier ein neues, höheres Ziel: [sparzielCent] wird in Schritten von
+  /// [_sparzielSchrittCent] über den Stand angehoben ([_sparzielAnheben]) und
+  /// im selben Speichervorgang mit der Flag gesichert. Das nächste Erreichen
+  /// des Ziels feiert damit wieder ([zahleEin], [insSparschweinLegen]).
   Future<void> sparzielGefeiert() async {
     sparzielUngefeiert = false;
+    _sparzielAnheben();
     notifyListeners();
     await _speichern();
+  }
+
+  /// Hebt das Sparziel in Schritten von [_sparzielSchrittCent] an, bis es
+  /// **über** dem aktuellen Stand liegt:
+  /// `while (sparzielCent <= sparschweinCent) sparzielCent += Schritt;`.
+  /// Liegt der Stand genau auf dem Ziel, hebt auch das an (15,00 € bei
+  /// 15,00 € Ziel werden 20,00 €). Ohne Speichern und Benachrichtigen – das
+  /// macht der Aufrufer ([sparzielGefeiert]). Idempotent: Liegt das Ziel schon
+  /// über dem Stand, ändert sich nichts.
+  void _sparzielAnheben() {
+    while (sparzielCent <= sparschweinCent) {
+      sparzielCent += _sparzielSchrittCent;
+    }
   }
 
   /// Bestätigt die Level-Up-Feier (AK28).
