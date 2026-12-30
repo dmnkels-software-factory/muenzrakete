@@ -913,10 +913,49 @@ void main() {
         expect(hudText(tester, 'hud_geld_text'), '0,00 €');
         await tester.tap(find.byKey(const Key('ort_karte_bank')));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        // Die 2 € haben das Sparziel (5,00 €) erreicht; die Feier wurde vor
+        // dem Neustart nicht bestätigt – sie steht deshalb weiter offen.
+        expect(
+          find.byKey(const Key('sparziel_feier')),
+          findsOneWidget,
+          reason: 'Die offene Sparziel-Feier überlebt den Neustart.',
+        );
+        // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP3, K8): Solange
+        // die Feier offen ist, zeigt die Sparziel-Zeile links nie mehr als
+        // das Ziel – „5,00 € / 5,00 €“ statt „5,10 € / 5,00 €“. Der echte
+        // Stand von 5,10 € steht weiter in der Datei (siehe unten).
+        expect(
+          find.text('5,00 € / 5,00 €'),
+          findsOneWidget,
+          reason: 'Runde plus schnelle Einzahlungen überleben den Neustart: '
+              'Während der offenen Feier zeigt die Bank links höchstens das '
+              'Ziel (K8).',
+        );
         expect(
           find.text('${Geld.anzeigen(imSchwein)} / 5,00 €'),
-          findsOneWidget,
-          reason: 'Runde plus schnelle Einzahlungen überleben den Neustart.',
+          findsNothing,
+          reason: 'K8: Der Stand über dem Ziel steht links nicht, solange '
+              'die Feier offen ist.',
+        );
+        final hauptNachNeustart = dekodieren(
+          hauptDatei.readAsStringSync(),
+          'Hauptdatei nach dem Neustart',
+        );
+        expect(
+          hauptNachNeustart['sparschweinCent'],
+          imSchwein,
+          reason: 'Der Stand im Schwein (5,10 €) hat den Neustart überlebt – '
+              'nur die Anzeige ist geklemmt.',
+        );
+        expect(
+          hauptNachNeustart['sparzielCent'],
+          500,
+          reason: 'Das noch ungefeierte Ziel bleibt beim Laden bei 5,00 €.',
+        );
+        expect(
+          hauptNachNeustart['sparzielUngefeiert'],
+          isTrue,
+          reason: 'Die Feier-Flag überlebt den Neustart.',
         );
       },
     );

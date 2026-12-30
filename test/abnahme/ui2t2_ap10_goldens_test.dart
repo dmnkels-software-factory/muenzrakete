@@ -56,6 +56,13 @@ import '../helfer/pruefgroessen.dart';
 /// (Tablet- und Phone-Quer-Größen), und sie werden in
 /// `test/langsam/goldens_langsam_test.dart` verglichen. Die Abdeckung der
 /// drei Phone-Quer-Größen prüft seitdem ein eigener Test dieser Gruppe.
+///
+/// Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP3, K9): Die Bank hat
+/// zwei weitere Goldens in beiden Querformat-Prüfgrößen – die Sparziel-Feier
+/// über dem Ziel mit geklemmter Anzeige (`bank_feier_klemme_`, „5,00 € /
+/// 5,00 €“) und die Bank mit dem neuen Ziel nach der Feier (`bank_neues_ziel_`,
+/// „11,40 € / 15,00 €“). Sie stehen in `_geaenderteScreens` und unterliegen
+/// damit der Abdeckungs- und der Strenge-Prüfung wie jeder andere Screen.
 void main() {
   group('AK17 Abdeckung: jeder geänderte Screen hat Goldens', () {
     test('Jeder in Teil 2 geänderte Screen hat in den Prüfgrößen ein Golden in '
@@ -297,6 +304,17 @@ const _geaenderteScreens = <String, List<String>>{
   'Garderobe (AP7)': ['charakter_'],
   'Bank (AP3, AP8)': ['bank_'],
   'Sparziel-Feier in der Bank (AP3)': ['bank_feier_'],
+  // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP3, K9): Zwei neue
+  // Goldens der Bank – die Sparziel-Feier über dem Ziel (Anzeige links
+  // geklemmt, „5,00 € / 5,00 €“) und die Bank mit dem neuen Ziel nach der
+  // Feier („11,40 € / 15,00 €“) – je in beiden Querformat-Prüfgrößen
+  // (1920×1200 in `test/ui/goldens_test.dart`, 1280×800 in
+  // `test/langsam/goldens_langsam_test.dart`); darum nicht in
+  // `_nurKleinsteGroesse`.
+  'Sparziel-Feier über dem Ziel, Anzeige geklemmt (Issue „Sparziel bleibt '
+      'nach der Feier bei 5 €“, AP3)': ['bank_feier_klemme_'],
+  'Bank mit dem neuen Ziel nach der Feier (Issue „Sparziel bleibt nach der '
+      'Feier bei 5 €“, AP3)': ['bank_neues_ziel_'],
   'Belohnung (AP5)': ['belohnung_'],
   'Level-Feier (AP1, AP4, AP8)': ['levelup_feier_'],
   'Minispiel-Auswahl (AP3)': ['minispiel_auswahl_'],

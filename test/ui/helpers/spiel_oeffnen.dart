@@ -143,12 +143,15 @@ Future<void> ziehe(WidgetTester tester, Finder von, Finder zu) async {
 /// Ablauf: Spielstand anlegen (mit einstellbarem Taschengeld, Sparschwein und
 /// Sparziel) → App startet direkt in der Spielwelt → Bank-Kachel antippen.
 /// So hängt jede Prüfung am echten Ablauf (Kriterien 12–14), nicht an einer
-/// isolierten Aufbau-Variante.
+/// isolierten Aufbau-Variante. Mit [sparzielUngefeiert] steht die Feier zum
+/// (erreichten) Ziel noch aus – die Bank öffnet mit der Sparziel-Feier
+/// (Issue „Sparziel bleibt nach der Feier bei 5 €“, AP3).
 Future<void> bankOeffnen(
   WidgetTester tester, {
   int taschengeldCent = 200,
   int sparschweinCent = 0,
   int sparzielCent = 500,
+  bool sparzielUngefeiert = false,
 }) async {
   final persistenz = InMemoryPersistence();
   final stand = GameState(
@@ -156,6 +159,7 @@ Future<void> bankOeffnen(
     taschengeldCent: taschengeldCent,
     sparschweinCent: sparschweinCent,
     sparzielCent: sparzielCent,
+    sparzielUngefeiert: sparzielUngefeiert,
   );
   await stand.charakterErstellen(const Character());
   await stand.alterSetzen(7); // mit Alter startet die App direkt (AP2)
