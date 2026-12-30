@@ -14,8 +14,10 @@ import 'symbol_bild.dart';
 /// - SafeArea und Weltraum-Hintergrund über [SpielGeruest] ([ScreenScaffold]);
 ///   das Belohnungs-Overlay läuft über dessen modalen Overlay-Slot.
 /// - **Tablet (verfügbare Höhe ≥ 480 dp):** unverändertes Tablet-Layout –
-///   Kopfzeile (`spiel-kopf`) aus Zurück-Kreis (`spiel_zurueck_button`, 56 dp),
-///   Titel, Phasen-Chip (`fortschritts-chip`) und optionalem Aufgabentext
+///   Kopfzeile (`spiel-kopf`) aus Zurück-Kreis (`spiel_zurueck_button`, 56 dp,
+///   mit linkem Pfeil – er führt nur einen Schritt zurück zum Ort; das Haus
+///   bedeutet in der App nur noch Spielwelt bzw. Start), Titel, Phasen-Chip
+///   (`fortschritts-chip`) und optionalem Aufgabentext
 ///   (`aufgabentext`); darunter `Flex` mit reservierter Kosmo-Fläche
 ///   (`companion_flaeche`, Querformat 320-dp-Seitenpalte, Hochformat Fußzeile)
 ///   und Spielfeld (`spiel_feld`, ≤ 720 dp breit). Beim Drehen des Tablets
@@ -59,7 +61,10 @@ class MinigameRahmen extends StatelessWidget {
   /// Phone-Querformat; `null` → verwendet [phase].
   final Widget? phaseKompakt;
 
-  /// Aktion des Zurück-Kreises (zurück zum Ort).
+  /// Aktion des Zurück-Kreises (zurück zum Ort). Die System-Zurück-Geste von
+  /// Android führt wie der Pfeil-Knopf zum Ort: Der Ort liegt unter dem
+  /// Minispiel im Navigator-Stapel, die Knöpfe der Minispiele rufen dazu
+  /// `maybePop` auf – derselbe Weg, den die Geste nimmt.
   final VoidCallback zurueck;
 
   /// Spielfeld zwischen Kopfzeile und Kosmo-Fläche (auf Tablets höchstens
@@ -238,7 +243,10 @@ class _MinigameKopf extends StatelessWidget {
         children: [
           BackCircleButton(
             key: const Key('spiel_zurueck_button'),
-            symbol: Symbol.haus,
+            // Ein Schritt zurück (zum Ort), nicht zur Spielwelt: deshalb der
+            // linke Pfeil statt des Hauses (Issue „Haus-Symbol bedeutet mal
+            // Start, mal einen Schritt zurück“).
+            symbol: Symbol.pfeilLinks,
             semantischesLabel: 'Zurück zum Ort',
             onTap: zurueck,
           ),

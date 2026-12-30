@@ -1741,6 +1741,37 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Im Minispiel führt der Pfeil-Knopf zum Ort** (Issue „Haus-Symbol
+  bedeutet mal Start, mal einen Schritt zurück“, umgesetzt): Der Zurück-Knopf
+  oben links in allen drei Minispielen (`spiel_zurueck_button` in
+  `lib/ui/widgets/minigame_rahmen.dart`) zeigt `Symbol.pfeilLinks` statt
+  `Symbol.haus` – er führt nur einen Schritt zurück zum Ort; das Haus bedeutet
+  in der App nur noch Spielwelt bzw. Start. Ziel (Ort), Trefferfläche (56 dp),
+  Position und Label „Zurück zum Ort“ bleiben unverändert; kein neues Paket,
+  Icon, Zeichnung oder Theme-Wert. Die System-Zurück-Geste von Android führt
+  wie der Pfeil-Knopf zum Ort – ohne weitere Änderung, weil der Ort unter dem
+  Minispiel im Navigator-Stapel liegt und die Geste wie die Knöpfe `maybePop`
+  nimmt. Die übrigen Haus-Knöpfe (Ort-Rahmen, Bank, Ankleide, Spielwelt)
+  prüft AP2. Tests: neu `test/ui/minispiel_zurueck_pfeil_test.dart`
+  (sieben Tests: je Minispiel Pfeil statt Haus und Tipp → Ort; je Minispiel
+  Zurück-Geste per `handlePopRoute()` → Ort; Geldstadt-Kopf im
+  Phone-Querformat 844×390 mit Pfeil) – vor der Änderung rot
+  („Actual: Symbol.haus“). Ein Abnahmetest in `test/abnahme/` für diesen
+  Knopf liegt noch nicht vor (Rolle Test). Goldens: die 14 betroffenen Bilder
+  unter `test/ui/goldens/` (die drei Minispiele und die Belohnung in 1920×1200
+  und 1280×800, „Münzen sortieren“ und Belohnung außerdem im Phone-Querformat
+  844×390, 926×428, 736×414) mit `flutter test --update-goldens test/ui`
+  bzw. `test/langsam` neu erzeugt und angesehen – nur die Glyphe im
+  Zurück-Kreis hat sich geändert, keine Layout-Verschiebung; die übrigen 27
+  Goldens sind byte-identisch. Zwei Abnahmetests schreiben das alte Verhalten
+  fest und sind der Rolle Test als überholt gemeldet:
+  `test/abnahme/symbole_ap46_semantik_test.dart` (Station „Minispiel
+  Einkaufsladen“: `{Symbol.haus: 1, …}` und `spiel_zurueck_button` mit
+  `[Symbol.haus]`) und `test/abnahme/symbole_ap46_layout_test.dart`
+  (Stationen „Minispiel Einkaufsladen“ und „… (Wechselgeld)“:
+  `{Symbol.haus: 1, …}`); dort gehört `Symbol.haus: 1` zu `Symbol.pfeilLinks:
+  1`.
+
 - **AP1 – Münze antippen und Hinweis zum Ziehen bekommen** (Issue
   „Münze nur angetippt: keine Hilfe, dass man ziehen muss“, umgesetzt in
   zwei Teilen: PR #22 und der Abschluss mit den Goldens): Tippt ein Kind
