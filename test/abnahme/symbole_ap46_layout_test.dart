@@ -313,10 +313,27 @@ void main() {
           await tester.tap(key('spiel_karte_einkaufsladen_bezahlen'));
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
           await pumpe(tester);
+          // Der Zurück-Knopf des Minispiels führt nur einen Schritt zurück
+          // (zum Ort) und zeigt den linken Pfeil, nicht das Haus – das Haus
+          // bedeutet nur noch Spielwelt bzw. Start (Issue „Haus-Symbol
+          // bedeutet mal Start, mal einen Schritt zurück“). In der
+          // Wechselgeld-Phase zeigt bereits die Piktogramm-Demo (Kasse ←
+          // Münze) einen linken Pfeil – dort stehen deshalb zwei.
           pruefeScreenMitSymbolen(
             tester,
             'Minispiel Einkaufsladen $wo',
-            erwartet: {Symbol.haus: 1, Symbol.laden: 1},
+            erwartet: {Symbol.pfeilLinks: 1, Symbol.laden: 1},
+          );
+          expect(
+            find.descendant(
+              of: key('spiel_zurueck_button'),
+              matching: find.byWidgetPredicate(
+                (w) => w is SymbolBild && w.symbol == Symbol.pfeilLinks,
+              ),
+            ),
+            findsOneWidget,
+            reason: 'Minispiel Einkaufsladen $wo: Der linke Pfeil liegt im '
+                'Zurück-Knopf.',
           );
 
           await tester.tap(key('ware_ball'));
@@ -329,7 +346,19 @@ void main() {
           pruefeScreenMitSymbolen(
             tester,
             'Minispiel Einkaufsladen (Wechselgeld) $wo',
-            erwartet: {Symbol.haus: 1, Symbol.sparschwein: 2},
+            erwartet: {Symbol.pfeilLinks: 2, Symbol.sparschwein: 2},
+          );
+          expect(
+            find.descendant(
+              of: key('spiel_zurueck_button'),
+              matching: find.byWidgetPredicate(
+                (w) => w is SymbolBild && w.symbol == Symbol.pfeilLinks,
+              ),
+            ),
+            findsOneWidget,
+            reason: 'Minispiel Einkaufsladen (Wechselgeld) $wo: Einer der '
+                'beiden linken Pfeile liegt im Zurück-Knopf, der andere in '
+                'der Piktogramm-Demo.',
           );
 
           await ziehe(tester, key('schublade_100'), key('wechselgeld_fach'));
