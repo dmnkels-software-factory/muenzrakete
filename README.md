@@ -792,7 +792,11 @@ lib/
                                 Issue „Eltern-Bereich …“, AP2) und
                                 Übernahme alter Stände (Issue „Sechs neue
                                 Welten“, AP1), laden liefert immer einen Stand
-                                (Issue „Spielstand sicher speichern“, AP3)
+                                (Issue „Spielstand sicher speichern“, AP3),
+                                sparzielGefeiert hebt das Sparziel in
+                                5,00-€-Schritten über den Stand
+                                (_sparzielSchrittCent – Issue „Sparziel bleibt
+                                nach der Feier bei 5 €“, AP1)
     state/alter_stufe.dart      Alter des Kindes (Issue „Sechs neue Welten“,
                                 AP2): wahlbare Alter 6–10, istGueltigesAlter,
                                 Altersstufe (6–7, 8–9, 10) und
@@ -1541,6 +1545,16 @@ test/abnahme/bank_test.dart     Regressionssuite Bank (Issue „Testsuite
                                 Gegenproben – 23 Tests nur im Querformat;
                                 fasst drei frühere Abnahme-Dateien zusammen,
                                 der Kopfkommentar listet Funktion → Test
+test/abnahme/sparziel_ap1_neues_ziel_test.dart
+                                Abnahme AP1 „Nach der Feier startet ein
+                                neues, höheres Sparziel“ (Issue „Sparziel
+                                bleibt nach der Feier bei 5 €“; von der
+                                Entwicklung angelegter roter Test): Logik
+                                (K1–K3: 11,40 € bei 5,00 € → 15,00 €, Exakter
+                                Treffer, Neuladen, Übersprung) und der ganze
+                                Ablauf in der App (offene Feier → „11,40 € /
+                                15,00 €“ → 15,40 € → zweite Feier → „15,40 € /
+                                20,00 €“) – vier Tests im Querformat 1280×800
 test/abnahme/garderobe_test.dart Regressionssuite Garderobe (Issue „Testsuite
                                 verschlanken“, AP5): Fortschritt, Level-Aufstieg
                                 und Garderobe im gemeinsamen Durchlauf (HUD,
@@ -1748,6 +1762,44 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP1 – Nach der Feier startet ein neues, höheres Sparziel** (Issue
+  „Sparziel bleibt nach der Feier bei 5 €, Anzeige z. B. ‚11,40 € /
+  5,00 €‘“, umgesetzt): `sparzielGefeiert()` in
+  `lib/core/state/game_state.dart` hebt das Sparziel nach der Feier in
+  Schritten von 5,00 € (`_sparzielSchrittCent = 500`; private Schleife
+  `_sparzielAnheben`: `while (sparzielCent <= sparschweinCent)
+  sparzielCent += Schritt;`) über den Stand und sichert es im selben
+  Speichervorgang mit der Feier-Flag. Aus 11,40 € bei 5,00 € Ziel wird
+  15,00 € (die Bank zeigt danach „11,40 € / 15,00 €“); ein exakter Treffer
+  (15,00 € bei 15,00 €) hebt auf 20,00 €. Das nächste Erreichen – auch
+  übersprungen (14,90 € + 20 ct) – feiert wieder, danach liegt das Ziel
+  erneut über dem Stand. Nicht geändert (eigene Pakete): das Laden alter
+  Spielstände über dem Ziel (AP2) und die Anzeige während der offenen Feier
+  (AP3), Feier-Texte und -Ablauf, Goldens, Pakete, Theme-Werte. Tests: neu
+  `test/abnahme/sparziel_ap1_neues_ziel_test.dart` (vom Owner verlangter
+  roter Test, vier Tests: Logik K1–K3 und der ganze Ablauf in der App von
+  der offenen Feier über „11,40 € / 15,00 €“ bis zur zweiten Feier bei
+  15,40 € → „15,40 € / 20,00 €“; vor der Änderung rot mit „Actual: 500“
+  bzw. fehlendem „11,40 € / 15,00 €“), neu in
+  `test/unit/kern_modell_test.dart` (Gruppe GameState: Anhebung, exakter
+  Treffer, Neuladen, Übersprung, Idempotenz); `test/ui/bank_ui_test.dart`
+  erwartet nach der Feier jetzt „5,00 € / 10,00 €“ statt „5,00 € /
+  5,00 €“ (altes Verhalten festgeschrieben, nicht abgeschwächt). Goldens
+  unverändert – die Bank-Goldens in `test/ui` und `test/langsam` zeigen die
+  Bank vor dem Ziel bzw. mit offener Feier (5,00 € / 5,00 €) und laufen mit
+  den bestehenden Bildern grün. `flutter analyze` ohne Befund,
+  `flutter test test/unit`, `test/ui` und `test/langsam` grün. Fünf Tests
+  in vier Abnahme-Dateien schreiben das alte Verhalten fest (Text „… /
+  5,00 €“ bzw. `sparzielErreicht == true` **nach** der Feier) und werden der
+  Rolle Test zur Anpassung übergeben: `test/abnahme/bank_test.dart`
+  („5,00 € / 5,00 €“ → „5,00 € / 10,00 €“),
+  `test/abnahme/minispiele_test.dart` („5,00 € / 5,00 €“ → „5,00 € /
+  10,00 €“, „7,60 € / 5,00 €“ → „7,60 € / 10,00 €“),
+  `test/abnahme/speichern_test.dart` („29,90 € / 5,00 €“ → „29,90 € /
+  30,00 €“), `test/abnahme/ui2t3_ap3_overlay_screens_test.dart`
+  („20,20 € / 5,00 €“ → „20,20 € / 25,00 €“); alle übrigen
+  Abnahme-Tests laufen grün.
 
 - **AP2 – Haus nur noch zur Spielwelt oder zum Start** (Issue „Haus-Symbol
   bedeutet mal Start, mal einen Schritt zurück“, umgesetzt): Alle Knöpfe mit

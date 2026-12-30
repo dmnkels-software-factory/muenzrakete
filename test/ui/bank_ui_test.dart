@@ -439,9 +439,12 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('sparziel_feier')), findsNothing);
       expect(
-        find.text('5,00 € / 5,00 €'),
+        find.text('5,00 € / 10,00 €'),
         findsOneWidget,
-        reason: 'Nach der Feier bleibt der volle Kontostand sichtbar.',
+        reason:
+            'Nach der Feier startet das nächste Ziel (Issue „Sparziel '
+            'bleibt nach der Feier bei 5 €“, AP1): Der Stand 5,00 € bleibt, '
+            'das Ziel steht 5,00 € darüber – nicht mehr „5,00 € / 5,00 €“.',
       );
       pruefen(tester, muenzeImSack: false);
 
