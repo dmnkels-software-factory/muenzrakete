@@ -1780,6 +1780,15 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   `orte_test.dart` (30-%-Grafikanteil und 12–24 dp zwischen Planetenkarte
   und Raster – durch die Name-Zeile werden die Kacheln auf 1280×800 mit
   Systemleisten rund 22 dp niedriger, der Abstand zur Karte ist 34 dp).
+  Prüfungen: `flutter analyze` ohne Befund; `flutter test --exclude-tags
+  langsam` bis auf diese vier Tests grün (Unit 566, UI 301, Abnahme 552
+  Tests); ohne die drei Dateien und die Strukturprüfung ist der Lauf grün
+  (Abnahme 488 Tests). Die Strukturprüfung `struktur_test.dart` steht als
+  Kollateral in der Liste: Sie verlangt per `existsSync()`, dass
+  `orte_test.dart` und `fehlerberichte_test.dart` im Baum liegen (AK6–AK8,
+  AK21–AK23), und wird ohne sie rot – sie bleibt unverändert gültig, wenn
+  die Rolle Test die drei Dateien anpasst. `flutter test --tags langsam`
+  (43 Tests) grün.
 - **AP1 – Minispiel-Karte ohne Schwierigkeits-Sterne** (Issue „Minispiel-
   Karten: Schwierigkeits-Sterne sehen wie verdiente Sterne aus“, umgesetzt):
   Die Auswahl-Karte eines Minispiels (`lib/ui/widgets/minigame_karte.dart`)
