@@ -451,20 +451,23 @@ void main() {
       );
       await fotografieren(tester, 'ap46-ort-einkaufsladen');
 
-      // Karte → Minispiel: „Zurück zum Ort“.
+      // Karte → Minispiel: „Zurück zum Ort“. Der Knopf führt nur einen
+      // Schritt zurück (zum Ort) und zeigt deshalb den linken Pfeil, nicht
+      // das Haus – das Haus bedeutet nur noch Spielwelt bzw. Start (Issue
+      // „Haus-Symbol bedeutet mal Start, mal einen Schritt zurück“).
       await tester.tap(karte);
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(key('spiel_screen_einkaufsladen_bezahlen'), findsOneWidget);
       pruefeStation(
         tester,
         'Minispiel Einkaufsladen',
-        erwartet: {Symbol.haus: 1, Symbol.laden: 1},
+        erwartet: {Symbol.pfeilLinks: 1, Symbol.laden: 1},
       );
       pruefeKnopf(
         tester,
         key('spiel_zurueck_button'),
         'Zurück zum Ort',
-        expectedSymbole: [Symbol.haus],
+        expectedSymbole: [Symbol.pfeilLinks],
         wo: 'Minispiel Einkaufsladen',
       );
 
