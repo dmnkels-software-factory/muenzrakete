@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +32,9 @@ import 'ui_kit.dart';
 /// fehlerfrei zu Ende gespielt: Drei volle Sterne beweisen, dass der Tipp
 /// keinen Fehler gezählt hat. Die Sprachausgabe und die Töne laufen über die
 /// Fakes der App (`FakeSpeechService.aufrufe`, `FakeSoundService.abgespielt`).
+/// Ein Quelltext-Test stellt sicher, dass die Liste der Spiele vollständig
+/// ist: Jede Datei unter `lib/`, die ein Zieh-Stück baut, muss hier gespielt
+/// werden.
 ///
 /// Akzeptanzkriterien:
 /// - **AK1:** Tipp zeigt und spricht den Hinweis; kein Fehler, kein Betrag.
@@ -145,8 +150,9 @@ void main() {
 
   testWidgets(
     'Bank im Phone-Querformat 844×390: Tipp auf den kompakt gestapelten '
-    'Geldsack (zwei 2-€-Münzen mit Anzahl-Abzeichen) zeigt und spricht den '
-    'Hinweis, danach zahlen Ziehen und Einzahlen wie bisher (AK1, AK2, AK3)',
+    'Geldsack (zwei 2-€-Münzen mit Anzahl-Abzeichen) und auf die einzelne '
+    'Münze danach zeigt und spricht den Hinweis, danach zahlen Ziehen und '
+    'Einzahlen wie bisher (AK1, AK2, AK3)',
     (tester) async {
       _phoneQuer(tester);
       final sprache = FakeSpeechService();
@@ -200,6 +206,50 @@ void main() {
         find.text(KosmoTexte.zieheMuenze),
         findsNothing,
         reason: 'AK2: Nach dem Zug verschwindet der Zieh-Hinweis.',
+      );
+
+      // Nach dem Zug bleibt eine einzelne 2-€-Münze: Der Stapel löst sich auf,
+      // die Münze liegt nun als einzelnes kompaktes Zieh-Stück ohne Abzeichen –
+      // auch dieses bekommt den Hinweis.
+      expect(
+        find.byKey(const Key('geldsack_anzahl_200')),
+        findsNothing,
+        reason: 'AK2: Der Stapel ist nach dem Zug auf eine Münze geschrumpft.',
+      );
+      expect(
+        find.byKey(const Key('geldsack_200')),
+        findsOneWidget,
+        reason: 'Die zweite 2-€-Münze liegt noch im Geldsack.',
+      );
+      final vorZweitemTipp = _protokoll(sprache, sound);
+      await _tippe(tester, 'geldsack_200');
+      _pruefeTippZeigtHinweis(
+        tester,
+        screenSchluessel: 'ort_screen_bank',
+        anleitung: KosmoTexte.bank,
+        vorher: vorZweitemTipp,
+        sprache: sprache,
+        sound: sound,
+        fehlerTipps: fehlerTipps,
+      );
+      _pruefeKontostand(
+        tester,
+        '2,00 € / 5,00 €',
+        muenze: 'geldsack_200',
+        wo: 'nach dem zweiten Tipp',
+      );
+
+      // Der zweite Zug: Auch nach dem Tipp lässt sich die Münze ziehen.
+      await _ziehe(tester, 'geldsack_200', 'sparschwein_einzahlen');
+      expect(
+        find.text('4,00 € / 5,00 €'),
+        findsOneWidget,
+        reason: 'AK2: Auch die letzte Münze lässt sich nach dem Tipp ziehen.',
+      );
+      expect(
+        find.byKey(const Key('geldsack_leer')),
+        findsOneWidget,
+        reason: 'AK2: Der Geldsack ist nach der zweiten Einzahlung leer.',
       );
     },
   );
@@ -470,6 +520,76 @@ void main() {
       );
     },
   );
+
+  // ---- AK3: Die Liste der Spiele ist vollständig ------------------------------
+
+  test(
+    'Jede Stelle unter lib/, die ein Zieh-Stück baut, gehört zu einem der vier '
+    'hier gespielten Spiele und reicht den Hinweis weiter (AK3)',
+    () {
+      // Die Bausteine selbst sind kein Spiel: [GameDragItem] liefert den
+      // Hinweis nur, wenn ein Spiel ihn reicht; die Münze (coin.dart) tut das
+      // als Standard.
+      const bausteine = {
+        'lib/ui/widgets/game_drag_item.dart',
+        'lib/ui/widgets/coin.dart',
+      };
+      // Die Spiele, die diese Datei oben über den echten Weg spielt (Tipp →
+      // Hinweis, danach Ziehen).
+      const gespielt = {
+        'lib/ui/screens/places/bank/bank.dart': 'Bank',
+        'lib/ui/screens/minigames/geldstadt/geldstadt_sortieren.dart':
+            'Münzen sortieren',
+        'lib/ui/screens/minigames/einkaufsladen/einkaufsladen_bezahlen.dart':
+            'Einkaufen',
+        'lib/ui/screens/minigames/sparabenteuer/sparabenteuer_werfen.dart':
+            'Sparabenteuer',
+      };
+      // Ein Aufruf eines Zieh-Bausteins („GameDragItem<int>(…“ oder
+      // „ZiehbaresGeldstueck(…“) im ausführbaren Code.
+      final aufruf = RegExp(r'\b(?:GameDragItem<[^>]+>|ZiehbaresGeldstueck)\s*\(');
+      final direkt = RegExp(r'\bGameDragItem<');
+      // Pfad → baut die Datei ein GameDragItem direkt (statt über die Münze)?
+      final gefunden = <String, bool>{};
+      for (final datei in _libDateien()) {
+        final pfad = _relativ(datei);
+        if (bausteine.contains(pfad)) continue;
+        final code = _ohneKommentare(datei.readAsStringSync());
+        if (aufruf.hasMatch(code)) gefunden[pfad] = direkt.hasMatch(code);
+      }
+
+      final ohneSpiel = gefunden.keys.where((d) => !gespielt.containsKey(d));
+      final nichtMehrDa = gespielt.keys.where((d) => !gefunden.containsKey(d));
+      expect(
+        ohneSpiel.toList(),
+        isEmpty,
+        reason: 'AK3: „Alle Spiele mit ziehbaren Münzen“ heißt: Jede Datei unter '
+            'lib/, die ein Zieh-Stück baut, wird in dieser Datei über den '
+            'echten Weg gespielt (Tipp → Hinweis, danach Ziehen). Baut ein '
+            'Zieh-Stück, hat aber keinen Ablauf hier: $ohneSpiel '
+            '(Gespielt: ${gespielt.keys.toList()}).',
+      );
+      expect(
+        nichtMehrDa.toList(),
+        isEmpty,
+        reason: 'AK3: Diese Datei spielt ein Spiel, das kein Zieh-Stück mehr '
+            'baut – der Ablauf gehört dann entfernt: $nichtMehrDa.',
+      );
+      for (final eintrag in gefunden.entries) {
+        if (!eintrag.value) continue;
+        expect(
+          _ohneKommentare(
+            File('${_projektVerzeichnis().path}/${eintrag.key}')
+                .readAsStringSync(),
+          ),
+          contains('beimAntippen:'),
+          reason: 'AK3: „${eintrag.key}“ baut ein GameDragItem direkt – ohne '
+              'beimAntippen bekäme die Münze dort keinen Hinweis (nur '
+              'ZiehbaresGeldstueck hat ihn als Standard).',
+        );
+      }
+    },
+  );
 }
 
 // ---- Gemeinsame Abläufe und Helfer ------------------------------------------
@@ -733,3 +853,47 @@ Future<void> _foto(WidgetTester tester, String name) async {
     printOnFailure('Bildschirmfoto „$name“ nicht entstanden: $fehler');
   }
 }
+
+// ---- Quelltext-Suche für AK3 -------------------------------------------------
+
+/// Projektverzeichnis (mit `pubspec.yaml`), von `flutter test` aus nach oben
+/// gesucht.
+Directory _projektVerzeichnis() {
+  var verzeichnis = Directory.current.absolute;
+  while (true) {
+    if (File('${verzeichnis.path}/pubspec.yaml').existsSync()) {
+      return verzeichnis;
+    }
+    final eltern = verzeichnis.parent;
+    if (eltern.path == verzeichnis.path) {
+      fail(
+        'Kein Projektverzeichnis mit pubspec.yaml oberhalb von '
+        '${Directory.current.path} gefunden.',
+      );
+    }
+    verzeichnis = eltern;
+  }
+}
+
+/// Alle Dart-Dateien unter `lib/`.
+List<File> _libDateien() => Directory('${_projektVerzeichnis().path}/lib')
+    .listSync(recursive: true)
+    .whereType<File>()
+    .where((datei) => datei.path.endsWith('.dart'))
+    .toList();
+
+/// Pfad relativ zum Projektverzeichnis, mit `/` auch unter Windows.
+String _relativ(File datei) => datei.path
+    .substring(_projektVerzeichnis().path.length + 1)
+    .replaceAll('\\', '/');
+
+/// Code ohne Kommentare (Zeilennummern bleiben erhalten) – Dokumentation
+/// über die Bausteine zählt nicht als Aufruf.
+String _ohneKommentare(String quelltext) => quelltext
+    .replaceAllMapped(
+      RegExp(r'/\*[\s\S]*?\*/'),
+      (m) => List<String>.filled('\n'.allMatches(m[0]!).length, '\n').join(),
+    )
+    .split('\n')
+    .map((zeile) => zeile.trimLeft().startsWith('//') ? '' : zeile)
+    .join('\n');

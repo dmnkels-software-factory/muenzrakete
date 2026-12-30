@@ -941,7 +941,10 @@ lib/
                                 CompanionTextOverride (Issue Kosmo/AP1);
                                 ereignisNr: derselbe Tipp wird bei erneutem
                                 Fehler wieder vorgelesen (Issue „Spielstand
-                                sicher speichern“, AP10)
+                                sicher speichern“, AP10); Zusatz-Hinweis-Kanal
+                                KosmoZusatzHinweis (z. B. KosmoTexte.zieheMuenze
+                                beim Tipp auf eine Münze, Issue „Münze nur
+                                angetippt“, AP1)
     widgets/companion_flaeche.dart  Reservierte Kosmo-Fläche mit fester Größe
                                 (Issue Kosmo/AP1+AP2): Fußzeile hoch (voll,
                                 kompakt, minimal) oder Seitenpalte quer
@@ -957,7 +960,9 @@ lib/
                                 Größenverhältnissen (UI-Überholung 2; seit
                                 „Neue Bilder übernehmen“, AP2 mit den
                                 realistischen Euro-Münzen – Code unverändert),
-                                ziehbares Geldstück für Minispiele (AP5)
+                                ziehbares Geldstück für Minispiele (AP5); ein
+                                Tipp darauf zeigt Kosmos Zieh-Hinweis
+                                (Issue „Münze nur angetippt“, AP1)
     widgets/ware.dart           Laden-Waren (Apfel, Malbuch, Ball) als PNG und
                                 Preisschild mit Münz-Reihe (AP6)
     widgets/wackler.dart        Sanftes Wackeln nach Fehlversuchen (AP5/AP6)
@@ -1011,7 +1016,9 @@ lib/
                                 (`maxSimultaneousDrags: 1`) – ein zweiter
                                 Finger auf demselben Stück startet keinen
                                 zweiten Avatar und zählt am Ziel nicht doppelt
-                                (Issue „Spielstand sicher speichern“, AP5)
+                                (Issue „Spielstand sicher speichern“, AP5);
+                                optionaler Tipp-Callback beimAntippen (Issue
+                                „Münze nur angetippt“, AP1)
     widgets/game_drop_zone.dart Ziel-Box der Minispiele ≥ 96×96 dp mit
                                 dickem Farbrand (AP2)
     widgets/character_view.dart Charakter als geschichtete PNG-Ebenen
@@ -1734,9 +1741,10 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
-- **AP1a – Münze antippen und Hinweis zum Ziehen bekommen (Teil a)** (Issue
-  „Münze nur angetippt: keine Hilfe, dass man ziehen muss“, teilweise
-  umgesetzt): Tippt ein Kind eine ziehbare Münze nur an, zeigt und spricht
+- **AP1 – Münze antippen und Hinweis zum Ziehen bekommen** (Issue
+  „Münze nur angetippt: keine Hilfe, dass man ziehen muss“, umgesetzt in
+  zwei Teilen: PR #22 und der Abschluss mit den Goldens): Tippt ein Kind
+  eine ziehbare Münze nur an, zeigt und spricht
   Kosmo „Halte die Münze fest und zieh sie mit dem Finger!“
   (`KosmoTexte.zieheMuenze` in `lib/ui/widgets/companion.dart`, zeichengleich
   mit der vorhandenen Sprachdatei `assets/audio/kosmo/zieheMuenze.mp3`) –
@@ -1753,8 +1761,21 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   lässt ihn weichen. Tests: `test/abnahme/muenze_antippen_hinweis_test.dart`
   (Bank und drei Minispiele: Tipp zeigt und spricht den Hinweis, Betrag
   bleibt, Ziehen wie bisher) und `test/unit/muenze_antippen_test.dart`
-  (Zieh-Objekt, Standard des Geldstücks, Companion). Noch offen (nächster
-  Lauf): Goldens in `test/ui` und `test/langsam` neu erzeugen und ansehen.
+  (Zieh-Objekt, Standard des Geldstücks, Companion). Goldens (Abschluss des
+  Pakets): alle 41 unter `test/ui/goldens/` mit
+  `flutter test --update-goldens test/ui` und
+  `flutter test --update-goldens test/langsam` neu erzeugt – byte-identisch
+  zur bisherigen Fassung, weil der Tipp kein ruhendes Bild ändert (der
+  `GestureDetector` zeichnet nichts); die Goldens der vier Münz-Spiele (Bank,
+  Münzen sortieren, Einkaufen, Sparabenteuer in 1920×1200) angesehen, dazu
+  die Fotos des Hinweis-Zustands, die der Abnahmetest nach
+  `build/abnahme-bilder/ap1-*-muenze-angetippt.png` schreibt (Bank in
+  1920×1200 und im Phone-Querformat 844×390): Hinweis vollständig in Kosmos
+  Blase, Münzen und Beträge unverändert. Ein neues
+  Golden für den Hinweis-Zustand gibt es bewusst nicht: Die Abnahme-Suite
+  (`test/abnahme/ui2t2_ap10_goldens_test.dart`) lässt nur die bekannten
+  Screen-Präfixe zu, und kein Test der Entwicklung tippt vor seinem Golden
+  eine Münze an. Keine Tests mussten angepasst werden.
 
 - **AP1 – Gewählten Planet deutlich markieren und seinen Namen unter der
   Reihe zeigen** (Issue „Planeten ohne sichtbare Namen, Auswahl kaum
