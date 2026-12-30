@@ -1777,22 +1777,24 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   mit einem neuen Test für den ganzen Ablauf in der App (offene Feier →
   „11,40 € / 15,00 €“ → Neustart → zweite Feier bei 15,40 € → „15,40 € /
   20,00 €“) und der bestehende Ablauf-Test erwartet nach der Feier jetzt
-  „5,00 € / 10,00 €“ statt „5,00 € / 5,00 €“ (altes Verhalten
-  festgeschrieben, nicht abgeschwächt). Goldens unverändert – die
+  „5,00 € / 10,00 €“ statt „5,00 € / 5,00 €“. Goldens unverändert – die
   Bank-Goldens in `test/ui` und `test/langsam` zeigen die Bank vor dem Ziel
   bzw. mit offener Feier (5,00 € / 5,00 €) und laufen mit den bestehenden
   Bildern grün. `flutter analyze` ohne Befund, `flutter test test/unit`,
-  `test/ui` und `--tags langsam` grün. Fünf Tests in vier Abnahme-Dateien
-  schreiben das alte Verhalten fest (Text „… / 5,00 €“ bzw.
-  `sparzielErreicht == true` **nach** der Feier) und werden der Rolle Test
-  zur Anpassung übergeben: `test/abnahme/bank_test.dart` („5,00 € /
-  5,00 €“ → „5,00 € / 10,00 €“), `test/abnahme/minispiele_test.dart`
-  („5,00 € / 5,00 €“ → „5,00 € / 10,00 €“, „7,60 € / 5,00 €“ → „7,60 € /
-  10,00 €“), `test/abnahme/speichern_test.dart` („29,90 € / 5,00 €“ →
-  „29,90 € / 30,00 €“), `test/abnahme/ui2t3_ap3_overlay_screens_test.dart`
-  („20,20 € / 5,00 €“ → „20,20 € / 25,00 €“); der Abnahmetest zum Ablauf
-  (K4) gehört der Rolle Test und steht noch aus; alle übrigen
-  Abnahme-Tests laufen grün.
+  `test/ui`, `test/langsam` und `test/fehlerberichte_test.dart` grün. Fünf
+  Abnahme-Tests in vier Dateien schreiben das alte Verhalten fest (Text
+  „… / 5,00 €“ bzw. `sparzielErreicht == true` **nach** der Feier) und
+  schreiben `flutter test --exclude-tags langsam` damit rot; sie gehören der
+  Rolle Test und werden ihr zur Anpassung übergeben (neue Werte):
+  `test/abnahme/bank_test.dart` (nach „Juhu!“ „5,00 € / 5,00 €“ → „5,00 € /
+  10,00 €“), `test/abnahme/minispiele_test.dart` („5,00 € / 5,00 €“ →
+  „5,00 € / 10,00 €“ und „7,60 € / 5,00 €“ → „7,60 € / 10,00 €“,
+  `sparzielErreicht` danach false), `test/abnahme/speichern_test.dart`
+  („29,90 € / 5,00 €“ → „29,90 € / 30,00 €“),
+  `test/abnahme/ui2t3_ap3_overlay_screens_test.dart` („20,20 € / 5,00 €“ →
+  „20,20 € / 25,00 €“). Der Abnahmetest zum Ablauf (K4) in einer eigenen
+  Datei unter `test/abnahme/` gehört ebenfalls der Rolle Test und steht
+  noch aus (Vorlage: der Ablauf-Test in `test/ui/bank_ui_test.dart`).
 
 - **AP2 – Haus nur noch zur Spielwelt oder zum Start** (Issue „Haus-Symbol
   bedeutet mal Start, mal einen Schritt zurück“, umgesetzt): Alle Knöpfe mit
