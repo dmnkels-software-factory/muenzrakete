@@ -216,7 +216,8 @@ class GameState extends ChangeNotifier {
   /// jeder Feier liegt es in Schritten von [_sparzielSchrittCent] über dem
   /// Stand ([sparzielGefeiert], Issue „Sparziel bleibt nach der Feier bei
   /// 5 €“, AP1). Es liegt immer strikt über dem Stand, solange kein neues
-  /// Ziel erreicht ist.
+  /// Ziel erreicht ist. Alte Spielstände über dem Ziel hebt [laden] beim
+  /// Laden genauso an, wenn ihr Ziel schon gefeiert war (AP2).
   int sparzielCent;
   int sterne;
   int xp;
@@ -448,8 +449,9 @@ class GameState extends ChangeNotifier {
   /// `while (sparzielCent <= sparschweinCent) sparzielCent += Schritt;`.
   /// Liegt der Stand genau auf dem Ziel, hebt auch das an (15,00 € bei
   /// 15,00 € Ziel werden 20,00 €). Ohne Speichern und Benachrichtigen – das
-  /// macht der Aufrufer ([sparzielGefeiert]). Idempotent: Liegt das Ziel schon
-  /// über dem Stand, ändert sich nichts.
+  /// machen die Aufrufer ([sparzielGefeiert] nach der Feier, [laden] für
+  /// alte Spielstände, AP2). Idempotent: Liegt das Ziel schon über dem
+  /// Stand, ändert sich nichts.
   void _sparzielAnheben() {
     while (sparzielCent <= sparschweinCent) {
       sparzielCent += _sparzielSchrittCent;
@@ -755,6 +757,20 @@ class GameState extends ChangeNotifier {
   /// mehrere Teile einer Kategorie angezogen, behält der geladene Stand nur
   /// das zuletzt angezogene (siehe [einTeilJeKategorie]); diese Reduktion
   /// wird hier dauerhaft gesichert.
+  ///
+  /// Anhebung alter Spielstände über dem Sparziel (Issue „Sparziel bleibt
+  /// nach der Feier bei 5 €“, AP2, K6/K7): Vor AP1 ließ die Feier das Ziel
+  /// für immer bei 5,00 €, der Stand stieg darüber („11,40 € / 5,00 €“),
+  /// ohne dass je wieder gefeiert wurde. Liegt der geladene Stand **über
+  /// dem Ziel** (`sparschweinCent >= sparzielCent`) und war das Ziel **schon
+  /// gefeiert** (`sparzielUngefeiert == false`), hebt das Laden das Ziel mit
+  /// derselben Schleife wie [sparzielGefeiert] an ([_sparzielAnheben]:
+  /// 11,40 € bei 5,00 € → 15,00 €) und sichert es. Ein noch ungefeiertes
+  /// Ziel (`sparzielUngefeiert == true`) bleibt unverändert, damit die
+  /// ausstehende Feier erhalten bleibt – sie hebt das Ziel dann (AP1). Die
+  /// Anhebung ist idempotent: Erneutes Laden ändert nichts und schreibt
+  /// nicht. Beide Korrekturen (Outfit-Reduktion, Sparziel) teilen sich
+  /// einen Speichervorgang.
   static Future<GameState> laden(PersistenceService persistenz) async {
     try {
       final daten = await persistenz.load();
@@ -766,9 +782,18 @@ class GameState extends ChangeNotifier {
       // Reduktion alter Spielstände (AP7) dauerhaft sichern – ohne erneute
       // Protokollierung eines defekten Felds (das hat ausJson schon getan).
       final angezogen = daten['outfitAngelegt'];
-      if (angezogen is List &&
+      final outfitReduziert =
+          angezogen is List &&
           angezogen.whereType<String>().toSet().length !=
-              stand.outfitAngelegt.length) {
+              stand.outfitAngelegt.length;
+      // Sparziel (AP2, K6/K7): Nur ein schon gefeiertes Ziel über dem Stand
+      // wird angehoben – [sparzielErreicht] ist `sparschweinCent >=
+      // sparzielCent`. Weil das Ziel dann nicht über dem Stand liegt, läuft
+      // die Schleife mindestens einmal: Das Ziel ändert sich sicher.
+      final sparzielAnheben =
+          stand.sparzielErreicht && !stand.sparzielUngefeiert;
+      if (sparzielAnheben) stand._sparzielAnheben();
+      if (outfitReduziert || sparzielAnheben) {
         await stand._speichern();
       }
       return stand;

@@ -615,4 +615,130 @@ void main() {
       waechter.pruefen();
     },
   );
+
+  // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP2, K6/K7): Alte
+  // Spielstände über dem Ziel werden beim Laden angehoben. Vor AP1 ließ die
+  // Feier das Ziel bei 5,00 € – so stand die Bank dauerhaft auf „11,40 € /
+  // 5,00 €“. Ein schon gefeiertes Ziel hebt das Laden auf 15,00 € (K6); ein
+  // noch ungefeiertes bleibt für die Feier erhalten (K7) – erst „Juhu!“
+  // hebt es (AP1).
+  testWidgets(
+    'Bank: Ein alter Spielstand über dem Ziel (11,40 € bei 5,00 €, schon '
+    'gefeiert) lädt mit Ziel 15,00 € und zeigt „11,40 € / 15,00 €“ ohne Feier, '
+    'auch nach erneutem Start; mit noch ungefeiertem Ziel erscheint die Feier '
+    'wie gewohnt und hebt das Ziel erst danach (Issue „Sparziel bleibt nach der '
+    'Feier bei 5 €“, AP2, K6–K7)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, const Size(1280, 800));
+
+      /// Der Fall aus dem Issue als gespeicherter Stand: 11,40 € im Schwein,
+      /// Ziel 5,00 €, Charakter mit Alter 7 (direkter Start in der Spielwelt).
+      Map<String, Object?> spielstand({required bool ungefeiert}) =>
+          GameState(
+            character: const Character(),
+            alter: 7,
+            taschengeldCent: 0,
+            sparschweinCent: 1140,
+            sparzielCent: 500,
+            sparzielUngefeiert: ungefeiert,
+          ).toJson();
+
+      /// Startet die App frisch aus [persistenz] (eine neue [sitzung] wirkt
+      /// wie ein App-Neustart, AK32) und öffnet die Bank.
+      Future<void> bankOeffnen(
+        InMemoryPersistence persistenz, {
+        int sitzung = 0,
+      }) async {
+        await tester.pumpWidget(
+          MuenzRaketeApp(
+            sound: FakeSoundService(),
+            sprache: FakeSpeechService(),
+            persistenz: persistenz,
+            sitzung: sitzung,
+          ),
+        );
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        await tester.tap(find.byKey(const Key('ort_karte_bank')));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(
+          find.byKey(const Key('ort_screen_bank')),
+          findsOneWidget,
+          reason: 'Die Bank-Kachel muss die Bank öffnen.',
+        );
+      }
+
+      // 1) K6: Das Ziel war schon gefeiert (so hat die App vor AP1 jeden
+      //    Stand über dem Ziel geschrieben) – beim Laden wird es auf 15,00 €
+      //    angehoben, die Bank zeigt den Stand gegen das neue Ziel und feiert
+      //    das alte Ziel nicht nach.
+      final gefeiert = InMemoryPersistence();
+      await gefeiert.save(spielstand(ungefeiert: false));
+      await bankOeffnen(gefeiert);
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsNothing,
+        reason: 'K6: Das alte Ziel war gefeiert – keine nachgeholte Feier.',
+      );
+      expect(
+        find.text('11,40 € / 15,00 €'),
+        findsOneWidget,
+        reason: 'K6: Das Ziel ist beim Laden auf 15,00 € angehoben – nicht '
+            'mehr „11,40 € / 5,00 €“.',
+      );
+      pruefen(tester, muenzeImSack: false);
+      waechter.pruefen();
+      expect(
+        (await gefeiert.load())!['sparzielCent'],
+        1500,
+        reason: 'K6: Die Anhebung ist mit dem Laden gesichert.',
+      );
+
+      // 2) K6: „auch nach erneutem Laden“ – Neustart, unverändert.
+      await bankOeffnen(gefeiert, sitzung: 1);
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsNothing,
+        reason: 'K6: Auch nach dem Neustart kommt keine Feier.',
+      );
+      expect(
+        find.text('11,40 € / 15,00 €'),
+        findsOneWidget,
+        reason: 'K6: Das angehobene Ziel überlebt den erneuten Start.',
+      );
+
+      // 3) K7: Das Ziel ist noch ungefeiert (Feier stand aus) – das Laden
+      //    lässt es bei 5,00 €, die Feier erscheint wie gewohnt, und erst
+      //    „Juhu!“ hebt das Ziel (AP1) auf 15,00 €.
+      final offen = InMemoryPersistence();
+      await offen.save(spielstand(ungefeiert: true));
+      await bankOeffnen(offen);
+      expect(
+        (await offen.load())!['sparzielCent'],
+        500,
+        reason: 'K7: Das Laden hat das ungefeierte Ziel nicht angehoben.',
+      );
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsOneWidget,
+        reason: 'K7: Die ausstehende Feier erscheint wie gewohnt.',
+      );
+      await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('sparziel_feier')), findsNothing);
+      expect(
+        find.text('11,40 € / 15,00 €'),
+        findsOneWidget,
+        reason: 'K7: Danach ist das Ziel 15,00 € – wie nach jeder Feier.',
+      );
+      expect(
+        (await offen.load())!['sparzielCent'],
+        1500,
+        reason: 'K7: Das neue Ziel ist gespeichert.',
+      );
+      pruefen(tester, muenzeImSack: false);
+      waechter.pruefen();
+    },
+  );
 }

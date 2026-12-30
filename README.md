@@ -796,7 +796,9 @@ lib/
                                 sparzielGefeiert hebt das Sparziel in
                                 5,00-€-Schritten über den Stand
                                 (_sparzielSchrittCent – Issue „Sparziel bleibt
-                                nach der Feier bei 5 €“, AP1)
+                                nach der Feier bei 5 €“, AP1); laden hebt das
+                                Ziel eines schon gefeierten Altstands über
+                                dem Ziel genauso an und sichert es (AP2)
     state/alter_stufe.dart      Alter des Kindes (Issue „Sechs neue Welten“,
                                 AP2): wahlbare Alter 6–10, istGueltigesAlter,
                                 Altersstufe (6–7, 8–9, 10) und
@@ -1758,6 +1760,35 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP2 – Alte Spielstände über dem Ziel werden beim Laden angehoben** (Issue
+  „Sparziel bleibt nach der Feier bei 5 €, Anzeige z. B. ‚11,40 € /
+  5,00 €‘“, umgesetzt): `GameState.laden()` in
+  `lib/core/state/game_state.dart` hebt nach dem Lesen das Sparziel eines
+  Altstands an, der **über dem Ziel** liegt (`sparschweinCent >=
+  sparzielCent`) und dessen Ziel **schon gefeiert** war
+  (`sparzielUngefeiert == false`) – mit derselben Schleife wie nach der
+  Feier (`_sparzielAnheben`, 5,00-€-Schritte strikt über den Stand) – und
+  sichert es; ein noch ungefeiertes Ziel bleibt unverändert, damit die
+  ausstehende Feier erhalten bleibt (erst „Juhu!“ hebt es, AP1). Der Fall
+  aus dem Issue: Ein Spielstand mit 11,40 €, Ziel 5,00 € und gefeiertem Ziel
+  lädt mit Ziel 15,00 €, die Bank zeigt „11,40 € / 15,00 €“ ohne Feier –
+  auch nach erneutem Start (idempotent, dann ohne Schreibvorgang); mit noch
+  ungefeiertem Ziel bleibt es bei 5,00 €, die Feier erscheint wie gewohnt,
+  danach ist das Ziel 15,00 €. Ein Stand unter dem Ziel oder mit Ziel über
+  dem Stand wird nicht angefasst; ein exakter Treffer (15,00 € bei 15,00 €)
+  hebt ebenfalls an (20,00 €); fehlt das Feld `sparzielUngefeiert` (Version
+  1), gilt das Ziel als gefeiert. Die Anhebung teilt sich mit der Outfit-
+  Reduktion (AP7 der UI-Überholung 2) einen Speichervorgang. Nicht geändert
+  (eigenes Paket): die Anzeige-Klemme während der offenen Feier (AP3) – bei
+  offener Feier zeigt die Bank weiter „11,40 € / 5,00 €“; `bank.dart`,
+  Feier, Goldens, Pakete, Theme-Werte. Tests: `test/unit/kern_modell_test.dart`
+  mit einer neuen Gruppe „Sparziel beim Laden“ (K6, K7, exakter Treffer,
+  mehrere Schritte, Stand unter dem Ziel ohne Schreibvorgang, Altstand
+  ohne Flag); `test/ui/bank_ui_test.dart` mit einem neuen Test in der App
+  (Altstand laden → „11,40 € / 15,00 €“ ohne Feier → Neustart unverändert;
+  ungefeiertes Ziel → Feier → „11,40 € / 15,00 €“). `flutter analyze` ohne
+  Befund; `flutter test --exclude-tags langsam` grün (in Teilläufen). Der
+  Abnahmetest für K6/K7 in `test/abnahme/` liegt bei der Rolle Test.
 - **AP1 – Nach der Feier startet ein neues, höheres Sparziel** (Issue
   „Sparziel bleibt nach der Feier bei 5 €, Anzeige z. B. ‚11,40 € /
   5,00 €‘“, umgesetzt): `sparzielGefeiert()` in
