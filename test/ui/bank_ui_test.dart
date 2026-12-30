@@ -1,7 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show RenderBox;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Padding, Rect, Size;
+import 'package:material_ui/material_ui.dart'
+    show
+        BoxDecoration,
+        Container,
+        LinearGradient,
+        Padding,
+        Rect,
+        Size,
+        Text;
 import 'package:muenzrakete/app.dart';
 import 'package:muenzrakete/core/services/persistence.dart';
 import 'package:muenzrakete/core/services/sound.dart';
@@ -738,6 +746,209 @@ void main() {
         reason: 'K7: Das neue Ziel ist gespeichert.',
       );
       pruefen(tester, muenzeImSack: false);
+      waechter.pruefen();
+    },
+  );
+
+  // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP3, K8): Solange die
+  // Feier offen ist, zeigt die Sparziel-Zeile links nie mehr als das Ziel.
+  // Vor AP3 stand da der Stand über dem Ziel („11,40 € / 5,00 €“ – das Bild
+  // aus dem Issue); jetzt „5,00 € / 5,00 €“. Rechter Betrag und Balken
+  // bleiben unverändert, nach „Juhu!“ zeigt die Zeile den Stand gegen das
+  // neue Ziel (AP1) – die Klemme greift nicht mehr.
+  testWidgets(
+    'Bank: Solange die Feier offen ist, zeigt die Sparziel-Zeile links nie '
+    'mehr als das Ziel („5,00 € / 5,00 €“ statt „11,40 € / 5,00 €“), der '
+    'Balken bleibt voll, und nach „Juhu!“ steht „11,40 € / 15,00 €“ (Issue '
+    '„Sparziel bleibt nach der Feier bei 5 €“, AP3, K8)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, const Size(1280, 800));
+
+      /// Füllstand des Fortschrittsbalkens der Sparziel-Anzeige (Stopp des
+      /// Gold-Farbbands, 0 bis 1) – die Klemme darf ihn nicht verändern.
+      double balkenFuellung() {
+        for (final container in tester.widgetList<Container>(
+          find.descendant(
+            of: find.byKey(const Key('sparziel_anzeige')),
+            matching: find.byType(Container),
+          ),
+        )) {
+          final deko = container.decoration;
+          final farbverlauf = deko is BoxDecoration ? deko.gradient : null;
+          if (farbverlauf is LinearGradient) return farbverlauf.stops!.first;
+        }
+        fail('Die Sparziel-Anzeige hat keinen Fortschrittsbalken mit Farbband.');
+      }
+
+      String sparzielZeile() => tester
+          .widget<Text>(find.byKey(const Key('sparziel_betrag')))
+          .data!;
+
+      // Der Fall aus dem Issue als gespeicherter Stand: 11,40 € im Schwein,
+      // Ziel 5,00 €, Feier offen; Charakter mit Alter 7 (direkter Start).
+      final persistenz = InMemoryPersistence();
+      await persistenz.save(
+        GameState(
+          character: const Character(),
+          alter: 7,
+          sparschweinCent: 1140,
+          sparzielCent: 500,
+          sparzielUngefeiert: true,
+        ).toJson(),
+      );
+      await tester.pumpWidget(
+        MuenzRaketeApp(
+          sound: FakeSoundService(),
+          sprache: FakeSpeechService(),
+          persistenz: persistenz,
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const Key('ort_karte_bank')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('ort_screen_bank')),
+        findsOneWidget,
+        reason: 'Die Bank-Kachel muss die Bank öffnen.',
+      );
+
+      // 1) K8: Die Feier steht offen; links steht höchstens das Ziel.
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsOneWidget,
+        reason: 'K8: Die Feier zum erreichten Ziel steht offen.',
+      );
+      expect(
+        sparzielZeile(),
+        '5,00 € / 5,00 €',
+        reason:
+            'K8: Links steht nie mehr als das Ziel – der Stand (11,40 €) '
+            'ist geklemmt, solange die Feier offen ist.',
+      );
+      expect(
+        find.text('11,40 € / 5,00 €'),
+        findsNothing,
+        reason: 'K8: Die Anzeige aus dem Issue erscheint nicht mehr.',
+      );
+      expect(
+        balkenFuellung(),
+        1.0,
+        reason: 'K8: Der Balken bleibt voll – die Klemme ändert nur links.',
+      );
+      // Die Klemme ist reine Anzeige: Der Spielstand trägt weiter den Stand.
+      expect(
+        (await persistenz.load())!['sparschweinCent'],
+        1140,
+        reason: 'K8: Der Stand im Schwein bleibt bei 11,40 €.',
+      );
+      expect(
+        (await persistenz.load())!['sparzielCent'],
+        500,
+        reason: 'K8: Das Ziel bleibt bis „Juhu!“ bei 5,00 €.',
+      );
+      waechter.pruefen();
+
+      // 2) „Juhu!“: Das Ziel steht über dem Stand (AP1), die Zeile zeigt den
+      //    Stand gegen das neue Ziel, der Balken bei 76 %.
+      await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('sparziel_feier')), findsNothing);
+      expect(
+        sparzielZeile(),
+        '11,40 € / 15,00 €',
+        reason:
+            'K8: Nach der Feier steht der Stand gegen das neue Ziel '
+            '(500 → 1000 → 1500) – nicht mehr geklemmt.',
+      );
+      expect(
+        find.text('5,00 € / 5,00 €'),
+        findsNothing,
+        reason: 'K8: Der geklemmte Zustand ist mit der Feier vorbei.',
+      );
+      expect(
+        balkenFuellung(),
+        closeTo(1140 / 1500, 0.001),
+        reason: 'K8: Der Balken füllt sich Richtung 15,00 € (76 %).',
+      );
+      pruefen(tester, muenzeImSack: false);
+      waechter.pruefen();
+
+      // 3) Neustart: keine Feier, weiter „11,40 € / 15,00 €“.
+      await tester.pumpWidget(
+        MuenzRaketeApp(
+          sound: FakeSoundService(),
+          sprache: FakeSpeechService(),
+          persistenz: persistenz,
+          sitzung: 1,
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const Key('ort_karte_bank')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsNothing,
+        reason: 'K8: Nach dem Neustart kommt die bestätigte Feier nicht wieder.',
+      );
+      expect(
+        sparzielZeile(),
+        '11,40 € / 15,00 €',
+        reason: 'K8: Das neue Ziel von 15,00 € überlebt den Neustart.',
+      );
+    },
+  );
+
+  // K8, exakter Treffer und Stand unter dem Ziel: Die Klemme ändert nur,
+  // was über dem Ziel läge. Liegt der Stand genau auf dem Ziel (Feier offen)
+  // oder darunter (keine Feier), zeigt die Zeile den Stand wie bisher.
+  testWidgets(
+    'Bank: Die Anzeige-Klemme ändert nichts, wenn der Stand nicht über dem '
+    'Ziel liegt – exakter Treffer „5,00 € / 5,00 €“ mit offener Feier, '
+    'darunter „2,00 € / 5,00 €“ ohne Feier (Issue „Sparziel bleibt nach der '
+    'Feier bei 5 €“, AP3, K8)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, const Size(1280, 800));
+
+      String sparzielZeile() => tester
+          .widget<Text>(find.byKey(const Key('sparziel_betrag')))
+          .data!;
+
+      // Exakter Treffer: 5,00 € im Schwein, Ziel 5,00 €, Feier offen.
+      await bankOeffnen(
+        tester,
+        sparschweinCent: 500,
+        sparzielCent: 500,
+        sparzielUngefeiert: true,
+      );
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsOneWidget,
+        reason: 'K8: Das genau erreichte Ziel wird gefeiert.',
+      );
+      expect(
+        sparzielZeile(),
+        '5,00 € / 5,00 €',
+        reason:
+            'K8: Liegt der Stand nicht über dem Ziel, zeigt die Klemme den '
+            'Stand unverändert an.',
+      );
+
+      // Stand unter dem Ziel: keine Feier, die Zeile zeigt den Stand.
+      await bankOeffnen(tester, sparschweinCent: 200, sparzielCent: 500);
+      expect(
+        find.byKey(const Key('sparziel_feier')),
+        findsNothing,
+        reason: 'K8: Unter dem Ziel steht keine Feier.',
+      );
+      expect(
+        sparzielZeile(),
+        '2,00 € / 5,00 €',
+        reason: 'K8: Unter dem Ziel zeigt die Zeile den Stand wie bisher.',
+      );
       waechter.pruefen();
     },
   );

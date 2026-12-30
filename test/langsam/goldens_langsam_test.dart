@@ -280,6 +280,76 @@ void main() {
         matchesGoldenFile('../ui/goldens/bank_feier_quer_1280x800.png'),
       );
     });
+
+    // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP3, K8): derselbe
+    // Ablauf wie im normalen Lauf – 11,40 € über dem 5,00-€-Ziel, Feier
+    // offen, die Sparziel-Zeile links geklemmt („5,00 € / 5,00 €“).
+    testWidgets(
+      'Golden Bank: Sparziel-Feier über dem Ziel (Anzeige geklemmt) — quer_1280x800',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, aufloesung.groesse);
+        await bankOeffnen(
+          tester,
+          sparschweinCent: 1140,
+          sparzielCent: 500,
+          sparzielUngefeiert: true,
+        );
+        await pumpeFuerGolden(tester);
+        waechter.pruefen();
+        expect(find.byKey(const Key('sparziel_feier')), findsOneWidget);
+        expect(
+          find.text('5,00 € / 5,00 €'),
+          findsOneWidget,
+          reason: 'K8: Links steht höchstens das Ziel, solange die Feier '
+              'offen ist.',
+        );
+        erwarteErweiterteLayoutRegeln(
+          tester,
+          wo: 'Golden Bank: Sparziel-Feier über dem Ziel — quer_1280x800',
+        );
+
+        await expectLater(
+          find.byKey(const Key('ort_screen_bank')),
+          matchesGoldenFile('../ui/goldens/bank_feier_klemme_quer_1280x800.png'),
+        );
+      },
+    );
+
+    // Derselbe Stand nach „Juhu!“: „11,40 € / 15,00 €“ (AP1), Balken 76 %.
+    testWidgets('Golden Bank: Neues Ziel nach der Feier — quer_1280x800', (
+      tester,
+    ) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, aufloesung.groesse);
+      await bankOeffnen(
+        tester,
+        sparschweinCent: 1140,
+        sparzielCent: 500,
+        sparzielUngefeiert: true,
+      );
+      await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await pumpeFuerGolden(tester);
+      waechter.pruefen();
+      expect(find.byKey(const Key('sparziel_feier')), findsNothing);
+      expect(
+        find.text('11,40 € / 15,00 €'),
+        findsOneWidget,
+        reason: 'K8: Nach der Feier steht der Stand gegen das neue Ziel.',
+      );
+      erwarteErweiterteLayoutRegeln(
+        tester,
+        wo: 'Golden Bank: Neues Ziel nach der Feier — quer_1280x800',
+      );
+
+      await expectLater(
+        find.byKey(const Key('ort_screen_bank')),
+        matchesGoldenFile('../ui/goldens/bank_neues_ziel_quer_1280x800.png'),
+      );
+    });
   });
 
   group('Goldens (langsam): Belohnung', () {

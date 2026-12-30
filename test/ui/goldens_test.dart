@@ -49,7 +49,10 @@ import 'helpers/ui_checks.dart';
 ///   Auswahl-Karte des Minispiels.
 /// - Bank-Screen „Sparschwein/Bank“ (UI-Überholung AP4, Kriterium 14):
 ///   Spielstand mit 2,00 € Taschengeld, leerem Sparschwein und 5,00-€-Sparziel
-///   – dazu die Sparziel-Feier.
+///   – dazu die Sparziel-Feier; seit Issue „Sparziel bleibt nach der Feier
+///   bei 5 €“ (AP3, K8) außerdem die Feier über einem Stand über dem Ziel
+///   (Anzeige links geklemmt: „5,00 € / 5,00 €“) und die Bank mit dem neuen
+///   Ziel nach der Feier („11,40 € / 15,00 €“).
 /// - Belohnungs-Momente (UI-Überholung AP5, Kriterium 17): kompletter Einkauf
 ///   (Apfel, mit 2 € bezahlt, Wechselgeld geholt) ohne Fehler → drei Sterne,
 ///   volle XP- und Geld-Zähler; dazu die Level-Feier über der Spielwelt.
@@ -552,6 +555,83 @@ void main() {
       await expectLater(
         find.byKey(const Key('ort_screen_bank')),
         matchesGoldenFile('goldens/bank_feier_quer_1920x1200.png'),
+      );
+    });
+
+    // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP3, K8): Der Fall aus
+    // dem Issue – 11,40 € im Schwein über dem 5,00-€-Ziel, Feier offen. Die
+    // Sparziel-Zeile zeigt links nie mehr als das Ziel („5,00 € / 5,00 €“
+    // statt „11,40 € / 5,00 €“), der Balken bleibt voll.
+    testWidgets(
+      'Golden Bank: Sparziel-Feier über dem Ziel (Anzeige geklemmt) — quer_1920x1200',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, aufloesungNormal.groesse);
+        await bankOeffnen(
+          tester,
+          sparschweinCent: 1140,
+          sparzielCent: 500,
+          sparzielUngefeiert: true,
+        );
+        await pumpeFuerGolden(tester);
+        waechter.pruefen();
+        expect(find.byKey(const Key('sparziel_feier')), findsOneWidget);
+        expect(
+          find.text('5,00 € / 5,00 €'),
+          findsOneWidget,
+          reason: 'K8: Links steht höchstens das Ziel, solange die Feier '
+              'offen ist.',
+        );
+        expect(
+          find.text('11,40 € / 5,00 €'),
+          findsNothing,
+          reason: 'K8: Der Stand über dem Ziel erscheint links nicht.',
+        );
+        erwarteErweiterteLayoutRegeln(
+          tester,
+          wo: 'Golden Bank: Sparziel-Feier über dem Ziel — quer_1920x1200',
+        );
+
+        await expectLater(
+          find.byKey(const Key('ort_screen_bank')),
+          matchesGoldenFile('goldens/bank_feier_klemme_quer_1920x1200.png'),
+        );
+      },
+    );
+
+    // Derselbe Stand nach „Juhu!“: Das Ziel liegt in 5,00-€-Schritten über
+    // dem Stand (AP1) – „11,40 € / 15,00 €“, Balken bei 76 %.
+    testWidgets('Golden Bank: Neues Ziel nach der Feier — quer_1920x1200', (
+      tester,
+    ) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, aufloesungNormal.groesse);
+      await bankOeffnen(
+        tester,
+        sparschweinCent: 1140,
+        sparzielCent: 500,
+        sparzielUngefeiert: true,
+      );
+      await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await pumpeFuerGolden(tester);
+      waechter.pruefen();
+      expect(find.byKey(const Key('sparziel_feier')), findsNothing);
+      expect(
+        find.text('11,40 € / 15,00 €'),
+        findsOneWidget,
+        reason: 'K8: Nach der Feier steht der Stand gegen das neue Ziel.',
+      );
+      erwarteErweiterteLayoutRegeln(
+        tester,
+        wo: 'Golden Bank: Neues Ziel nach der Feier — quer_1920x1200',
+      );
+
+      await expectLater(
+        find.byKey(const Key('ort_screen_bank')),
+        matchesGoldenFile('goldens/bank_neues_ziel_quer_1920x1200.png'),
       );
     });
   });

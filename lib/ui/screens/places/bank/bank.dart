@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show min;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -315,6 +316,17 @@ class _BankSzeneState extends State<BankSzene> {
     final fortschritt = ziel <= 0
         ? 0.0
         : (gespart / ziel).clamp(0.0, 1.0).toDouble();
+    // Anzeige-Klemme (Issue „Sparziel bleibt nach der Feier bei 5 €“, AP3,
+    // K8): Solange die Feier offen ist (sparzielUngefeiert), zeigt die
+    // Sparziel-Zeile links nie mehr als das Ziel – „5,00 € / 5,00 €“ statt
+    // „11,40 € / 5,00 €“. In Cent gerechnet, nie auf formatiertem Text.
+    // Rechter Betrag und Balken bleiben unverändert; nach der Feier liegt
+    // das Ziel über dem Stand (AP1), und die Klemme ändert nichts mehr.
+    // Liegt der Stand nicht über dem Ziel (exakter Treffer), zeigt links
+    // auch die Klemme den Stand.
+    final angezeigt = stand?.sparzielUngefeiert ?? false
+        ? min(gespart, ziel)
+        : gespart;
 
     // Der Geldsack zeigt das eigene Taschengeld als Münzen und Scheine.
     final sackStuecke = Geld.stueckeln(taschengeld);
@@ -341,7 +353,7 @@ class _BankSzeneState extends State<BankSzene> {
               .toDouble();
           final sparziel = _sparzielAnzeige(
             ziel: ziel,
-            gespart: gespart,
+            angezeigt: angezeigt,
             fortschritt: fortschritt,
             kompakt: true,
           );
@@ -383,7 +395,7 @@ class _BankSzeneState extends State<BankSzene> {
             .toDouble();
         final sparziel = _sparzielAnzeige(
           ziel: ziel,
-          gespart: gespart,
+          angezeigt: angezeigt,
           fortschritt: fortschritt,
           kompakt: false,
         );
@@ -449,13 +461,18 @@ class _BankSzeneState extends State<BankSzene> {
   }
 
   /// Sparziel-Anzeige (der „Kontostand“ der Bank, Entwurf Abschnitt 4):
-  /// Geschenk-Piktogramm, Fortschrittsbalken und Betrag (gespart / Ziel) in
+  /// Geschenk-Piktogramm, Fortschrittsbalken und Betrag (links / Ziel) in
   /// Display-Größe – der Kontostand aktualisiert sich mit jeder Einzahlung
   /// sofort (AK24) und ist ohne Lesekenntnisse als wachsender Balken und
   /// Münzstapel im Schwein sichtbar.
+  ///
+  /// [angezeigt] ist der linke Betrag in Cent: der Stand, während die Feier
+  /// offen ist aber höchstens das Ziel (Anzeige-Klemme, AP3 – siehe
+  /// [build]); der Balken ([fortschritt]) und der rechte Betrag ([ziel])
+  /// bleiben davon unberührt.
   Widget _sparzielAnzeige({
     required int ziel,
-    required int gespart,
+    required int angezeigt,
     required double fortschritt,
     required bool kompakt,
   }) {
@@ -515,7 +532,7 @@ class _BankSzeneState extends State<BankSzene> {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         key: const Key('sparziel_betrag'),
-                        '${Geld.anzeigen(gespart)} / ${Geld.anzeigen(ziel)}',
+                        '${Geld.anzeigen(angezeigt)} / ${Geld.anzeigen(ziel)}',
                         style: kompakt ? AppText.fliessFett : AppText.display,
                       ),
                     ),

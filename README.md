@@ -425,9 +425,13 @@ Goldens sind umgebungsabhängig (Fonts, Renderer): sie werden ausschließlich
 in der Werksumgebung erzeugt und committet, in der auch geprüft wird.
 
 **Stand der Goldens (aktuell):** Die Vergleichsbilder liegen unter
-`test/ui/goldens/` – 36 Dateien, alle im Querformat: je Screen und Größe ein
-Bild in 1280×800 und 1920×1200 (24 Dateien; seit AP1 des Issues „Testsuite
-verschlanken“ auch die Sparziel-Feier und die Level-Feier in 1920×1200) plus
+`test/ui/goldens/` – 45 Dateien, alle im Querformat: je Screen und Größe ein
+Bild in 1280×800 und 1920×1200 (36 Dateien für 18 Screens; seit AP1 des
+Issues „Testsuite verschlanken“ auch die Sparziel-Feier und die Level-Feier;
+seit AP3 des Issues „Sparziel bleibt nach der Feier bei 5 €“ die
+Sparziel-Feier über einem Stand über dem Ziel mit geklemmter Anzeige
+`bank_feier_klemme_quer_<größe>.png` und die Bank mit dem neuen Ziel nach der
+Feier `bank_neues_ziel_quer_<größe>.png`) plus
 seit AP4 des Issues „UI-Überholung 2 – Teil 3“ je drei Phone-Quer-Goldens
 (844×390, 926×428, 736×414 dp mit Safe-Area-Insets 47/24/34 dp) für „Münzen
 sortieren“ (`minispiel_geldstadt_quer_<größe>.png`, vier Kisten) und den
@@ -1096,7 +1100,10 @@ lib/
                                 Kontostand, Geldsack zum Einzahlen und
                                 Sparschwein (AP7; responsive Anordnung; 12 dp
                                 zwischen Kopfzeile, Szene, Startkarte und
-                                Kosmo-Leiste – AP8 der UI-Überholung 2, Teil 2)
+                                Kosmo-Leiste – AP8 der UI-Überholung 2, Teil
+                                2); die Sparziel-Zeile zeigt links bei offener
+                                Feier höchstens das Ziel (Issue „Sparziel
+                                bleibt nach der Feier bei 5 €“, AP3)
     screens/minigames/geldstadt/  Minispiel „Münzen sortieren“: zuordnen und
                                 sortieren per Drag-and-drop (AP5; Gestalt
                                 UI-Überholung AP2; Kisten und Regal-Fächer
@@ -1760,6 +1767,54 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP3 – Bank-Anzeige zeigt nie mehr als das Ziel** (Issue „Sparziel bleibt
+  nach der Feier bei 5 €, Anzeige z. B. ‚11,40 € / 5,00 €‘“, umgesetzt):
+  `_BankSzeneState` in `lib/ui/screens/places/bank/bank.dart` rechnet für die
+  Sparziel-Zeile den linken Betrag als `min(gespart, ziel)` in Cent, solange
+  die Feier offen ist (`sparzielUngefeiert == true`) – aus dem Bild des
+  Issues („11,40 € / 5,00 €“ hinter der offenen Feier) wird „5,00 € /
+  5,00 €“. Rechter Betrag (das Ziel) und Fortschrittsbalken bleiben
+  unverändert (der Balken ist in diesem Zustand voll); die Klemme ist reine
+  Anzeige und schreibt nichts in den Spielstand. Nach „Juhu!“ liegt das Ziel
+  über dem Stand (AP1), und die Zeile zeigt den Stand gegen das neue Ziel
+  („11,40 € / 15,00 €“, Balken 76 %) – auch nach einem Neustart. Liegt der
+  Stand nicht über dem Ziel (exakter Treffer „5,00 € / 5,00 €“, oder darunter
+  ohne Feier), ändert die Klemme nichts. Nicht geändert: `game_state.dart`,
+  die Feier (Ablauf, Texte, Aussehen – ein Hinweis auf das neue Ziel in der
+  Feier bleibt ein eigenes Issue), Theme-Werte, Pakete. Tests: neu
+  `test/abnahme/sparziel_ap3_anzeige_test.dart` (K8: Fall aus dem Issue mit
+  Neustart; 7,60 € über 5,00 €; exakter Treffer; je mit Balken- und
+  Datei-Prüfung, nach `build/abnahme-bilder/` fotografiert);
+  `test/ui/bank_ui_test.dart` mit zwei neuen Tests (Klemme in der App von der
+  offenen Feier bis zum Neustart; Gegenprobe exakter Treffer und Stand unter
+  dem Ziel); `test/ui/helpers/spiel_oeffnen.dart`: `bankOeffnen` nimmt
+  `sparzielUngefeiert`. Goldens: vier neue in `test/ui/goldens/` –
+  `bank_feier_klemme_quer_{1920x1200,1280x800}.png` (Feier offen, links
+  geklemmt „5,00 € / 5,00 €“) und `bank_neues_ziel_quer_{1920x1200,1280x800}.png`
+  (nach der Feier „11,40 € / 15,00 €“), verglichen in
+  `test/ui/goldens_test.dart` (1920×1200) und
+  `test/langsam/goldens_langsam_test.dart` (1280×800); die bisherigen
+  Bank-Goldens (`bank_quer_*` mit „0,00 € / 5,00 €“, `bank_feier_quer_*` mit
+  dem exakten Treffer „5,00 € / 5,00 €“) mit `--update-goldens` neu erzeugt –
+  byte-identisch, weil sie kein Klemm-Fenster zeigen – und alle acht Bilder
+  angesehen (Zeile lesbar, Beträge und Balken stimmig, nichts abgeschnitten).
+  `flutter analyze` ohne Befund; `flutter test --exclude-tags langsam`
+  (in Teilläufen) und `flutter test --tags langsam` bis auf zwei
+  Abnahme-Tests grün, die das alte Verhalten bzw. die alte Golden-Liste
+  festschreiben und der Rolle Test zur Anpassung an Ort und Stelle übergeben
+  werden (Datei- und Testnamen bleiben):
+  `test/abnahme/speichern_test.dart` („AP2 – Speichern serialisieren“, nach
+  dem Neustart mit offener Feier „5,10 € / 5,00 €“ → „5,00 € / 5,00 €“; die
+  Datei-Prüfung `sparschweinCent` bleibt) und
+  `test/abnahme/ui2t2_ap10_goldens_test.dart` („In der Golden-Suite liegt
+  kein Golden eines Screens, der nicht mehr existiert“: die Liste
+  `_geaenderteScreens` kennt die beiden neuen Golden-Screens
+  `bank_feier_klemme_` und `bank_neues_ziel_` noch nicht). Rein Kollateral
+  ist `test/abnahme/struktur_test.dart` (AK18–AK20 lesen die Speichern-Suite
+  von der Platte): Mit allen Dateien im Baum läuft sie grün (35 Tests); sie
+  wird nur rot, solange `speichern_test.dart` zur Prüfung aus dem Baum
+  genommen ist, und ist wieder grün, sobald die Rolle Test die eine
+  Erwartung dort angepasst hat – die Prüfung selbst bleibt unverändert.
 - **AP2 – Alte Spielstände über dem Ziel werden beim Laden angehoben** (Issue
   „Sparziel bleibt nach der Feier bei 5 €, Anzeige z. B. ‚11,40 € /
   5,00 €‘“, umgesetzt): `GameState.laden()` in
@@ -1779,9 +1834,9 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   hebt ebenfalls an (20,00 €); fehlt das Feld `sparzielUngefeiert` (Version
   1), gilt das Ziel als gefeiert. Die Anhebung teilt sich mit der Outfit-
   Reduktion (AP7 der UI-Überholung 2) einen Speichervorgang. Nicht geändert
-  (eigenes Paket): die Anzeige-Klemme während der offenen Feier (AP3) – bei
-  offener Feier zeigt die Bank weiter „11,40 € / 5,00 €“; `bank.dart`,
-  Feier, Goldens, Pakete, Theme-Werte. Tests: `test/unit/kern_modell_test.dart`
+  in diesem Paket: die Anzeige-Klemme während der offenen Feier (AP3, inzwischen
+  umgesetzt – bis dahin zeigte die Bank bei offener Feier „11,40 € / 5,00 €“);
+  `bank.dart`, Feier, Goldens, Pakete, Theme-Werte. Tests: `test/unit/kern_modell_test.dart`
   mit einer neuen Gruppe „Sparziel beim Laden“ (K6, K7, exakter Treffer,
   mehrere Schritte, Stand unter dem Ziel ohne Schreibvorgang, Altstand
   ohne Flag); `test/ui/bank_ui_test.dart` mit einem neuen Test in der App
