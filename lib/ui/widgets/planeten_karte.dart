@@ -10,8 +10,9 @@ import 'symbol_bild.dart';
 /// Welten …“, AP4, R1; Entwurf Abschnitt 4 und 6).
 ///
 /// Zeigt den Planeten in seiner Farbe umgeben vom [FortschrittsRing] (0/3 bis
-/// 3/3) ohne Text – vollständig ohne Lesen erkennbar. Das Touch-Ziel liegt
-/// über [AppTouch.comfort] (68×68 dp) und ist über [RepaintBoundary] isoliert.
+/// 3/3) ohne Text – vollständig ohne Lesen erkennbar. Das Touch-Ziel ist die
+/// ganze Karte (72 bzw. 80 dp, über [AppTouch.comfort]; nur im verkleinerten
+/// kompakten Layout [AppTouch.min]) und über [RepaintBoundary] isoliert.
 ///
 /// Gewählt (Issue „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“,
 /// AP1): Ist [ausgewaehlt] gesetzt (und der Planet nicht gesperrt), ist der
@@ -20,6 +21,11 @@ import 'symbol_bild.dart';
 /// ([AppColors.primaerHell], [AppPlanet.rahmenBreiteGewaehlt]) – die Wahl ist
 /// auf einen Blick erkennbar. Der Name des gewählten Planeten steht einmal
 /// unter der Reihe (im Screen), nicht auf der Karte.
+///
+/// Aufbau der Karte von außen nach innen: der 4-dp-Rand der Karte (bei nicht
+/// gewählten Planeten Luft in der Farbe der Karte, beim gewählten der helle
+/// Rahmen, der diesen Rand ausfüllt) und darin der Ring in seiner Größe –
+/// die Karte misst [kartenGroesse] bzw. [kartenGroesseGewaehlt].
 ///
 /// Gesperrt (AP5, R2, Annahme A5): Ist [gesperrt] gesetzt, ist der Planet
 /// auf 55 % abgedunkelt und zeigt in der Mitte ein Schloss statt der Rakete –
@@ -91,6 +97,9 @@ class PlanetenKarte extends StatelessWidget {
     final komplett = !gesperrt && gesamt > 0 && geschafft >= gesamt;
     // Gewählt und nicht gesperrt: größerer Ring mit hellem Rahmen.
     final gewaehlt = ausgewaehlt && !gesperrt;
+    // Der Rahmen füllt den Rand der Karte (Padding unten) und schrumpft mit
+    // dem Maßstab, wie der Ring: So bleibt die Karte bei jedem Maßstab
+    // kartenGroesseGewaehlt × Maßstab und der Rahmen nie über dem Ring.
     final inhalt = DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -98,7 +107,7 @@ class PlanetenKarte extends StatelessWidget {
         border: gewaehlt
             ? Border.all(
                 color: AppColors.primaerHell,
-                width: AppPlanet.rahmenBreiteGewaehlt,
+                width: AppPlanet.rahmenBreiteGewaehlt * massstab,
               )
             : null,
       ),

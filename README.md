@@ -870,7 +870,11 @@ lib/
                                 Entwurfs mit Vorsatz `cb_`
     widgets/planeten_karte.dart Planet in der Planeten-Leiste (AP4/AP5) mit
                                 FortschrittsRing; gesperrt: 55 % Deckkraft,
-                                Schloss statt Rakete, Semantik mit Hinweis
+                                Schloss statt Rakete, Semantik mit Hinweis;
+                                gewählt: 72-dp-Ring mit 4-dp-Rahmen in
+                                AppColors.primaerHell (AppPlanet), Karte 80 dp
+                                statt 72 dp; `massstab` verkleinert die Karte
+                                als Ganzes (nur das kompakte Phone-Quer)
     widgets/fortschritts_ring.dart  Fortschrittsring 0/3 bis 3/3 (AP4,
                                 CircularProgressIndicator, Füllung 600 ms;
                                 `fuellenAnimieren: false` → sofort
@@ -1057,7 +1061,8 @@ lib/
                                 ist weg), Planeten-Leiste mit
                                 den sieben Welten unter der Kopfzeile (AP4/AP5:
                                 freie wählbar, gesperrte mit Schloss und Kosmo-
-                                Hinweis), Kachel-Raster der Orte der
+                                Hinweis; der gewählte Planet größer mit hellem
+                                Rahmen, sein Name einmal darunter – `planet_name`), Kachel-Raster der Orte der
                                 ausgewählten Welt (bisherige Welt: Registry),
                                 füllt die Fläche bis zur Kosmo-Leiste (AP2),
                                 Kosmo unten
@@ -1215,6 +1220,14 @@ test/unit/minigame_karte_test.dart
                                 starten“, Karte bleibt 96 dp (kompakt 56 dp)
                                 hoch mit dem Namen mittig, `Minigame.schwierigkeit`
                                 unverändert (Registry, Standard, eigene Angabe)
+test/unit/planeten_karte_test.dart
+                                Markierung des gewählten Planeten (Issue
+                                „Planeten ohne sichtbare Namen, Auswahl kaum
+                                erkennbar“, AP1): gelegte Größe des Rings
+                                72 dp (gewählt) bzw. 64 dp, 4-dp-Rahmen in
+                                primaerHell nur am gewählten, gesperrt nie
+                                markiert, Karte 80/72 dp, Maßstab des
+                                kompakten Layouts (Touch-Ziel ≥ 48 dp)
 test/unit/gen_sounds_test.dart Bausteine und Gerüst von tools/gen_sounds.dart
                                 (Issue „Töne überarbeiten“, AP1 bis AP5):
                                 deterministischer Zufall (Seed 42), Pegelstufe
@@ -1721,6 +1734,52 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Gewählten Planet deutlich markieren und seinen Namen unter der
+  Reihe zeigen** (Issue „Planeten ohne sichtbare Namen, Auswahl kaum
+  erkennbar“, umgesetzt): Der im Weltenbildschirm gewählte Planet trägt einen
+  72-dp-Fortschrittsring mit 4-dp-Rahmen in `AppColors.primaerHell`
+  (`lib/ui/widgets/planeten_karte.dart`; nicht gewählte Planeten bleiben beim
+  64-dp-Ring ohne Rahmen, gesperrte sind nie markiert). Die Karte des
+  gewählten Planeten ist 80 dp groß (Ring plus Rand), die nicht gewählten
+  72 dp; die Leiste ist 88 dp hoch, die nicht gewählten Karten stehen darin
+  mittig. Unter der Reihe steht in `lib/ui/screens/world/world_screen.dart`
+  genau einmal der Name des gewählten Planeten (`Text` mit Key
+  `planet_name`, Stil `AppText.hinweis`, zentriert, eine Zeile, Inhalt
+  `WeltKatalog.welt(id).name` – zu Beginn „MünzRakete“) und zieht mit der
+  Wahl mit; im Tablet-Layout 4 dp unter der Leiste, im kompakten Phone-Quer
+  direkt unter der Reihe. Kompaktes Layout: Reicht die Höhe nicht (844×390
+  mit Systemleisten), verkleinert der Screen die Karten über
+  `PlanetenKarte.massstab` als Ganzes (Ring, Rahmen, Trefferfläche), mindestens
+  bis 48 dp (`AppTouch.min`); auf 891×411 (Pixel 7 Pro) und den Tablets ist
+  der Maßstab 1. Neue Werte in `lib/ui/theme.dart` (Annahme 1 der
+  Spezifikation): `AppPlanet.ringGroesse` (64), `ringGroesseGewaehlt` (72),
+  `rahmenBreiteGewaehlt` (4) sowie `AppKachel.minHoeheKompakt` (Mindesthöhe
+  der Ortskachel im kompakten Layout, aus Theme-Werten gerechnet – ohne sie
+  läuft das Fortschritts-Abzeichen der Kachel bei 844×390 mit Systemleisten
+  über). Keine neuen Pakete, Icons, Zeichnungen oder Animationen. Tests: neu
+  `test/unit/planeten_karte_test.dart` (vier Tests: gelegte Ringgröße 72
+  bzw. 64 dp, Rahmen nur am gewählten, gesperrt nie markiert, Karte 80/72 dp,
+  Maßstab mit Touch-Ziel ≥ 48 dp – der Maßstabs-Test war vor der Korrektur
+  rot, weil der Rahmen nicht mitschrumpfte) und die Gruppe „Gewählter Planet
+  deutlich markiert, sein Name unter der Reihe“ in
+  `test/ui/welt_screen_ui_test.dart` (fünf Tests: Name genau einmal mit
+  „MünzRakete“ und Stil `AppText.hinweis` unter der Reihe auf 1280×800 und
+  891×411 je mit Systemleisten; Karten, Name, Orte, Kopf-Knöpfe und Blase
+  überlappen nicht, jedes Element treffbar ≥ 48 dp, kein Overflow; nach Wahl
+  des freien Wunschmonds dessen Name aus dem `WeltKatalog` und die Markierung
+  gewechselt). `test/ui/helpers/ui_checks.dart`: `globaleBox` rechnet die
+  Ecken einer Karte durch den Render-Baum (die kompakte Reihe wird als Ganzes
+  transformiert). Goldens `welt_quer_1280x800` und `welt_quer_1920x1200`
+  unter `test/ui/goldens/` neu erzeugt (byte-identisch beim zweiten Lauf)
+  und angesehen: gewählter Planet größer mit hellem Rahmen, Name einmal
+  unter der Reihe, nichts überlappt. Drei Abnahmetests schrieben das alte
+  Verhalten fest und sind der Rolle Test als überholt gemeldet:
+  `ap1_start_und_navigation_test.dart` und `fehlerberichte_test.dart`
+  (`find.text('MünzRakete') → findsNothing` in der Spielwelt – der Name des
+  ersten Planeten heißt jetzt dort sichtbar MünzRakete) sowie
+  `orte_test.dart` (30-%-Grafikanteil und 12–24 dp zwischen Planetenkarte
+  und Raster – durch die Name-Zeile werden die Kacheln auf 1280×800 mit
+  Systemleisten rund 22 dp niedriger, der Abstand zur Karte ist 34 dp).
 - **AP1 – Minispiel-Karte ohne Schwierigkeits-Sterne** (Issue „Minispiel-
   Karten: Schwierigkeits-Sterne sehen wie verdiente Sterne aus“, umgesetzt):
   Die Auswahl-Karte eines Minispiels (`lib/ui/widgets/minigame_karte.dart`)
