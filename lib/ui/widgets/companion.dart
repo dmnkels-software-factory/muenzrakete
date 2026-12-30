@@ -448,7 +448,9 @@ class _CompanionState extends State<Companion>
   /// Meldung (höhere [KosmoZusatzHinweis.folge]) zeigt und spricht Kosmo –
   /// auch denselben Satz noch einmal, wenn das Kind erneut tippt. Ein
   /// Zurücksetzen stellt den Hinweis des Screens wieder her, ohne ihn neu
-  /// vorzulesen.
+  /// vorzulesen – auch nicht, wenn der Screen danach mit unverändertem
+  /// Hinweis neu aufbaut (in der Bank baut das Einzahlen die Szene sofort
+  /// neu).
   ///
   /// Nur der Companion des obersten Bildschirms reagiert: Die Routen darunter
   /// (Spielwelt, Ort) bleiben beim Navigieren eingehängt – ihre Kosmos dürfen
@@ -465,7 +467,15 @@ class _CompanionState extends State<Companion>
       return;
     }
     if (_zusatzText != null && kanal.text == null) {
-      setState(() => _zusatzText = null);
+      // Der Screen-Hinweis gilt wieder. Er wurde vor dem Zusatz bereits
+      // vorgelesen (hätte er sich seitdem geändert, hätte [didUpdateWidget]
+      // den Zusatz schon verworfen und dieser Zweig griffe nicht) – als
+      // zuletzt gesprochen vermerken, damit ein Neuaufbau des Screens mit
+      // unverändertem Hinweis ihn nicht noch einmal liest.
+      setState(() {
+        _zusatzText = null;
+        _zuletztGesprochen = (widget.text, widget.ereignisNr);
+      });
     }
   }
 

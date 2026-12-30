@@ -490,6 +490,9 @@ void main() {
           MaterialApp(home: _HinweisScreen(sprache: sprache)),
         );
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        final state = tester.state<_HinweisScreenState>(
+          find.byType(_HinweisScreen),
+        );
 
         KosmoZusatzHinweis.instanz.zeigen(KosmoTexte.zieheMuenze);
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
@@ -507,6 +510,26 @@ void main() {
           sprache.aufrufe.length,
           aufrufeVorher,
           reason: 'AK1: Das Zurücksetzen liest nichts neu vor.',
+        );
+
+        // Baut der Screen danach mit unverändertem Hinweis neu auf – in der
+        // Bank baut das Einzahlen die Szene sofort neu –, bleibt es dabei:
+        // Der Screen-Hinweis galt schon vor dem Zusatz und war bereits
+        // gesprochen; ein Neuaufbau ist kein neues Ereignis.
+        state.neuBauen();
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+        expect(
+          find.text(KosmoTexte.geldstadtZuordnen),
+          findsOneWidget,
+          reason: 'AK1: Nach dem Neuaufbau steht der Screen-Hinweis weiter in '
+              'der Blase.',
+        );
+        expect(
+          sprache.aufrufe.length,
+          aufrufeVorher,
+          reason: 'AK1: Der Neuaufbau nach dem Zurücksetzen liest die '
+              'Anleitung nicht noch einmal vor.',
         );
       },
     );

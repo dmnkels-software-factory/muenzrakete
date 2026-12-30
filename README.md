@@ -1754,8 +1754,7 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   (Bank und drei Minispiele: Tipp zeigt und spricht den Hinweis, Betrag
   bleibt, Ziehen wie bisher) und `test/unit/muenze_antippen_test.dart`
   (Zieh-Objekt, Standard des Geldstücks, Companion). Noch offen (nächster
-  Lauf): Goldens in `test/ui` und `test/langsam` neu erzeugen und ansehen,
-  vollständige Prüfläufe.
+  Lauf): Goldens in `test/ui` und `test/langsam` neu erzeugen und ansehen.
 
 - **AP1 – Gewählten Planet deutlich markieren und seinen Namen unter der
   Reihe zeigen** (Issue „Planeten ohne sichtbare Namen, Auswahl kaum
