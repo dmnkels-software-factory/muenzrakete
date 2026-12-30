@@ -1319,6 +1319,11 @@ test/ui/                        UI-Qualitätssicherung: Helfer + Screen-Tests
                                 minispiele_ui_test: Fortschritts-Chip,
                                 12-dp-Abstände und Kisten-Raster auf den
                                 echten Screens, AP8 der UI-Überholung 2;
+                                bank_ui_test seit AP1 des Issues „Sparziel
+                                bleibt nach der Feier bei 5 €“ auch mit dem
+                                Ablauf Feier → „11,40 € / 15,00 €“ →
+                                Neustart → zweite Feier bei 15,40 € →
+                                „15,40 € / 20,00 €“;
                                 overlay_screens_quer_test: alle in AP3
                                 umgestellten Screens mit Kosmo-Leiste über alle
                                 sieben Prüfgrößen inkl. Phone-Quer 844×390,
@@ -1545,16 +1550,6 @@ test/abnahme/bank_test.dart     Regressionssuite Bank (Issue „Testsuite
                                 Gegenproben – 23 Tests nur im Querformat;
                                 fasst drei frühere Abnahme-Dateien zusammen,
                                 der Kopfkommentar listet Funktion → Test
-test/abnahme/sparziel_ap1_neues_ziel_test.dart
-                                Abnahme AP1 „Nach der Feier startet ein
-                                neues, höheres Sparziel“ (Issue „Sparziel
-                                bleibt nach der Feier bei 5 €“; von der
-                                Entwicklung angelegter roter Test): Logik
-                                (K1–K3: 11,40 € bei 5,00 € → 15,00 €, Exakter
-                                Treffer, Neuladen, Übersprung) und der ganze
-                                Ablauf in der App (offene Feier → „11,40 € /
-                                15,00 €“ → 15,40 € → zweite Feier → „15,40 € /
-                                20,00 €“) – vier Tests im Querformat 1280×800
 test/abnahme/garderobe_test.dart Regressionssuite Garderobe (Issue „Testsuite
                                 verschlanken“, AP5): Fortschritt, Level-Aufstieg
                                 und Garderobe im gemeinsamen Durchlauf (HUD,
@@ -1776,29 +1771,27 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   übersprungen (14,90 € + 20 ct) – feiert wieder, danach liegt das Ziel
   erneut über dem Stand. Nicht geändert (eigene Pakete): das Laden alter
   Spielstände über dem Ziel (AP2) und die Anzeige während der offenen Feier
-  (AP3), Feier-Texte und -Ablauf, Goldens, Pakete, Theme-Werte. Tests: neu
-  `test/abnahme/sparziel_ap1_neues_ziel_test.dart` (vom Owner verlangter
-  roter Test, vier Tests: Logik K1–K3 und der ganze Ablauf in der App von
-  der offenen Feier über „11,40 € / 15,00 €“ bis zur zweiten Feier bei
-  15,40 € → „15,40 € / 20,00 €“; vor der Änderung rot mit „Actual: 500“
-  bzw. fehlendem „11,40 € / 15,00 €“), neu in
+  (AP3), Feier-Texte und -Ablauf, Goldens, Pakete, Theme-Werte. Tests: neu in
   `test/unit/kern_modell_test.dart` (Gruppe GameState: Anhebung, exakter
   Treffer, Neuladen, Übersprung, Idempotenz); `test/ui/bank_ui_test.dart`
-  erwartet nach der Feier jetzt „5,00 € / 10,00 €“ statt „5,00 € /
-  5,00 €“ (altes Verhalten festgeschrieben, nicht abgeschwächt). Goldens
-  unverändert – die Bank-Goldens in `test/ui` und `test/langsam` zeigen die
-  Bank vor dem Ziel bzw. mit offener Feier (5,00 € / 5,00 €) und laufen mit
-  den bestehenden Bildern grün. `flutter analyze` ohne Befund,
-  `flutter test test/unit`, `test/ui` und `test/langsam` grün. Fünf Tests
-  in vier Abnahme-Dateien schreiben das alte Verhalten fest (Text „… /
-  5,00 €“ bzw. `sparzielErreicht == true` **nach** der Feier) und werden der
-  Rolle Test zur Anpassung übergeben: `test/abnahme/bank_test.dart`
-  („5,00 € / 5,00 €“ → „5,00 € / 10,00 €“),
-  `test/abnahme/minispiele_test.dart` („5,00 € / 5,00 €“ → „5,00 € /
-  10,00 €“, „7,60 € / 5,00 €“ → „7,60 € / 10,00 €“),
-  `test/abnahme/speichern_test.dart` („29,90 € / 5,00 €“ → „29,90 € /
-  30,00 €“), `test/abnahme/ui2t3_ap3_overlay_screens_test.dart`
-  („20,20 € / 5,00 €“ → „20,20 € / 25,00 €“); alle übrigen
+  mit einem neuen Test für den ganzen Ablauf in der App (offene Feier →
+  „11,40 € / 15,00 €“ → Neustart → zweite Feier bei 15,40 € → „15,40 € /
+  20,00 €“) und der bestehende Ablauf-Test erwartet nach der Feier jetzt
+  „5,00 € / 10,00 €“ statt „5,00 € / 5,00 €“ (altes Verhalten
+  festgeschrieben, nicht abgeschwächt). Goldens unverändert – die
+  Bank-Goldens in `test/ui` und `test/langsam` zeigen die Bank vor dem Ziel
+  bzw. mit offener Feier (5,00 € / 5,00 €) und laufen mit den bestehenden
+  Bildern grün. `flutter analyze` ohne Befund, `flutter test test/unit`,
+  `test/ui` und `--tags langsam` grün. Fünf Tests in vier Abnahme-Dateien
+  schreiben das alte Verhalten fest (Text „… / 5,00 €“ bzw.
+  `sparzielErreicht == true` **nach** der Feier) und werden der Rolle Test
+  zur Anpassung übergeben: `test/abnahme/bank_test.dart` („5,00 € /
+  5,00 €“ → „5,00 € / 10,00 €“), `test/abnahme/minispiele_test.dart`
+  („5,00 € / 5,00 €“ → „5,00 € / 10,00 €“, „7,60 € / 5,00 €“ → „7,60 € /
+  10,00 €“), `test/abnahme/speichern_test.dart` („29,90 € / 5,00 €“ →
+  „29,90 € / 30,00 €“), `test/abnahme/ui2t3_ap3_overlay_screens_test.dart`
+  („20,20 € / 5,00 €“ → „20,20 € / 25,00 €“); der Abnahmetest zum Ablauf
+  (K4) gehört der Rolle Test und steht noch aus; alle übrigen
   Abnahme-Tests laufen grün.
 
 - **AP2 – Haus nur noch zur Spielwelt oder zum Start** (Issue „Haus-Symbol
