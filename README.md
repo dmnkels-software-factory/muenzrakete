@@ -1325,7 +1325,15 @@ test/ui/                        UI-Qualitätssicherung: Helfer + Screen-Tests
                                 halbe Rakete, defekte Maske) und der Check auf
                                 „Münzen sortieren“ samt Ergebnis-Dialog auf den
                                 drei Phone-Quer-Größen und Tablet-Quer mit
-                                Systemleisten)
+                                Systemleisten; minispiel_zurueck_pfeil_test
+                                (Issue „Haus-Symbol bedeutet mal Start, mal
+                                einen Schritt zurück“, AP1): im Minispiel
+                                Pfeil statt Haus, Tipp und Zurück-Geste → Ort;
+                                haus_symbol_nur_welt_start_test (dasselbe
+                                Issue, AP2): auf Spielwelt, Ort-Rahmen, Bank
+                                und Garderobe genau ein Haus im Zurück-Knopf,
+                                kein linker Pfeil, Tipp → Spielwelt bzw.
+                                Start)
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -1741,6 +1749,37 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP2 – Haus nur noch zur Spielwelt oder zum Start** (Issue „Haus-Symbol
+  bedeutet mal Start, mal einen Schritt zurück“, umgesetzt): Alle Knöpfe mit
+  `Symbol.haus` in `lib/ui/screens/places/ort_rahmen.dart`,
+  `lib/ui/screens/places/bank/bank.dart`,
+  `lib/ui/screens/ankleide/ankleide_screen.dart` und
+  `lib/ui/screens/world/world_screen.dart` sind gegen ihr tatsächliches Ziel
+  geprüft – alle vier führen zur Spielwelt bzw. zum Start und tragen darum
+  unverändert das Haus; keiner von ihnen ist ein Schritt zurück (seit AP1
+  trägt nur der Zurück-Knopf der Minispiele den linken Pfeil). Es gab nichts
+  zu ändern: kein Code, kein Golden, kein Paket, kein Theme-Wert. Die Ziele im
+  Einzelnen: Ort-Rahmen (Tablet-IconButton 96 dp und kompakter 56-dp-Kreis),
+  Bank und Garderobe führen per `maybePop` zur Spielwelt, ersatzweise per
+  `pushReplacementNamed` dorthin; die Spielwelt per `maybePop` zum Start,
+  ersatzweise per `pushReplacementNamed` dorthin. Tests: neu
+  `test/ui/haus_symbol_nur_welt_start_test.dart` (neun Tests, AK4): je
+  Bildschirm in 1920×1200 und im Phone-Querformat 844×390 liegt genau ein Haus
+  und zwar im Zurück-Knopf, kein linker Pfeil auf dem Screen, das Label nennt
+  das Ziel, ein Tipp führt zur Spielwelt bzw. zum Start; zusätzlich die
+  Spielwelt als Start-Route ohne Stapel → Start. Gegenprobe: Mit absichtlich
+  falsch gesetztem Pfeil im Tablet-Knopf des Ort-Rahmens ist der Test rot
+  geworden („Found 0 widgets with SymbolBild(haus)“), danach zurückgesetzt.
+  Abnahme zu diesem Issue (Rolle Test): `test/abnahme/haus_symbol_ap1_pfeil_knopf_test.dart`
+  (AP1) sowie die Symbol-Stationen in `symbole_ap46_semantik_test.dart` und
+  `symbole_ap46_layout_test.dart`, die das Haus je einmal auf Spielwelt,
+  Garderobe, Ort und Bank festhalten. Goldens unverändert (kein Code
+  geändert); `flutter test --tags langsam` und die Golden-Tests in `test/ui`
+  laufen mit den bestehenden Bildern grün. Nicht geändert (außerhalb der
+  genannten Stellen): der Kopf-Kommentar in
+  `lib/ui/widgets/back_circle_button.dart` nennt die Spielwelt-Übersicht
+  noch als Screen „mit anderem Symbol“ – sie trägt das Haus.
+
 - **AP1 – Im Minispiel führt der Pfeil-Knopf zum Ort** (Issue „Haus-Symbol
   bedeutet mal Start, mal einen Schritt zurück“, umgesetzt): Der Zurück-Knopf
   oben links in allen drei Minispielen (`spiel_zurueck_button` in
@@ -1752,25 +1791,25 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   wie der Pfeil-Knopf zum Ort – ohne weitere Änderung, weil der Ort unter dem
   Minispiel im Navigator-Stapel liegt und die Geste wie die Knöpfe `maybePop`
   nimmt. Die übrigen Haus-Knöpfe (Ort-Rahmen, Bank, Ankleide, Spielwelt)
-  prüft AP2. Tests: neu `test/ui/minispiel_zurueck_pfeil_test.dart`
+  prüft AP2 (siehe oben). Tests: neu `test/ui/minispiel_zurueck_pfeil_test.dart`
   (sieben Tests: je Minispiel Pfeil statt Haus und Tipp → Ort; je Minispiel
   Zurück-Geste per `handlePopRoute()` → Ort; Geldstadt-Kopf im
   Phone-Querformat 844×390 mit Pfeil) – vor der Änderung rot
-  („Actual: Symbol.haus“). Ein Abnahmetest in `test/abnahme/` für diesen
-  Knopf liegt noch nicht vor (Rolle Test). Goldens: die 14 betroffenen Bilder
+  („Actual: Symbol.haus“). Abnahme (Rolle Test):
+  `test/abnahme/haus_symbol_ap1_pfeil_knopf_test.dart` (sechs Tests über den
+  echten Weg bis ins Minispiel: Pfeil sichtbar, Tipp → Ort, Zurück-Geste →
+  Ort). Goldens: die 14 betroffenen Bilder
   unter `test/ui/goldens/` (die drei Minispiele und die Belohnung in 1920×1200
   und 1280×800, „Münzen sortieren“ und Belohnung außerdem im Phone-Querformat
   844×390, 926×428, 736×414) mit `flutter test --update-goldens test/ui`
   bzw. `test/langsam` neu erzeugt und angesehen – nur die Glyphe im
   Zurück-Kreis hat sich geändert, keine Layout-Verschiebung; die übrigen 27
-  Goldens sind byte-identisch. Zwei Abnahmetests schreiben das alte Verhalten
-  fest und sind der Rolle Test als überholt gemeldet:
-  `test/abnahme/symbole_ap46_semantik_test.dart` (Station „Minispiel
-  Einkaufsladen“: `{Symbol.haus: 1, …}` und `spiel_zurueck_button` mit
-  `[Symbol.haus]`) und `test/abnahme/symbole_ap46_layout_test.dart`
-  (Stationen „Minispiel Einkaufsladen“ und „… (Wechselgeld)“:
-  `{Symbol.haus: 1, …}`); dort gehört `Symbol.haus: 1` zu `Symbol.pfeilLinks:
-  1`.
+  Goldens sind byte-identisch. Die zwei Abnahmetests, die das alte Verhalten
+  festgeschrieben hatten (`test/abnahme/symbole_ap46_semantik_test.dart`,
+  Station „Minispiel Einkaufsladen“, und
+  `test/abnahme/symbole_ap46_layout_test.dart`, Stationen „Minispiel
+  Einkaufsladen“ und „… (Wechselgeld)“), sind von der Rolle Test auf die
+  neue Symbol-Tabelle gestellt (`Symbol.pfeilLinks` statt `Symbol.haus`).
 
 - **AP1 – Münze antippen und Hinweis zum Ziehen bekommen** (Issue
   „Münze nur angetippt: keine Hilfe, dass man ziehen muss“, umgesetzt in
