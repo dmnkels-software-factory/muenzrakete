@@ -500,7 +500,28 @@ void main() {
         findsOneWidget,
         reason: 'Der Start-Button führt wie zuvor in die Spielwelt.',
       );
-      expect(find.text('MünzRakete'), findsNothing);
+      // Der Start-Screen ist weg. Das Wort „MünzRakete“ steht seit AP1 des
+      // Issues „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“
+      // weiter auf dem Bildschirm – aber genau einmal, als Name des
+      // gewählten Planeten unter der Planeten-Reihe (Key planet_name), nicht
+      // als Titel des Start-Screens.
+      expect(
+        find.byKey(const Key('start_button')),
+        findsNothing,
+        reason: 'Der Start-Screen mit seinem Start-Button ist weg.',
+      );
+      expect(
+        find.text('MünzRakete'),
+        findsOneWidget,
+        reason:
+            '„MünzRakete“ steht genau einmal da – der Titel des '
+            'Start-Screens ist weg.',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('planet_name'))).data,
+        'MünzRakete',
+        reason: 'Das eine „MünzRakete“ ist der Name des gewählten Planeten.',
+      );
       expect(
         File(
           '${geraeteSpeicher.path}${Platform.pathSeparator}'
