@@ -20,6 +20,14 @@ import '../theme.dart';
 /// zweiter Finger auf demselben Stück auf, startet kein zweiter Zieh-Avatar
 /// und am Ziel wird genau einmal gezählt (Issue „Spielstand sicher speichern,
 /// Fehlerberichte schlanker, Tests schneller“, AP5).
+///
+/// Ein **Tipp** (Finger hebt ohne Ziehen wieder ab) löst [beimAntippen] aus
+/// (Issue „Münze nur angetippt: keine Hilfe, dass man ziehen muss“, AP1): Ein
+/// Kind, das eine Münze nur antippt, bekommt so gesagt, dass es sie ziehen
+/// muss. Ziehen und Tipp schließen sich aus: Bewegt sich der Finger über die
+/// Erkennungsschwelle, beginnt der Zug und kein Tipp; ohne Bewegung gewinnt
+/// der Tipp erst beim Abheben. Ohne [beimAntippen] verhält sich das Stück
+/// genau wie bisher.
 class GameDragItem<T extends Object> extends StatelessWidget {
   const GameDragItem({
     super.key,
@@ -28,6 +36,7 @@ class GameDragItem<T extends Object> extends StatelessWidget {
     required this.zug,
     this.label,
     this.minGroesse = AppTouch.ziehObjekt,
+    this.beimAntippen,
   });
 
   /// Was beim Loslassen übergeben wird (z. B. der Cent-Wert einer Münze).
@@ -45,6 +54,13 @@ class GameDragItem<T extends Object> extends StatelessWidget {
   /// Mindestkantenlänge in dp (Standard [AppTouch.ziehObjekt] = 64 dp; im
   /// kompakten Phone-Querformat mindestens [AppTouch.min] = 48 dp).
   final double minGroesse;
+
+  /// Optionaler Callback für einen Tipp auf das ruhende Stück (AP1): Löst
+  /// aus, sobald der Finger ohne zu ziehen wieder abhebt – etwa um Kosmo
+  /// sagen zu lassen, dass man das Stück ziehen muss. Die ganze Fläche ab
+  /// [minGroesse] ist Trefffläche, auch neben der runden Münze.
+  /// `null` (Standard) → das Stück bleibt unverändert, kein Tipp.
+  final VoidCallback? beimAntippen;
 
   @override
   Widget build(BuildContext context) {
@@ -65,14 +81,34 @@ class GameDragItem<T extends Object> extends StatelessWidget {
           opacity: 0.35,
           child: kind,
         ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: minGroesse,
-            minHeight: minGroesse,
+        child: _tippbar(
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: minGroesse,
+              minHeight: minGroesse,
+            ),
+            child: kind,
           ),
-          child: kind,
         ),
       ),
+    );
+  }
+
+  /// Das ruhende Stück, bei [beimAntippen] in einem undurchsichtigen
+  /// `GestureDetector` (`HitTestBehavior.opaque` – auch ein Treffer neben
+  /// der Grafik, innerhalb der Mindestfläche, zählt). Der Tipp-Knoten liegt
+  /// *innerhalb* des `Draggable`: In der Gesture-Arena gewinnt der Tipp nur,
+  /// wenn der Finger ohne Bewegung abhebt; überschreitet er die
+  /// Erkennungsschwelle, startet der Zug und der Tipp verwirft. Während des
+  /// Zugs ignoriert das `Draggable` Zeiger auf dem ruhenden Stück – die Spur
+  /// ist nicht tippbar.
+  Widget _tippbar(Widget kind) {
+    final beimAntippen = this.beimAntippen;
+    if (beimAntippen == null) return kind;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: beimAntippen,
+      child: kind,
     );
   }
 }
