@@ -803,12 +803,27 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('ort_karte_bank')));
         await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP1): Die oben
+        // bestätigte Feier hat das Ziel in 5,00-€-Schritten über den damaligen
+        // Stand (9 Runden) angehoben – die vier Einzahlungen danach bleiben
+        // darunter. Das angehobene Ziel kommt aus der Hauptdatei.
+        final zielNachFeier = sparzielNachFeier(
+          9 * SparAbenteuerWerfen.rundenZielCent,
+        );
         expect(
-          find.text('${Geld.anzeigen(imSchwein)} / 5,00 €'),
+          haupt['sparzielCent'],
+          zielNachFeier,
+          reason:
+              'AP1: Die bestätigte Feier hebt das Ziel über den Stand von '
+              '${Geld.anzeigen(9 * SparAbenteuerWerfen.rundenZielCent)}.',
+        );
+        expect(
+          find.text('${Geld.anzeigen(imSchwein)} / ${Geld.anzeigen(zielNachFeier)}'),
           findsOneWidget,
           reason:
               '9 Runden (${Geld.anzeigen(9 * SparAbenteuerWerfen.rundenZielCent)}) '
-              'plus 4,70 € Einzahlungen überleben den Neustart.',
+              'plus 4,70 € Einzahlungen überleben den Neustart – gegen das '
+              'angehobene Ziel ${Geld.anzeigen(zielNachFeier)} (AP1).',
         );
         expect(
           find.byKey(const Key('sparziel_feier')),
@@ -1451,6 +1466,12 @@ void main() {
     );
   });
 }
+
+/// Das Sparziel nach einer Feier (Issue „Sparziel bleibt nach der Feier bei
+/// 5 €“, AP1): das kleinste Vielfache von 5,00 € (500 Cent), das **strikt
+/// über** [stand] liegt – ein exakter Treffer hebt ebenfalls an. So steht
+/// es nach „Juhu!“ in der Spielstanddatei und in der Bank-Anzeige.
+int sparzielNachFeier(int stand) => (stand ~/ 500 + 1) * 500;
 
 class _SpeicherMoment {
   const _SpeicherMoment({

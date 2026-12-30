@@ -923,12 +923,16 @@ void main() {
             );
             await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
             await tester.pumpAndSettle(const Duration(milliseconds: 400));
+            // Issue „Sparziel bleibt nach der Feier bei 5 €“ (AP1): Die
+            // bestätigte Feier hebt das Ziel in 5,00-€-Schritten über den
+            // Stand (20,20 € = 2020 Cent) – aus 5,00 € wird 25,00 €.
             expect(
-              find.text('20,20 € / 5,00 €'),
+              find.text('20,20 € / 25,00 €'),
               findsOneWidget,
               reason:
                   '${fall.name} (AK9): Kontostand zeigt nach Einzahlung des '
-                  'gestapelten 20-€-Scheins 20,20 € / 5,00 €.',
+                  'gestapelten 20-€-Scheins und bestätigter Feier '
+                  '20,20 € / 25,00 € (AP1: Ziel über dem Stand).',
             );
             if (fall.istPhoneQuer) {
               expect(

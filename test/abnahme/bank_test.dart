@@ -207,14 +207,19 @@ void main() {
         reason: 'Die Feier blockiert die Bank darunter.',
       );
 
-      // 3) „Juhu!“ schließt die Feier – der volle Kontostand bleibt.
+      // 3) „Juhu!“ schließt die Feier – der volle Kontostand bleibt, und das
+      //    Ziel steigt über den Stand (Issue „Sparziel bleibt nach der Feier
+      //    bei 5 €“, AP1): aus 5,00 € bei 5,00 € Ziel wird 10,00 €.
       await tester.tap(find.byKey(const Key('sparziel_feier_weiter')));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('sparziel_feier')), findsNothing);
       expect(
-        find.text('5,00 € / 5,00 €'),
+        find.text('5,00 € / 10,00 €'),
         findsOneWidget,
-        reason: 'Nach der Feier bleibt der volle Kontostand sichtbar.',
+        reason:
+            'Nach der Feier bleibt der volle Kontostand sichtbar, und das '
+            'Ziel liegt in 5,00-€-Schritten darüber (AP1) – nicht mehr '
+            '„5,00 € / 5,00 €“.',
       );
       pruefeBedienbarkeit(tester);
       pruefeKeineUeberlappung(tester);
