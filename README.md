@@ -1780,21 +1780,28 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   „5,00 € / 10,00 €“ statt „5,00 € / 5,00 €“. Goldens unverändert – die
   Bank-Goldens in `test/ui` und `test/langsam` zeigen die Bank vor dem Ziel
   bzw. mit offener Feier (5,00 € / 5,00 €) und laufen mit den bestehenden
-  Bildern grün. `flutter analyze` ohne Befund, `flutter test test/unit`,
-  `test/ui`, `test/langsam` und `test/fehlerberichte_test.dart` grün. Fünf
-  Abnahme-Tests in vier Dateien schreiben das alte Verhalten fest (Text
-  „… / 5,00 €“ bzw. `sparzielErreicht == true` **nach** der Feier) und
-  schreiben `flutter test --exclude-tags langsam` damit rot; sie gehören der
-  Rolle Test und werden ihr zur Anpassung übergeben (neue Werte):
+  Bildern grün. `flutter analyze` ohne Befund; `flutter test --exclude-tags
+  langsam` und `flutter test --tags langsam` bis auf die folgenden fünf
+  Abnahme-Tests grün (`test/unit`, `test/ui`, `test/fehlerberichte_test.dart`
+  und alle übrigen Dateien in `test/abnahme` in Teilläufen geprüft). Die fünf
+  schreiben das alte Verhalten fest (Text „… / 5,00 €“ bzw.
+  `sparzielErreicht == true` **nach** der Feier), gehören der Rolle Test und
+  werden ihr zur Anpassung an Ort und Stelle übergeben (neue Werte; Datei-,
+  Testnamen und Kopfkommentare bleiben):
   `test/abnahme/bank_test.dart` (nach „Juhu!“ „5,00 € / 5,00 €“ → „5,00 € /
   10,00 €“), `test/abnahme/minispiele_test.dart` („5,00 € / 5,00 €“ →
   „5,00 € / 10,00 €“ und „7,60 € / 5,00 €“ → „7,60 € / 10,00 €“,
   `sparzielErreicht` danach false), `test/abnahme/speichern_test.dart`
   („29,90 € / 5,00 €“ → „29,90 € / 30,00 €“),
   `test/abnahme/ui2t3_ap3_overlay_screens_test.dart` („20,20 € / 5,00 €“ →
-  „20,20 € / 25,00 €“). Der Abnahmetest zum Ablauf (K4) in einer eigenen
-  Datei unter `test/abnahme/` gehört ebenfalls der Rolle Test und steht
-  noch aus (Vorlage: der Ablauf-Test in `test/ui/bank_ui_test.dart`).
+  „20,20 € / 25,00 €“). `test/abnahme/struktur_test.dart` ist nur Kollateral
+  (AK9–AK14, AK18–AK20): Sie verlangt, dass `bank_test.dart`,
+  `minispiele_test.dart` und `speichern_test.dart` mit ihren Tests im Branch
+  liegen, und wird rot, sobald die überholten Dateien aus dem Baum genommen
+  werden – die Prüfung selbst bleibt unverändert. Der Abnahmetest zum Ablauf
+  (K4) in einer eigenen Datei unter `test/abnahme/` gehört ebenfalls der
+  Rolle Test und steht noch aus (Vorlage: der Ablauf-Test in
+  `test/ui/bank_ui_test.dart`).
 
 - **AP2 – Haus nur noch zur Spielwelt oder zum Start** (Issue „Haus-Symbol
   bedeutet mal Start, mal einen Schritt zurück“, umgesetzt): Alle Knöpfe mit
