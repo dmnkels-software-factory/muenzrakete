@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Wechselgeld neutral begleiten, Belohnung sauber abschließen",
+    "ziel": "Das Kind bekommt beim Überzahlen einen neutralen Wechselgeld-Text und hinter der Belohnung den Stand der letzten Phase zu sehen, mit passender Sprachaufnahme.",
+    "kriterien": [
+      "Gab es keine passende Münze, lautet der Kosmo-Text der Wechselgeld-Phase neutral: „Jetzt bekommst du Geld zurück! Zieh es dir aus der Schublade.“ – Zeichen für Zeichen. [test]",
+      "Nach Überzahlen und vollständigem Wechselgeld steht hinter der Belohnung der Wechselgeld-Text statt „Zieh Münzen auf die Kasse“. [test]",
+      "Zahlt das Kind passend ohne Wechselgeld, zeigt die Phase hinter der Belohnung unverändert den Bezahlen-Text. [test]",
+      "Der neue Satz wird vorgelesen: Die vorhandene Sprachdatei bleibt registriert und der Unit-Test, der zu jedem Kosmo-Satz eine Datei verlangt, läuft grün. [schritt:flutter test test/unit]",
+      "Durch die Änderung ist nichts kaputtgegangen: Analyse, Tests ohne langsam-Tag und die Golden-Tests mit langsam-Tag (nach Neu-Erzeugung der betroffenen Goldens) laufen grün. [schritt:flutter analyze, schritt:flutter test --exclude-tags langsam, schritt:flutter test --tags langsam]"
+    ],
+    "braucht": []
+  }
+]
