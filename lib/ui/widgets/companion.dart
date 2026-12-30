@@ -67,6 +67,14 @@ class KosmoTexte {
   static const String einkaufsladenWechselgeld =
       'Du hast zu viel bezahlt! Zieh dir dein Wechselgeld aus der Schublade zurück!';
 
+  /// Hinweis, wenn ein Kind eine ziehbare Münze nur antippt statt sie zu
+  /// ziehen (Issue „Münze nur angetippt: keine Hilfe, dass man ziehen muss“,
+  /// AP1): Kosmo zeigt und spricht ihn in allen Spielen mit ziehbaren Münzen,
+  /// ohne dass ein Fehler gezählt wird. Zeichengleich mit der vorhandenen
+  /// Sprachdatei `audio/kosmo/zieheMuenze.mp3`.
+  static const String zieheMuenze =
+      'Halte die Münze fest und zieh sie mit dem Finger!';
+
   /// Freundlicher Tipp, wenn das zurückgenommene Wechselgeld zu groß ist
   /// (AK20: erklären, nicht bestrafen).
   static const String einkaufsladenTippZuViel =
@@ -186,6 +194,57 @@ class KosmoTexte {
       'Deine Rakete bekommt ${teil.anrede}!';
 }
 
+/// Zusatz-Hinweis aus dem Spielbereich (Issue „Münze nur angetippt: keine
+/// Hilfe, dass man ziehen muss“, AP1).
+///
+/// Ein Zieh-Objekt tief im Spielbereich – z. B. eine Münze – hat keinen
+/// Zugriff auf den Textzustand seines Screens. Über diesen Kanal bittet es
+/// den sichtbaren [Companion], einen Satz zu zeigen und vorzulesen: Tippt das
+/// Kind eine Münze nur an, sagt Kosmo „Halte die Münze fest und zieh sie mit
+/// dem Finger!“, ohne dass der Screen einen Fehler zählt oder einen Betrag
+/// ändert. Der Zusatz bleibt stehen, bis der Screen selbst einen neuen
+/// Hinweis meldet ([Companion.text] oder [Companion.ereignisNr] ändern sich)
+/// oder der Kanal zurückgesetzt wird ([zuruecksetzen] – ohne neues Vorlesen).
+///
+/// Es gibt genau eine Instanz ([instanz]): Ein Tipp auf eine Münze trifft
+/// immer den obersten Bildschirm, und nur der Companion der obersten Route
+/// übernimmt die Meldung – die eingehängten Routen darunter (Spielwelt, Ort)
+/// bleiben stumm. Ein Companion übernimmt zudem nur Meldungen, die nach
+/// seinem Erscheinen ausgelöst werden ([folge]) – ein Hinweis aus einem
+/// früheren Bildschirm (oder aus einem früheren Test) bleibt wirkungslos.
+class KosmoZusatzHinweis extends ChangeNotifier {
+  KosmoZusatzHinweis._();
+
+  /// Die eine Instanz der App.
+  static final KosmoZusatzHinweis instanz = KosmoZusatzHinweis._();
+
+  String? _text;
+  int _folge = 0;
+
+  /// Der zuletzt gemeldete Satz; `null`, wenn keiner (mehr) gilt.
+  String? get text => _text;
+
+  /// Zähler der Meldungen: Jeder [zeigen]-Aufruf erhöht ihn. Ein Companion
+  /// übernimmt nur Meldungen mit höherer Nummer als bei seinem Erscheinen –
+  /// und spricht denselben Satz so auch erneut, wenn das Kind nochmals tippt.
+  int get folge => _folge;
+
+  /// Meldet [text] als neuen Hinweis: Der Companion zeigt und spricht ihn.
+  void zeigen(String text) {
+    _text = text;
+    _folge++;
+    notifyListeners();
+  }
+
+  /// Nimmt den Hinweis zurück: Der Companion zeigt wieder den Hinweis des
+  /// Screens, ohne ihn neu vorzulesen. Ohne gültigen Hinweis passiert nichts.
+  void zuruecksetzen() {
+    if (_text == null) return;
+    _text = null;
+    notifyListeners();
+  }
+}
+
 /// Die Begleitfigur „Kosmo“ mit Sprechblase (AK11).
 ///
 /// Kosmo ist eine kleine Münz-Rakete mit Gesicht. Er zeigt jeden Hinweis als
@@ -221,6 +280,14 @@ class KosmoTexte {
 /// und bei jedem **neuen Ereignis** – ein anderer Text oder, bei gleichem
 /// Text, eine neue [ereignisNr]. So hört das Kind einen Tipp auch dann
 /// wieder, wenn es denselben Fehler gleich noch einmal macht.
+///
+/// Zusatz-Hinweise aus dem Spielbereich ([KosmoZusatzHinweis], Issue „Münze
+/// nur angetippt“, AP1): Tippt ein Kind eine ziehbare Münze nur an, zeigt und
+/// spricht Kosmo den gemeldeten Satz, bis der Screen selbst einen neuen
+/// Hinweis meldet ([text] oder [ereignisNr] ändern sich) oder der Kanal
+/// zurückgesetzt wird. Der Screen braucht dafür keinen eigenen Zustand; ein
+/// Neuaufbau des Elternteils mit unverändertem Hinweis lässt den Zusatz
+/// stehen und liest nichts erneut vor.
 class Companion extends StatefulWidget {
   const Companion({
     super.key,
@@ -309,6 +376,32 @@ class _CompanionState extends State<Companion>
   /// nicht gesetzt; der erste Hinweis läuft über [didChangeDependencies].
   (String, int?)? _zuletztGesprochen;
 
+  /// Der Hinweis des Screens ([Companion.text], [Companion.ereignisNr]), den
+  /// dieser Companion zuletzt gesehen hat (ab [initState]): Ein Neuaufbau des
+  /// Elternteils mit unverändertem Hinweis ist kein neues Ereignis und löst
+  /// auch einen gezeigten Zusatz-Hinweis ([KosmoZusatzHinweis]) nicht ab.
+  late (String, int?) _letzterScreenHinweis;
+
+  /// Der gerade gezeigte Zusatz-Hinweis aus dem Spielbereich
+  /// ([KosmoZusatzHinweis]); `null` → Kosmo zeigt den Hinweis des Screens.
+  String? _zusatzText;
+
+  /// Folgen-Nummer des zuletzt übernommenen Zusatz-Hinweises – beim
+  /// Erscheinen der aktuelle Stand, damit ein Hinweis aus einem früheren
+  /// Bildschirm (oder Test) wirkungslos bleibt.
+  int _geseheneZusatzFolge = KosmoZusatzHinweis.instanz.folge;
+
+  /// Was Kosmo gerade zeigt und spricht: der Zusatz-Hinweis, solange der
+  /// Screen keinen neuen Hinweis meldet, sonst seinen eigenen Text.
+  String get _aktuellerText => _zusatzText ?? widget.text;
+
+  @override
+  void initState() {
+    super.initState();
+    _letzterScreenHinweis = (widget.text, widget.ereignisNr);
+    KosmoZusatzHinweis.instanz.addListener(_beimZusatzHinweis);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -323,11 +416,19 @@ class _CompanionState extends State<Companion>
   @override
   void didUpdateWidget(Companion old) {
     super.didUpdateWidget(old);
+    final screen = (widget.text, widget.ereignisNr);
+    if (screen != _letzterScreenHinweis) {
+      // Der Screen meldet einen neuen Hinweis (Text oder Ereignis): Er löst
+      // einen gezeigten Zusatz-Hinweis ab und hat wieder das Wort.
+      _letzterScreenHinweis = screen;
+      _zusatzText = null;
+    }
     if (_neuesEreignis) _sprechen();
   }
 
   @override
   void dispose() {
+    KosmoZusatzHinweis.instanz.removeListener(_beimZusatzHinweis);
     _sprichtZurueck?.cancel();
     _wippe.dispose();
     super.dispose();
@@ -341,14 +442,49 @@ class _CompanionState extends State<Companion>
   /// Fehler-Situation noch einmal (AP10, AK21). Bleibt beides gleich, schweigt
   /// Kosmo (ein Neuaufbau des Parents ist kein neues Ereignis).
   bool get _neuesEreignis =>
-      _zuletztGesprochen != (widget.text, widget.ereignisNr);
+      _zuletztGesprochen != (_aktuellerText, widget.ereignisNr);
+
+  /// Meldung des Zusatz-Kanals ([KosmoZusatzHinweis.instanz]): Eine neue
+  /// Meldung (höhere [KosmoZusatzHinweis.folge]) zeigt und spricht Kosmo –
+  /// auch denselben Satz noch einmal, wenn das Kind erneut tippt. Ein
+  /// Zurücksetzen stellt den Hinweis des Screens wieder her, ohne ihn neu
+  /// vorzulesen – auch nicht, wenn der Screen danach mit unverändertem
+  /// Hinweis neu aufbaut (in der Bank baut das Einzahlen die Szene sofort
+  /// neu).
+  ///
+  /// Nur der Companion des obersten Bildschirms reagiert: Die Routen darunter
+  /// (Spielwelt, Ort) bleiben beim Navigieren eingehängt – ihre Kosmos dürfen
+  /// den Hinweis weder mitsprechen noch später beim Zurückkehren zeigen.
+  void _beimZusatzHinweis() {
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final kanal = KosmoZusatzHinweis.instanz;
+    if (kanal.folge != _geseheneZusatzFolge) {
+      _geseheneZusatzFolge = kanal.folge;
+      final text = kanal.text;
+      if (text == null) return;
+      _zusatzText = text;
+      _sprechen();
+      return;
+    }
+    if (_zusatzText != null && kanal.text == null) {
+      // Der Screen-Hinweis gilt wieder. Er wurde vor dem Zusatz bereits
+      // vorgelesen (hätte er sich seitdem geändert, hätte [didUpdateWidget]
+      // den Zusatz schon verworfen und dieser Zweig griffe nicht) – als
+      // zuletzt gesprochen vermerken, damit ein Neuaufbau des Screens mit
+      // unverändertem Hinweis ihn nicht noch einmal liest.
+      setState(() {
+        _zusatzText = null;
+        _zuletztGesprochen = (widget.text, widget.ereignisNr);
+      });
+    }
+  }
 
   void _sprechen() {
     // Sprich den Hinweis vor (AK11). Schlägt der Dienst fehl, bleibt der
     // Text samt Lautsprecher-Symbol trotzdem sichtbar.
     final dienst = _dienst;
-    if (dienst != null) unawaited(dienst.speak(widget.text));
-    _zuletztGesprochen = (widget.text, widget.ereignisNr);
+    if (dienst != null) unawaited(dienst.speak(_aktuellerText));
+    _zuletztGesprochen = (_aktuellerText, widget.ereignisNr);
     _sprichtZurueck?.cancel();
     setState(() => _spricht = true);
     _wippe.forward(from: 0);
@@ -361,9 +497,9 @@ class _CompanionState extends State<Companion>
   Widget build(BuildContext context) {
     // Nur die Anzeige kann in Widget-Tests überschrieben werden
     // (CompanionTextOverride); Vorlesen und Semantik bleiben beim Quelltext.
-    final angezeigt = CompanionTextOverride.von(context) ?? widget.text;
+    final angezeigt = CompanionTextOverride.von(context) ?? _aktuellerText;
     return Semantics(
-      label: 'Kosmo sagt: ${widget.text}',
+      label: 'Kosmo sagt: $_aktuellerText',
       // Die Kosmo-Leiste füllt die Breite, die der Screen ihr gibt: Kosmo
       // links, die Sprechblase rechts daneben bis zum Rand (Entwurf
       // `02_welt_*`, UI-Überholung 2, Teil 2 – AP3). Elemente rechts neben

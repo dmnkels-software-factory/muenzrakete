@@ -1610,6 +1610,7 @@ void gruppeKosmoAudio() {
     KosmoTexte.einkaufsladenTippZuViel,
     KosmoTexte.sparabenteuerAnleitung,
     KosmoTexte.sparabenteuerTippZuGross,
+    KosmoTexte.zieheMuenze,
     KosmoTexte.sparzielErreicht,
     KosmoTexte.ankleide,
     KosmoTexte.outfitGesperrt,

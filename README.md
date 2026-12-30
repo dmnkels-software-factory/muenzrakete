@@ -1734,6 +1734,28 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1a – Münze antippen und Hinweis zum Ziehen bekommen (Teil a)** (Issue
+  „Münze nur angetippt: keine Hilfe, dass man ziehen muss“, teilweise
+  umgesetzt): Tippt ein Kind eine ziehbare Münze nur an, zeigt und spricht
+  Kosmo „Halte die Münze fest und zieh sie mit dem Finger!“
+  (`KosmoTexte.zieheMuenze` in `lib/ui/widgets/companion.dart`, zeichengleich
+  mit der vorhandenen Sprachdatei `assets/audio/kosmo/zieheMuenze.mp3`) –
+  ohne Fehler, ohne Sound, ohne Betragsänderung; Ziehen funktioniert weiter.
+  `GameDragItem` (`lib/ui/widgets/game_drag_item.dart`) hat den optionalen
+  Callback `beimAntippen` und legt das ruhende Stück dann in einen
+  undurchsichtigen `GestureDetector` (Tipp nur beim Abheben ohne Bewegung, ein
+  Zug bleibt ein Zug). `ZiehbaresGeldstueck` (`lib/ui/widgets/coin.dart`)
+  reicht den Callback durch und meldet sonst über den Kanal
+  `KosmoZusatzHinweis` den Kosmo-Hinweis – damit wirken Bank, Münzen sortieren,
+  Einkaufen und Sparabenteuer; die Bank setzt den Callback ausdrücklich und
+  zeigt nach einer Einzahlung wieder ihre Anleitung. Nur der Companion des
+  obersten Bildschirms übernimmt den Hinweis; ein neuer Hinweis des Screens
+  lässt ihn weichen. Tests: `test/abnahme/muenze_antippen_hinweis_test.dart`
+  (Bank und drei Minispiele: Tipp zeigt und spricht den Hinweis, Betrag
+  bleibt, Ziehen wie bisher) und `test/unit/muenze_antippen_test.dart`
+  (Zieh-Objekt, Standard des Geldstücks, Companion). Noch offen (nächster
+  Lauf): Goldens in `test/ui` und `test/langsam` neu erzeugen und ansehen.
+
 - **AP1 – Gewählten Planet deutlich markieren und seinen Namen unter der
   Reihe zeigen** (Issue „Planeten ohne sichtbare Namen, Auswahl kaum
   erkennbar“, umgesetzt): Der im Weltenbildschirm gewählte Planet trägt einen

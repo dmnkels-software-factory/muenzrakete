@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/money/money.dart';
 import '../theme.dart';
+import 'companion.dart';
 import 'game_drag_item.dart';
 
 /// Ein Geldstück (Münze oder Schein) als Bild – Münzen in den Farben und
@@ -89,6 +90,12 @@ class GeldStueckWidget extends StatelessWidget {
 /// bleibt das Original als halbtransparente Spur liegen. Der Key folgt der
 /// AP5-Konvention `geldstueck_<cent>` – über [keyPraefix] können weitere
 /// Reihen unterschieden werden (z. B. die Wechselgeld-Schublade in AP6).
+///
+/// Ein Tipp auf das ruhende Stück (Issue „Münze nur angetippt: keine Hilfe,
+/// dass man ziehen muss“, AP1) zeigt und spricht standardmäßig Kosmos
+/// Hinweis [KosmoTexte.zieheMuenze] ([kosmoHinweisZumZiehen]): So bekommt
+/// jedes Spiel mit ziehbaren Münzen den Hinweis, ohne ihn selbst zu setzen.
+/// Ein Spiel mit eigener Tipp-Behandlung übergibt seinen [beimAntippen].
 class ZiehbaresGeldstueck extends StatelessWidget {
   const ZiehbaresGeldstueck({
     super.key,
@@ -98,6 +105,7 @@ class ZiehbaresGeldstueck extends StatelessWidget {
     this.groesse = 84,
     this.minGroesse = AppTouch.ziehObjekt,
     this.aussenKey,
+    this.beimAntippen,
   });
 
   /// Wert in Cent (Münze oder Schein, siehe [Geld]).
@@ -119,6 +127,17 @@ class ZiehbaresGeldstueck extends StatelessWidget {
   /// für die Abnahme), mit identischem Rechteck.
   final Key? aussenKey;
 
+  /// Was ein Tipp auf das ruhende Stück auslöst (an [GameDragItem] gereicht).
+  /// `null` (Standard) → [kosmoHinweisZumZiehen]: Kosmo zeigt und spricht
+  /// „Halte die Münze fest und zieh sie mit dem Finger!“.
+  final VoidCallback? beimAntippen;
+
+  /// Kosmos Hinweis für einen Tipp auf die Münze (Standard von [beimAntippen]):
+  /// meldet [KosmoTexte.zieheMuenze] dem sichtbaren Companion – ohne Fehler,
+  /// ohne Betrag, ohne Spielzustand.
+  static void kosmoHinweisZumZiehen() =>
+      KosmoZusatzHinweis.instanz.zeigen(KosmoTexte.zieheMuenze);
+
   @override
   Widget build(BuildContext context) {
     final stueck = GameDragItem<int>(
@@ -126,6 +145,7 @@ class ZiehbaresGeldstueck extends StatelessWidget {
       daten: cent,
       label: '${Geld.wertzahl(cent)} ${Geld.einheit(cent)} ziehen',
       minGroesse: minGroesse,
+      beimAntippen: beimAntippen ?? kosmoHinweisZumZiehen,
       kind: GeldStueckWidget(cent: cent, groesse: groesse),
       zug: GeldStueckWidget(cent: cent, groesse: groesse + 12),
     );

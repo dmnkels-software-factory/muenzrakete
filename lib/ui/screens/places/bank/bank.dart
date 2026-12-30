@@ -270,6 +270,11 @@ List<({int cent, int anzahl})> stapelGeldstuecke(List<int> stuecke) {
 /// Schwein untereinander, Querformat stellt den Geldsack neben Schwein und
 /// Sparziel – Zieh-Objekt und Drop-Ziel bleiben so immer gleichzeitig
 /// sichtbar und per Drag erreichbar.
+///
+/// Wird eine Münze im Geldsack nur angetippt (Issue „Münze nur angetippt“,
+/// AP1), sagt Kosmo über [KosmoZusatzHinweis], dass man sie ziehen muss –
+/// ohne Fehler, ohne Betrag; nach einer Einzahlung zeigt er wieder seine
+/// Bank-Anleitung.
 class BankSzene extends StatefulWidget {
   const BankSzene({super.key});
 
@@ -287,8 +292,19 @@ class _BankSzeneState extends State<BankSzene> {
     final stand = ZustandScope.maybeOf(context);
     if (stand == null) return false;
     unawaited(stand.zahleEin(cent));
+    // Die Münze wurde gezogen: Kosmos Hinweis zum Ziehen aus einem Tipp
+    // (siehe [_muenzeAntippen]) hat gewirkt – die Blase zeigt wieder die
+    // Bank-Anleitung, ohne sie neu vorzulesen.
+    KosmoZusatzHinweis.instanz.zuruecksetzen();
     return true;
   }
+
+  /// Ein Tipp auf eine Münze im Geldsack (Issue „Münze nur angetippt: keine
+  /// Hilfe, dass man ziehen muss“, AP1): Kosmo zeigt und spricht
+  /// [KosmoTexte.zieheMuenze]. Der Tipp zählt nichts und ändert keinen Betrag
+  /// – erst das Ziehen zahlt ein ([_einzahlen]).
+  static void _muenzeAntippen() =>
+      KosmoZusatzHinweis.instanz.zeigen(KosmoTexte.zieheMuenze);
 
   @override
   Widget build(BuildContext context) {
@@ -600,6 +616,7 @@ class _BankSzeneState extends State<BankSzene> {
                       groesse: 84,
                       minGroesse: AppTouch.ziehObjekt,
                       padding: const EdgeInsets.symmetric(horizontal: 5),
+                      beimAntippen: _muenzeAntippen,
                     ),
                 ],
               ),
@@ -624,6 +641,7 @@ class _BankSzeneState extends State<BankSzene> {
         groesse: groesse,
         minGroesse: AppTouch.min,
         padding: EdgeInsets.zero,
+        beimAntippen: _muenzeAntippen,
       );
     }
     return GameDragItem<int>(
@@ -633,6 +651,7 @@ class _BankSzeneState extends State<BankSzene> {
           '${Geld.wertzahl(cent)} ${Geld.einheit(cent)} ziehen '
           '($anzahl vorhanden)',
       minGroesse: AppTouch.min,
+      beimAntippen: _muenzeAntippen,
       kind: ColoredBox(
         color: Colors.transparent,
         child: Row(
