@@ -131,9 +131,11 @@ class WunschlisteOrt extends Place {
 /// der große Wunsch (Geschenk mit Münzpreis); nach dem letzten Tag bewertet
 /// Kosmo: Reicht das Gesparte, feiert das Belohnungs-Overlay den Wunsch und
 /// der Ort gilt als geschafft (Sterne, Fortschrittsring, Freischaltung über
-/// den bestehenden Mechanismus); sonst bietet Kosmo „Nochmal“ an. Alle
-/// Erklärungen spricht Kosmo ([KosmoTexte.eisdiele…]); Beträge stehen nur als
-/// Münz-Reihen da, ab der dritten Stufe zusätzlich als Ziffer.
+/// den bestehenden Mechanismus); sonst bietet Kosmo „Nochmal“ an. In beiden
+/// Fällen startet „Nochmal“ eine frische Sitzung bei Tag 1 – in der Belohnung
+/// über den „Nochmal“-Knopf des Overlays. Alle Erklärungen spricht Kosmo
+/// ([KosmoTexte.eisdiele…]); Beträge stehen nur als Münz-Reihen da, ab der
+/// dritten Stufe zusätzlich als Ziffer.
 ///
 /// Aufbau im [MinigameRahmen]: Kopfzeile mit Zurück-Kreis (zur Spielwelt)
 /// und der Tages-Reihe als Fortschritts-Chip; Spielfeld mit Eis-Theke,
@@ -276,6 +278,14 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
     _sag(KosmoTexte.eisdieleGespart);
   }
 
+  /// „Nochmal“ – aus der Nochmal-Phase (Knopf im Spielfeld) und aus der
+  /// Belohnung („Nochmal“-Knopf des Overlays, Review zu PR #33: Der Knopf
+  /// tat nach dem Erfolg nichts, weil die Logik nur aus `nochmal` neu
+  /// startete). Beide starten eine frische Sitzung bei Tag 1: Die Logik
+  /// setzt Tag, Geld, Eis und Sterne zurück, das Overlay verschwindet mit
+  /// der Phase, und die Sitzungs-Merker der Oberfläche (Wunsch-Ansage,
+  /// Belohnung geschrieben) stehen wieder am Anfang – der neue Durchlauf
+  /// läuft wie der erste, Erfolg und Belohnung gibt es wieder einmal.
   void _nochmal() {
     _sound?.play(SoundEffekt.klick);
     _wunschAngesagt = false;

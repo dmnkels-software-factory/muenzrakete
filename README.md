@@ -879,6 +879,9 @@ lib/
                                 ein freundlicher Hinweis (Tag läuft weiter),
                                 nach dem letzten Tag Bewertung: Wunsch
                                 erreichbar → geschafft, sonst „Nochmal“;
+                                „Nochmal“ startet aus beiden Phasen neu
+                                (Tag, Geld, Eis, Sterne zurückgesetzt), im
+                                Intro und im laufenden Spiel ändert es nichts;
                                 Sterne nach `GameState.sterneFuerFehler`
                                 (ohne Eis 3, mit einem Eis 2)
   ui/
@@ -1197,10 +1200,13 @@ lib/
                                 die Spieltage als Symbole in der Kopfzeile,
                                 Knöpfe „Eis kaufen“ / „Sparen“; ab Tag
                                 ⌈Tage/2⌉ der große Wunsch als Bild mit Preis;
-                                geschafft → Belohnung mit Sternen und
-                                „Weiter“ zurück zum Wunschmond (Häkchen,
-                                Fortschritt, Raketenteil und Feier über den
-                                bestehenden Mechanismus), sonst „Nochmal“
+                                geschafft → Belohnung mit Sternen, „Nochmal“
+                                (frische Runde ab Tag 1, Overlay schließt,
+                                Kosmo erklärt wieder, neuer Durchlauf mit
+                                eigener Belohnung) und „Weiter“ zurück zum
+                                Wunschmond (Häkchen, Fortschritt, Raketenteil
+                                und Feier über den bestehenden Mechanismus),
+                                sonst „Nochmal“ im Spielfeld
     screens/minigames/geldstadt/  Minispiel „Münzen sortieren“: zuordnen und
                                 sortieren per Drag-and-drop (AP5; Gestalt
                                 UI-Überholung AP2; Kisten und Regal-Fächer
@@ -1343,7 +1349,10 @@ test/unit/eisdiele_test.dart   Eisdiele (Issue „Sechs neue Welten“, AP1): We
                                 Wunsch plus ein Eis; Tagesschleife (jeden Tag
                                 sparen → geschafft mit 3 Sternen, ein Eis → 2
                                 Sterne, zweimal Eis → „Nochmal“, Eis ohne Geld →
-                                Hinweis, Tag bleibt; mit 10 Jahren acht Tage
+                                Hinweis, Tag bleibt; „Nochmal“ nach der Feier
+                                startet Tag 1 neu und ein zweiter Durchlauf
+                                zählt wieder, im Intro und im laufenden Spiel
+                                ändert es nichts; mit 10 Jahren acht Tage
                                 zum 6-€-Wunsch)
 test/unit/symbol_bild_test.dart Eigenes Symbol-Widget (Issue „Eigene Symbole“):
                                 PNG je Symbol ohne Tint, Platzhalter mit
@@ -1481,7 +1490,12 @@ test/ui/eisdiele_ui_test.dart   Eisdiele (Issue „Sechs neue Welten“, AP1) au
                                 Häkchen – ohne Layout-Fehler (AK4); mit 10
                                 Jahren auf dem Fire HD 10 acht Tage, Eis 2 €,
                                 am ersten Tag erklärt Kosmo ohne Geld freundlich
-                                (AK5)
+                                (AK5); „Nochmal“ in der Belohnung schließt die
+                                Feier, startet Tag 1 neu, die zweite Runde
+                                feiert mit eigenem Lohn (Sterne und Geld
+                                addieren sich, am Ort bleibt die bessere
+                                Sternzahl), „Weiter“ führt zum Wunschmond mit
+                                Häkchen (Review zu PR #33)
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -1962,7 +1976,18 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   Kosmos Anleitung wurde in der Blase abgeschnitten – die Eisdiele-Sätze sind
   jetzt so kurz, dass sie in die vier Zeilen der Seitenpalte auf dem Fire HD 10
   passen; in der Nochmal-Phase sagt Kosmo `eisdieleNochNichtGenug` statt
-  „Mmmh, lecker!“. `MuenzReihe` verkleinert sich in zu schmaler Fläche
+  „Mmmh, lecker!“. Review zu PR #33: Der „Nochmal“-Knopf der Belohnung tat
+  nichts (`EisdieleZustand.nochmal()` startete nur aus der Phase `nochmal`);
+  er startet jetzt auch aus `geschafft` eine frische Sitzung bei Tag 1 –
+  das Overlay verschwindet mit der Phase, Kosmo sagt wieder die Anleitung,
+  und die Sitzungs-Merker (Wunsch-Ansage, Belohnung geschrieben) stehen
+  wieder am Anfang, sodass der neue Durchlauf wie der erste läuft und
+  Erfolg sowie Belohnung (XP, Geld, Sterne) wieder einmal gibt – wie
+  „Nochmal“ in den Minispielen der ersten Welt; am Ort bleibt die bessere
+  Sternzahl. Unit-Test („Nochmal“ nach der Feier; im Intro und laufenden
+  Spiel ändert es nichts) und UI-Test (Tipp in der Belohnung auf dem Fire HD
+  10: Knopf ≥ 48 dp neben „Weiter!“, zweite Runde mit 2 Sternen, Sterne und
+  Geld addieren sich) prüfen das. `MuenzReihe` verkleinert sich in zu schmaler Fläche
   (FittedBox) statt überzulaufen (10 Jahre: 8 € in der Karten-Spalte).
   `flutter analyze` war außerdem nur wegen eines unbenutzten Imports in
   `test/abnahme/sechs_welten_ap1_kit.dart` rot, den die Entwicklung nicht

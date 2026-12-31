@@ -10,6 +10,7 @@ import 'package:muenzrakete/core/state/game_state.dart';
 import 'package:muenzrakete/core/state/ort_fortschritt.dart';
 import 'package:muenzrakete/core/welten/welt1_orte.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
+import 'package:muenzrakete/ui/screens/places/wunschmond/eisdiele_screen.dart';
 import 'package:muenzrakete/ui/theme.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
@@ -32,6 +33,12 @@ import 'helpers/ui_checks.dart';
 /// Tage, Eis 2 €) den freundlichen Hinweis ohne Geld. Jeder Knopf muss
 /// gelayoutet (≥ 48 dp), treffbar und frei von Layout-Fehlern sein, und Kosmos
 /// Sätze müssen vollständig in der Sprechblase stehen.
+///
+/// Review zu PR #33: Der „Nochmal“-Knopf der Belohnung tat nichts (die Logik
+/// startete nur aus der Nochmal-Phase neu). Der letzte Test tippt ihn nach
+/// dem Erfolg: Die Belohnung verschwindet, Tag 1 startet frisch, Kosmo
+/// erklärt wieder, die zweite Runde feiert erneut mit eigenem Lohn, und
+/// „Weiter“ führt zum Wunschmond mit Häkchen.
 void main() {
   final los = find.byKey(const Key('eisdiele_los'));
   final eisKaufen = find.byKey(const Key('eisdiele_eis_kaufen'));
@@ -295,6 +302,153 @@ void main() {
         find.byKey(const Key('belohnung')),
         findsOneWidget,
         reason: '$wo: Sparen an allen acht Tagen führt zur Belohnung.',
+      );
+      waechter.pruefen();
+    },
+  );
+
+  testWidgets(
+    'Eisdiele auf dem Fire HD 10: „Nochmal“ in der Belohnung schließt die '
+    'Feier und startet Tag 1 neu, Kosmo erklärt wieder, die zweite Runde '
+    'feiert mit eigenem Lohn, „Weiter“ führt zum Wunschmond mit Häkchen – '
+    'ohne Layout-Fehler (AK4, Review PR #33)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, querKlein.groesse);
+      await eisdieleOeffnen(tester);
+      const wo = 'Eisdiele, Nochmal in der Belohnung';
+      final stand = ZustandScope.of(
+        tester.element(find.byKey(const Key('ort_screen_eisdiele'))),
+      );
+      final sterneDavor = stand.sterne;
+      final geldDavor = stand.taschengeldCent;
+      final nochmalKnopf = find.byKey(const Key('belohnung_nochmal_button'));
+      final weiterKnopf = find.byKey(const Key('belohnung_weiter_button'));
+      final belohnung = find.byKey(const Key('belohnung'));
+
+      /// Die vollen Sterne der stehenden Belohnung (0–3).
+      int volleSterne() {
+        var voll = 0;
+        for (var i = 0; i < 3; i++) {
+          final stern = tester.widget<SymbolBild>(
+            find.byKey(Key('belohnung_stern_$i')),
+          );
+          if (stern.symbol == Symbol.stern) voll++;
+        }
+        return voll;
+      }
+
+      // Erste Runde: fünf Tage sparen → Belohnung mit 3 Sternen, Sterne und
+      // Geld der ersten Runde stehen im Spielstand.
+      await tippen(tester, los);
+      for (var tag = 1; tag <= 5; tag++) {
+        await tippen(tester, sparen);
+      }
+      expect(belohnung, findsOneWidget, reason: '$wo: Die erste Runde ist geschafft.');
+      expect(volleSterne(), 3, reason: '$wo: Ohne Eis → 3 Sterne.');
+      expect(stand.sterne, sterneDavor + 3, reason: '$wo: Die Sterne der ersten Runde sind gebucht.');
+      expect(
+        stand.taschengeldCent,
+        geldDavor + EisdieleScreen.belohnungCent,
+        reason: '$wo: Das Geld der ersten Runde ist gebucht.',
+      );
+      expect(
+        stand.ortFortschritt(WeltId.wunschmond, EisdieleOrt.idWert).geschafft,
+        isTrue,
+        reason: '$wo: Der Ort gilt als geschafft.',
+      );
+
+      // Der „Nochmal“-Knopf der Belohnung ist ein Touch-Ziel neben „Weiter!“.
+      pruefeKnopf(tester, nochmalKnopf, '$wo, Belohnung');
+      pruefeKnopf(tester, weiterKnopf, '$wo, Belohnung');
+      expect(
+        tester.getRect(nochmalKnopf).overlaps(tester.getRect(weiterKnopf)),
+        isFalse,
+        reason: '$wo: „Nochmal“ und „Weiter!“ überlappen nicht.',
+      );
+
+      // „Nochmal“: Feier zu, Tag 1 mit 1 € im Schwein, Kosmo erklärt wieder.
+      await tippen(tester, nochmalKnopf);
+      expect(
+        belohnung,
+        findsNothing,
+        reason: '$wo: Der Tipp auf „Nochmal“ schließt die Belohnung.',
+      );
+      expect(
+        find.byKey(const Key('eisdiele_wunsch_gekauft')),
+        findsNothing,
+        reason: '$wo: Das Abzeichen des gekauften Wunsches ist mit der Feier weg.',
+      );
+      erwarteTag(tester, 1, wo);
+      expect(
+        tester.widget<SymbolBild>(find.byKey(const Key('eisdiele_tag_2'))).symbol,
+        Symbol.sternLeer,
+        reason: '$wo: Tag 2 ist wieder ein kommender Tag (kein Stern).',
+      );
+      expect(
+        find.byKey(const Key('eisdiele_wunsch_platzhalter')),
+        findsOneWidget,
+        reason: '$wo: Der Wunsch wartet wieder bis Tag 3.',
+      );
+      pruefeKnopf(tester, eisKaufen, '$wo, zweite Runde, Tag 1');
+      pruefeKnopf(tester, sparen, '$wo, zweite Runde, Tag 1');
+      expect(
+        nochmal,
+        findsNothing,
+        reason: '$wo: Kein „Nochmal“ im Spielfeld – die Runde läuft.',
+      );
+      expect(
+        find.text(KosmoTexte.eisdieleAnleitung),
+        findsOneWidget,
+        reason: '$wo: Kosmo erklärt die Anleitung für die neue Runde.',
+      );
+      pruefeBlase(tester, '$wo, zweite Runde');
+      expect(
+        find.text(KosmoTexte.eisdieleWunschErfuellt),
+        findsNothing,
+        reason: '$wo: Vom Lob der ersten Runde steht nichts mehr.',
+      );
+
+      // Zweite Runde: ein Eis (1 €), sonst sparen → 4 € reichen → Belohnung
+      // mit 2 Sternen; Sterne und Geld addieren sich, am Ort bleibt die
+      // bessere Sternzahl.
+      await tippen(tester, eisKaufen);
+      for (var tag = 2; tag <= 5; tag++) {
+        await tippen(tester, sparen);
+      }
+      expect(belohnung, findsOneWidget, reason: '$wo: Die zweite Runde ist geschafft.');
+      expect(volleSterne(), 2, reason: '$wo: Ein Eis → 2 Sterne.');
+      expect(
+        stand.sterne,
+        sterneDavor + 5,
+        reason: '$wo: 3 Sterne der ersten und 2 der zweiten Runde sind gebucht.',
+      );
+      expect(
+        stand.taschengeldCent,
+        geldDavor + 2 * EisdieleScreen.belohnungCent,
+        reason: '$wo: Der Lohn beider Runden ist gebucht.',
+      );
+      expect(
+        stand.ortFortschritt(WeltId.wunschmond, EisdieleOrt.idWert).sterne,
+        3,
+        reason: '$wo: Am Ort bleibt die bessere Sternzahl (3 aus Runde 1).',
+      );
+
+      // „Weiter“: zurück zum Wunschmond, die Kachel trägt das Häkchen.
+      await tippen(tester, weiterKnopf);
+      expect(
+        find.byKey(const Key('ort_screen_eisdiele')),
+        findsNothing,
+        reason: '$wo: „Weiter“ verlässt die Eisdiele.',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('ort_karte_eisdiele')),
+          matching: find.byKey(const Key('ort_haken')),
+        ),
+        findsOneWidget,
+        reason: '$wo: Die Eisdiele trägt das Häkchen – der Ort ist geschafft.',
       );
       waechter.pruefen();
     },

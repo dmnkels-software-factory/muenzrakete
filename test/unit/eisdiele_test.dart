@@ -214,6 +214,85 @@ void main() {
       expect(spiel.wunschSichtbar, isFalse);
     });
 
+    test(
+      '„Nochmal“ nach der Feier startet eine frische Sitzung: Tag 1, 1 €, '
+      'keine Sterne – ein zweiter Durchlauf zählt wieder (Review PR #33)',
+      () {
+        final spiel = EisdieleZustand(werte: werte(7));
+        spiel.start();
+        for (var tag = 1; tag <= 5; tag++) {
+          expect(spiel.sparen(), EisdieleErgebnis.ok);
+        }
+        expect(spiel.phase, EisdielePhase.geschafft);
+        expect(spiel.sterne, 3);
+
+        // „Nochmal“ in der Belohnung: Feier vorbei, Tag 1 mit leerem Schwein.
+        spiel.nochmal();
+        expect(
+          spiel.phase,
+          EisdielePhase.spielen,
+          reason: 'Nach der Feier wird wieder gespielt.',
+        );
+        expect(spiel.tag, 1, reason: 'Die neue Sitzung beginnt an Tag 1.');
+        expect(
+          spiel.gespartCent,
+          100,
+          reason: 'Wieder nur das Taschengeld von Tag 1.',
+        );
+        expect(
+          spiel.eisGegessen,
+          0,
+          reason: 'Die Eis des ersten Durchlaufs zählen nicht mehr.',
+        );
+        expect(
+          spiel.sterne,
+          0,
+          reason: 'Die Sterne des ersten Durchlaufs gehören dessen Feier.',
+        );
+        expect(spiel.wunschSichtbar, isFalse);
+        expect(
+          spiel.wunschBezahlbar,
+          isFalse,
+          reason: 'Der zweite Durchlauf beginnt ohne Geld für den Wunsch.',
+        );
+
+        // Zweiter Durchlauf mit einem Eis → wieder geschafft, 2 Sterne.
+        expect(spiel.eisKaufen(), EisdieleErgebnis.ok);
+        for (var tag = 2; tag <= 5; tag++) {
+          expect(spiel.sparen(), EisdieleErgebnis.ok);
+        }
+        expect(spiel.phase, EisdielePhase.geschafft);
+        expect(spiel.gespartCent, 400);
+        expect(
+          spiel.sterne,
+          2,
+          reason: 'Ein Eis → 2 Sterne wie im ersten Durchlauf.',
+        );
+      },
+    );
+
+    test('„Nochmal“ im Intro und im laufenden Spiel ändert nichts', () {
+      final spiel = EisdieleZustand(werte: werte(7));
+      spiel.nochmal();
+      expect(
+        spiel.phase,
+        EisdielePhase.intro,
+        reason: 'Vor „Los!“ gibt es nichts neu zu starten.',
+      );
+      expect(spiel.tag, 0);
+
+      spiel.start();
+      expect(spiel.sparen(), EisdieleErgebnis.ok);
+      spiel.nochmal();
+      expect(
+        spiel.phase,
+        EisdielePhase.spielen,
+        reason: 'Ein laufendes Spiel wird nicht abgebrochen.',
+      );
+      expect(spiel.tag, 2, reason: 'Tag 2 bleibt der laufende Tag.');
+      expect(spiel.gespartCent, 200, reason: 'Das Gesparte bleibt.');
+    });
+
     test('Eis ohne genug Geld: freundlicher Hinweis, der Tag läuft weiter', () {
       // Mit 10 Jahren kostet das Eis 2 € – am ersten Tag ist nur 1 € da.
       final spiel = EisdieleZustand(werte: werte(10));

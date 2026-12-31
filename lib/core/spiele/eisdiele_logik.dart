@@ -5,9 +5,11 @@
 /// entscheidet, ein Eis zu kaufen oder zu sparen. Ab Tag [EisdieleWerte.
 /// wunschAbTag] wartet der große Wunsch; nach dem letzten Tag wird
 /// bewertet: Reicht das Gesparte für den Wunsch, ist der Ort geschafft,
-/// sonst bietet Kosmo „Nochmal“ an. Sterne nach der Regel des Spielstands
-/// (`GameState.sterneFuerFehler`): ohne Eis 3, mit Eis 2 – ein Eis ist in
-/// jeder Stufe erlaubt, ohne den Wunsch zu gefährden.
+/// sonst bietet Kosmo „Nochmal“ an. „Nochmal“ startet in beiden Fällen eine
+/// frische Sitzung – nach der Feier genauso wie nach einem Misserfolg (wie
+/// „Nochmal“ in den Minispielen der ersten Welt). Sterne nach der Regel des
+/// Spielstands (`GameState.sterneFuerFehler`): ohne Eis 3, mit Eis 2 – ein
+/// Eis ist in jeder Stufe erlaubt, ohne den Wunsch zu gefährden.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -123,9 +125,14 @@ class EisdieleZustand extends ChangeNotifier {
     return EisdieleErgebnis.ok;
   }
 
-  /// „Nochmal“ nach einem Misserfolg: frische Sitzung ab dem ersten Tag.
+  /// „Nochmal“ – nach einem Misserfolg oder nach der Feier: frische Sitzung
+  /// ab dem ersten Tag (Tag, Geld, Eis und Sterne zurückgesetzt). Im Intro
+  /// und im laufenden Spiel ändert ein Tipp nichts.
   void nochmal() {
-    if (_phase != EisdielePhase.nochmal) return;
+    if (_phase != EisdielePhase.nochmal &&
+        _phase != EisdielePhase.geschafft) {
+      return;
+    }
     _tag = 0;
     _gespartCent = 0;
     _eisGegessen = 0;
