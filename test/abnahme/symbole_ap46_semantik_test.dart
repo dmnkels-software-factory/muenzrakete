@@ -484,17 +484,29 @@ void main() {
       await ziehe(tester, key('schublade_50'), key('wechselgeld_fach'));
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(key('belohnung'), findsOneWidget);
+      // Seit dem Issue „Belohnungsgeld zeigt ein Sparschwein, landet aber im
+      // Geldbeutel“ zeigt der Geld-Chip (belohnung_geld) die Münze der
+      // Geld-Anzeige des HUD statt des Sparschweins – das Sparschwein liegt
+      // auf dem Belohnungsscreen nicht mehr.
       pruefeStation(
         tester,
         'Belohnung',
         erwartet: {
           Symbol.stern: 3,
           Symbol.rakete: 1,
-          Symbol.sparschwein: 1,
           Symbol.nochmal: 1,
           Symbol.pfeilRechts: 1,
         },
         bereich: key('belohnung'),
+      );
+      expect(
+        find.descendant(
+          of: key('belohnung'),
+          matching: symbol(Symbol.sparschwein),
+        ),
+        findsNothing,
+        reason: 'Belohnung: Kein Sparschwein mehr im Belohnungsfenster '
+            '(der Geldgewinn landet im Geldbeutel).',
       );
       pruefeKnopf(
         tester,

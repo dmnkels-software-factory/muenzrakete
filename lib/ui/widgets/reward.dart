@@ -416,7 +416,11 @@ class _BelohnungsOverlayState extends State<BelohnungsOverlay>
         SizedBox(width: kompakt ? AppSpacing.s12 : AppSpacing.s24),
         _zaehler(
           key: const Key('belohnung_geld'),
-          icon: SymbolBild(Symbol.sparschwein, groesse: kompakt ? 28 : 40),
+          // Münze wie in der Geld-Anzeige des HUD (Issue „Belohnungsgeld zeigt
+          // ein Sparschwein, landet aber im Geldbeutel“): Der Geldgewinn wird
+          // als Taschengeld gebucht (GameState.gibBelohnung), nie ins
+          // Sparschwein – das Kind erkennt die Münze aus der Kopfzeile wieder.
+          icon: _MuenzBild(groesse: kompakt ? 28 : 40),
           text: AnimatedBuilder(
             animation: _aufbau,
             builder: (context, _) {
@@ -610,5 +614,34 @@ class _BelohnungsOverlayState extends State<BelohnungsOverlay>
     if (wert <= anfang) return 0;
     if (wert >= ende) return 1;
     return (wert - anfang) / (ende - anfang);
+  }
+}
+
+/// Das Münz-Bild der Geld-Anzeige für den Geld-Chip der Belohnung
+/// ([Key('belohnung_geld')]): dieselbe Bildquelle und Darstellung wie im
+/// `CoinChip` des HUD (`hud_geld`) – gespiegelt, weil die Referenz dort inline
+/// ist und `coin_chip.dart` für diesen Tausch unverändert bleibt. Quadratisch
+/// in [groesse] (28 dp kompakt, 40 dp aufrecht – wie bisher das Symbol);
+/// dekorativ ohne Semantik, genau wie zuvor das [SymbolBild].
+class _MuenzBild extends StatelessWidget {
+  const _MuenzBild({required this.groesse});
+
+  /// Kantenlänge in dp.
+  final double groesse;
+
+  /// Bildquelle der Münze – identisch zum `CoinChip` des HUD.
+  static const String asset = 'assets/images/muenze_symbol.png';
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: groesse,
+      child: Image.asset(
+        asset,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        excludeFromSemantics: true,
+      ),
+    );
   }
 }

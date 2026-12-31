@@ -4056,6 +4056,100 @@ void gruppeErgebnisDialog() {
         waechter.pruefen();
       },
     );
+
+    testWidgets(
+      'Belohnung mit Geldgewinn zeigt im Geld-Chip (belohnung_geld) dieselbe '
+      'Münze wie die Geld-Anzeige des HUD statt des Sparschweins – 28 dp '
+      'kompakt, 40 dp aufrecht (Issue „Belohnungsgeld zeigt ein Sparschwein, '
+      'landet aber im Geldbeutel“, AK1)',
+      (tester) async {
+        /// HUD und Belohnungsfenster gemeinsam – wie im Minispiel, wo die
+        /// Kopfzeile mit dem Geld-Chip unter dem Overlay steht.
+        Widget baum(GameState stand) => MaterialApp(
+          theme: buildAppTheme(),
+          home: ServiceScope(
+            sound: FakeSoundService(),
+            sprache: FakeSpeechService(),
+            child: ZustandScope(
+              spielstand: stand,
+              child: ScreenScaffold(
+                body: const Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpacing.s8),
+                    child: HudBar(),
+                  ),
+                ),
+                overlay: BelohnungsOverlay(
+                  sterne: 3,
+                  xpGewinn: 40,
+                  centGewinn: 30,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        String bildPfad(Key bereich) =>
+            (tester
+                        .widget<Image>(
+                          find.descendant(
+                            of: find.byKey(bereich),
+                            matching: find.byType(Image),
+                          ),
+                        )
+                        .image
+                    as AssetImage)
+                .assetName;
+
+        // (kompakt: 844×390 → 28 dp) und (aufrecht: 1920×1200 → 40 dp).
+        for (final (name, groesse, expected) in const [
+          ('kompakt', Size(844, 390), Size(28, 28)),
+          ('aufrecht', Size(1920, 1200), Size(40, 40)),
+        ]) {
+          alsAufloesung(tester, groesse);
+          await tester.pumpWidget(
+            baum(GameState(taschengeldCent: 230, persistenz: null)),
+          );
+          await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+          expect(
+            bildPfad(const Key('hud_geld')),
+            'assets/images/muenze_symbol.png',
+            reason: '$name: Referenz – so rendert CoinChip im HUD die Münze.',
+          );
+          expect(
+            bildPfad(const Key('belohnung_geld')),
+            bildPfad(const Key('hud_geld')),
+            reason:
+                '$name (AK1): Der Geld-Chip der Belohnung zeigt dasselbe '
+                'Münz-Bild wie die Geld-Anzeige oben.',
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('belohnung_geld')),
+              matching: find.byWidgetPredicate(
+                (w) => w is SymbolBild && w.symbol == Symbol.sparschwein,
+              ),
+            ),
+            findsNothing,
+            reason:
+                '$name (AK1): Kein Sparschwein neben dem Geldgewinn – er '
+                'wird als Taschengeld gebucht, nicht ins Sparschwein.',
+          );
+          expect(
+            tester.getSize(
+              find.descendant(
+                of: find.byKey(const Key('belohnung_geld')),
+                matching: find.byType(Image),
+              ),
+            ),
+            expected,
+            reason: '$name (AK1): Größe der Münze unverändert ($expected).',
+          );
+        }
+      },
+    );
   });
 }
 
