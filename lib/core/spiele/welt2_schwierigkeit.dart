@@ -1,11 +1,9 @@
 /// Schwierigkeit der Minispiele des Wunschmonds (Welt 2) nach Alter (Issue
-/// „Sechs neue Welten mit 18 Minispielen“, AP1 und AP2; Werte aus Tabelle 1
+/// „Sechs neue Welten mit 18 Minispielen“, AP1 bis AP3; Werte aus Tabelle 1
 /// der Spezifikation, Spalte 1–3 über `tabelle_stufe.dart`).
 ///
 /// Reine Daten ohne UI: Die Spiele lesen beim Start die Werte ihrer Stufe aus
 /// dem [SchwierigkeitsProfil] des Kindes und kennen selbst keine Beträge.
-/// Die Wunschliste-Werte (AP3) kommen in diese Datei, wenn das Paket gebaut
-/// wird.
 library;
 
 import '../state/alter_stufe.dart';
@@ -156,4 +154,108 @@ abstract final class RennenRegeln {
 
   /// Die Rennen-Werte der Stufe von [stufe].
   static RennenWerte fuer(Altersstufe stufe) => werte[stufe]!;
+}
+
+/// Werte der Wunschliste für eine Altersstufe (Tabelle 1, Zeile
+/// „Wunschliste“; Issue „Sechs neue Welten mit 18 Minispielen“, AP3).
+///
+/// Auf der Liste liegen [anzahl] Wünsche mit ganzen Euro-Preisen zwischen
+/// [minCent] und [maxCent] (alle verschieden, damit es genau eine richtige
+/// Reihenfolge gibt). Das Kind sortiert sie nach Preis – erst der billigste –,
+/// wählt einen als Sparziel und sieht, wie viele Tage es dafür sparen muss:
+/// jeden Tag kommen [taschengeldCent] dazu (Tabelle 1: „1 € je Tag“ in den
+/// Stufen 1–2, „2 € je Tag“ ab Stufe 3).
+class WunschlisteWerte {
+  const WunschlisteWerte({
+    required this.anzahl,
+    required this.minCent,
+    required this.maxCent,
+    required this.taschengeldCent,
+  });
+
+  /// Zahl der Wünsche auf der Liste: 3 / 4 / 5.
+  final int anzahl;
+
+  /// Kleinster vorkommender Preis in Cent: 1 €.
+  final int minCent;
+
+  /// Größter vorkommender Preis in Cent: 5 € / 10 € / 20 €.
+  final int maxCent;
+
+  /// Taschengeld je Spieltag in Cent: 1 € / 1 € / 2 €.
+  final int taschengeldCent;
+
+  /// Die Preisschritte der Liste: ganze Euro von [minCent] bis [maxCent].
+  List<int> get preisSchritte => [
+    for (var cent = minCent; cent <= maxCent; cent += 100) cent,
+  ];
+
+  /// Tage bis zum Wunsch mit dem Preis [cent]: jeden Tag kommt
+  /// [taschengeldCent] dazu, aufgerundet – 5 € zu 1 € je Tag sind 5 Tage,
+  /// 5 € zu 2 € je Tag sind 3 Tage (am dritten Tag reicht das Geld). Ein
+  /// Wunsch um 0 kostet 0 Tage. Reine Funktion, damit Logik-Tests und
+  /// Oberfläche dieselbe Zahl sehen.
+  int tageBis(int cent) => tageFuer(cent, taschengeldCent);
+
+  /// Die Tage für [cent] bei [taschengeldCent] je Tag (aufgerundet, nie
+  /// negativ).
+  static int tageFuer(int cent, int taschengeldCent) {
+    assert(taschengeldCent > 0, 'Taschengeld je Tag muss positiv sein');
+    if (cent <= 0) return 0;
+    return (cent + taschengeldCent - 1) ~/ taschengeldCent;
+  }
+
+  /// Die meisten Tage, die ein Wunsch dieser Stufe dauern kann (der teuerste
+  /// Wunsch) – für die Zeile der Tages-Symbole.
+  int get maxTage => tageBis(maxCent);
+
+  @override
+  bool operator ==(Object other) =>
+      other is WunschlisteWerte &&
+      other.anzahl == anzahl &&
+      other.minCent == minCent &&
+      other.maxCent == maxCent &&
+      other.taschengeldCent == taschengeldCent;
+
+  @override
+  int get hashCode => Object.hash(anzahl, minCent, maxCent, taschengeldCent);
+
+  @override
+  String toString() =>
+      'WunschlisteWerte($anzahl Wünsche, ${minCent ~/ 100}–${maxCent ~/ 100} €, '
+      '${taschengeldCent ~/ 100} € je Tag)';
+}
+
+/// Wunschliste-Regeln: die Werte je Altersstufe.
+abstract final class WunschlisteRegeln {
+  WunschlisteRegeln._();
+
+  /// Tabelle 1, Zeile „Wunschliste“: Stufe 1 „3 Wünsche à 1–5 €, 1 € je
+  /// Tag“, Stufe 2 „4 Wünsche à 1–10 €, 1 € je Tag“, Stufe 3 „5 Wünsche à
+  /// 1–20 €, 2 € je Tag“. Die Preise bleiben in jeder Stufe ganze Euro
+  /// („gezählt, nicht gerechnet“: ein Euro ist ein Stück), die Stufen
+  /// unterscheiden sich in Anzahl, Preisbereich und Tagesgeld.
+  static const Map<Altersstufe, WunschlisteWerte> werte = {
+    Altersstufe.jahr6bis7: WunschlisteWerte(
+      anzahl: 3,
+      minCent: 100,
+      maxCent: 500,
+      taschengeldCent: 100,
+    ),
+    Altersstufe.jahr8bis9: WunschlisteWerte(
+      anzahl: 4,
+      minCent: 100,
+      maxCent: 1000,
+      taschengeldCent: 100,
+    ),
+    Altersstufe.jahr10: WunschlisteWerte(
+      anzahl: 5,
+      minCent: 100,
+      maxCent: 2000,
+      taschengeldCent: 200,
+    ),
+  };
+
+  /// Die Wunschliste-Werte der Stufe von [stufe].
+  static WunschlisteWerte fuer(Altersstufe stufe) => werte[stufe]!;
 }

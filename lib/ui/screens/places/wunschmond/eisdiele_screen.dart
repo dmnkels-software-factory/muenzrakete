@@ -23,11 +23,11 @@ import '../../../widgets/reward.dart';
 import '../../../widgets/sparschwein.dart';
 import '../../../widgets/symbol_bild.dart';
 import 'sparschwein_rennen_screen.dart';
+import 'wunschliste_screen.dart';
 
 /// Die drei Orte des Wunschmonds (Welt 2; Issue „Sechs neue Welten mit 18
-/// Minispielen“, AP1 und AP2) in der Reihenfolge des Welt-Katalogs: Eisdiele
-/// und Sparschwein-Rennen sind spielbar, die Wunschliste kommt mit AP3 –
-/// ihre Kachel steht schon da, erkennbar noch zu ([Place.nochZu]).
+/// Minispielen“, AP1 bis AP3) in der Reihenfolge des Welt-Katalogs: Eisdiele,
+/// Sparschwein-Rennen und Wunschliste sind spielbar.
 const List<Place> wunschmondOrte = [
   EisdieleOrt(),
   SparschweinRennenOrt(),
@@ -63,36 +63,6 @@ class EisdieleOrt extends Place {
 
   @override
   Widget buildScreen(BuildContext context) => const EisdieleScreen();
-}
-
-/// Ort „Wunschliste“ (AP3): schon sichtbar, noch zu.
-class WunschlisteOrt extends Place {
-  const WunschlisteOrt();
-
-  @override
-  String get id => 'wunschliste';
-
-  @override
-  String get name => 'Wunschliste';
-
-  @override
-  String get unterzeile => 'Wünsche sortieren';
-
-  @override
-  bool get nochZu => true;
-
-  @override
-  Widget get pictogram => const Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      SymbolBild(Symbol.geschenk, groesse: 64),
-      SizedBox(width: AppSpacing.s8),
-      SymbolBild(Symbol.sortieren, groesse: 56),
-    ],
-  );
-
-  @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Minispiel „Eisdiele“ (AP1, Akzeptanzkriterium 4): Jeden Tag bekommt das

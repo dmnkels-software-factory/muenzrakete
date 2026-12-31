@@ -28,6 +28,8 @@ import 'symbol_bild.dart';
 /// schmaler als die Reihe (z. B. drei Stücke plus Ziffer in einer Karten-Spalte
 /// der Eisdiele, 10 Jahre: 8 €), verkleinert sich die Reihe proportional
 /// ([FittedBox], `scaleDown`) statt überzulaufen – die Stücke bleiben zählbar.
+/// Mit [maxProZeile] (AP3, Wunschliste) bricht die Reihe stattdessen um: Viele
+/// zählbare Stücke behalten ihre Größe und stehen in mehreren Zeilen.
 class MuenzReihe extends StatelessWidget {
   const MuenzReihe({
     super.key,
@@ -36,6 +38,7 @@ class MuenzReihe extends StatelessWidget {
     this.mitZiffer = false,
     this.zifferStil,
     this.einEuroStuecke = false,
+    this.maxProZeile,
   });
 
   /// Betrag in Cent (0 oder positiv).
@@ -59,6 +62,14 @@ class MuenzReihe extends StatelessWidget {
   /// ([mitZiffer]) daneben steht.
   final bool einEuroStuecke;
 
+  /// Höchstens so viele Stücke je Zeile (AP3, Wunschliste): Mehr Stücke
+  /// brechen in weitere Zeilen um, damit sie in einer schmalen Karte in
+  /// voller [groesse] zählbar bleiben (10 € als zwei Reihen zu fünf 1-€-
+  /// Stücken). `null` (Standard) → eine Zeile, die sich in einer schmalen
+  /// Fläche verkleinert ([FittedBox]). Mit Zeilenumbruch ist die Reihe auf
+  /// diese Breite begrenzt und steht mittig; die Ziffer steht daneben.
+  final int? maxProZeile;
+
   /// Der Betrag kurz als Text: ganze Euro als „2 €“, sonst mit Komma
   /// („1,50 €“) – über [Geld.anzeigen], nur ohne“,00“.
   static String kurz(int cent) {
@@ -75,25 +86,50 @@ class MuenzReihe extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stuecke = this.stuecke;
-    final Widget reihe = stuecke.isEmpty
-        ? SymbolBild(
-            Symbol.sternLeer,
-            key: const Key('muenz_reihe_leer'),
-            groesse: groesse * 0.75,
-          )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (i, stueck) in stuecke.indexed) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.s4),
-                GeldStueckWidget(
-                  key: Key('muenz_$i'),
-                  cent: stueck,
-                  groesse: groesse,
-                ),
-              ],
-            ],
-          );
+    final Widget reihe;
+    if (stuecke.isEmpty) {
+      reihe = SymbolBild(
+        Symbol.sternLeer,
+        key: const Key('muenz_reihe_leer'),
+        groesse: groesse * 0.75,
+      );
+    } else if (maxProZeile != null) {
+      // Zeilenumbruch: Die Stücke behalten ihre Größe; die Reihe ist auf
+      // `maxProZeile` Stücke Breite begrenzt und bricht entsprechend um.
+      reihe = ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth:
+              maxProZeile! * groesse + (maxProZeile! - 1) * AppSpacing.s4,
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.s4,
+          runSpacing: AppSpacing.s4,
+          children: [
+            for (final (i, stueck) in stuecke.indexed)
+              GeldStueckWidget(
+                key: Key('muenz_$i'),
+                cent: stueck,
+                groesse: groesse,
+              ),
+          ],
+        ),
+      );
+    } else {
+      reihe = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, stueck) in stuecke.indexed) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.s4),
+            GeldStueckWidget(
+              key: Key('muenz_$i'),
+              cent: stueck,
+              groesse: groesse,
+            ),
+          ],
+        ],
+      );
+    }
     final Widget inhalt = !mitZiffer
         ? reihe
         : Row(
@@ -108,6 +144,10 @@ class MuenzReihe extends StatelessWidget {
               ),
             ],
           );
+    if (maxProZeile != null && stuecke.isNotEmpty) {
+      // Ohne FittedBox: Die Reihe bricht um, statt sich zu verkleinern.
+      return inhalt;
+    }
     // Schmalere Fläche als die Reihe breit ist: verkleinern statt überlaufen.
     return FittedBox(fit: BoxFit.scaleDown, child: inhalt);
   }

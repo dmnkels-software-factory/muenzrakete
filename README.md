@@ -2056,6 +2056,35 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP3 – Wunschliste mit Sparziel** (Issue „Sechs neue Welten mit 18
+  Minispielen“): Die Wunschliste auf dem Wunschmond ist spielbar
+  (`lib/ui/screens/places/wunschmond/wunschliste_screen.dart`, Logik
+  `lib/core/spiele/wunschliste_logik.dart`, Werte in
+  `lib/core/spiele/welt2_schwierigkeit.dart` – Tabelle 1, Spalten 1–3: 3 Wünsche
+  à 1–5 € mit 1 € je Tag, 4 à 1–10 € mit 1 € je Tag, 5 à 1–20 € mit 2 € je
+  Tag). Die Wünsche (Ball, Buch, Eis, Luftballon, Teddy – Bilder
+  `assets/images/{ballon,teddy}.png` neu, gezeichnet mit
+  `dart run tools/gen_welt2_bilder.dart`, dazu `sonne.png` je Tag und
+  `herz.png` fürs Sparziel) liegen mit Preis als Münz-Reihe ungeordnet auf dem
+  Tisch; das Kind zieht sie in die Rangleiste (erst der billigste) oder tippt
+  sie an: nur der billigste der übrigen rastet ein, ein anderer springt zurück
+  (Wackler, Kosmo erklärt ohne Vorwurf, zählt für die Sterne). Stehen alle in
+  der Reihe, tippt das Kind ein Sparziel an (Herz), darunter leuchten die Tage
+  bis zum Ziel Sonne um Sonne auf (ab Stufe 3 zusätzlich die Ziffer „N
+  Tage“), erst danach erscheint die Belohnung; der Ort zählt über den
+  bestehenden Mechanismus für Sterne, Fortschrittsring, Raketenteil, Feier
+  und die Freischaltung des Brauchwas. „Nochmal“ legt eine neu gemischte
+  Liste auf. Alle Kosmo-Sätze stehen in `KosmoTexte.wunschliste…` (noch ohne
+  Sprachdatei aus `tool/kosmo_stimme/`, wie Eisdiele und Rennen). `MuenzReihe`
+  bricht mit `maxProZeile` in mehrere Zeilen um (zählbare 1-€-Stücke in
+  schmalen Karten). Tests: `test/unit/wunschliste_test.dart`,
+  `test/ui/wunschliste_ui_test.dart` (Ablauf auf 1280×800 und 1920×1200, mit
+  9 und 10 Jahren, Abschluss des Wunschmonds mit Feier und freigeschaltetem
+  Brauchwas). Bekannte Abweichung wie in AP1/AP2: Tabelle 1 nennt vier Stufen,
+  die App hat drei Altersstufen (Spalten 1–3). Der AP1-Abnahmetest
+  `sechs_welten_ap1_wunschmond_test.dart` erwartet die Wunschliste-Kachel noch
+  mit Schloss (seit AP3 offen). Keine neuen Abhängigkeiten.
+
 - **AP2 – Sparschwein-Rennen: Die Rakete hebt beim Ziel ab** (Issue „Sechs
   neue Welten mit 18 Minispielen“, Rest des Pakets nach Pull Request #35 –
   damit ist AP2 vollständig: Werte je Altersstufe, Spiellogik, Bildschirm,
