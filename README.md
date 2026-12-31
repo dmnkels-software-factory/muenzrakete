@@ -17,6 +17,14 @@ Seit der UI-Überholung (AP1) gilt ein zentrales Design-System
 1280×800 und 1920×1200 im Querformat – automatisch geprüft durch die
 UI-Test-Suite (siehe unten). Die App läuft fest im Querformat (`main.dart`),
 darum gibt es keine Hochformat-Prüfungen und keine Hochformat-Goldens mehr.
+Seit dem Issue „Statusleiste und Benachrichtigungen bleiben im Spiel sichtbar“
+(AP1) startet die App im immersiven Vollbild: `main.dart` setzt direkt nach
+der Ausrichtung und vor dem ersten Frame `SystemUiMode.immersiveSticky`
+(`lib/core/services/vollbild.dart`) – Status- und Navigationsleiste bleiben im
+Spiel weg, Wischen vom Rand blendet sie kurz ein; die `SafeArea`-Ränder in den
+Screens bleiben, damit nichts unter Kamera-Ausschnitt oder Gestenleiste rutscht.
+Das Wiederherstellen des Vollbilds nach einem Hintergrundwechsel ist ein
+eigenes Paket (AP2) und noch nicht umgesetzt.
 
 Seit der UI-Überholung 2 (Teil 1: Fundament) trägt die App das vom Owner
 freigegebene **Weltraum-Design** (Zielbilder in `docs/design/entwuerfe/`):
@@ -686,10 +694,13 @@ steht noch aus; die Tabelle nennt weiter die Messung vom 17.12.2026.
 
 ```
 lib/
-  main.dart                     Einstieg: Orientierung sperren, App starten –
-                                je nach Bauschlüssel über starteApp mit oder
-                                ohne Sentry (FEHLERBERICHTE_DSN/_UMGEBUNG aus
-                                dem Bau, nirgends sonst)
+  main.dart                     Einstieg: Orientierung sperren, immersives
+                                Vollbild aktivieren (vollbildAktivieren aus
+                                services/vollbild.dart, nach der Ausrichtung,
+                                vor runApp), App starten – je nach
+                                Bauschlüssel über starteApp mit oder ohne
+                                Sentry (FEHLERBERICHTE_DSN/_UMGEBUNG aus dem
+                                Bau, nirgends sonst)
   fehlerberichte.dart           Fehlerberichte an Sentry (einzige Datei mit
                                 sentry_flutter): fehlerberichteAktiv (nur
                                 HTTPS-Schlüssel ist „an“), Options-Bau mit
@@ -748,6 +759,15 @@ lib/
                                 (der Spielstand) ab – bei „aus“ tun play/speak
                                 nichts, stop bleibt wirksam; in app.dart
                                 um jeden Dienst gelegt
+    services/vollbild.dart      Immersives Vollbild (Issue „Statusleiste und
+                                Benachrichtigungen bleiben im Spiel sichtbar“,
+                                AP1): vollbildAktivieren() setzt
+                                SystemUiMode.immersiveSticky über
+                                SystemChrome – aufgerufen in main.dart nach
+                                der Ausrichtung und vor runApp; kein Zustand,
+                                kein try/catch (Fehler sollen sichtbar
+                                bleiben); die SafeArea-Ränder der Screens
+                                bleiben unverändert
     safe_json.dart              Typsichere Feldhelfer für Spielstand-JSON
                                 (alsInt, alsBool, alsString, alsEnum, alsMap,
                                 alsStringListe): liefern bei fehlendem Feld
@@ -1767,6 +1787,31 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Immersives Vollbild beim App-Start aktivieren** (Issue „Statusleiste
+  und Benachrichtigungen bleiben im Spiel sichtbar“, umgesetzt): Neu
+  `lib/core/services/vollbild.dart` mit `Future<void> vollbildAktivieren()`,
+  die nur `SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky)`
+  aufruft (keine Klasse, kein Zustand, kein try/catch – Fehler sollen sichtbar
+  bleiben). `lib/main.dart` ruft `await vollbildAktivieren()` direkt nach
+  `setPreferredOrientations` und vor `starteApp`/`runApp`: Der Modus steht,
+  bevor der erste Frame erscheint; Status- und Navigationsleiste bleiben im
+  Spiel weg, Wischen vom Rand blendet sie kurz ein. Nicht geändert: `app.dart`
+  (das erneute Setzen nach `AppLifecycleState.resumed` ist AP2), Screens,
+  SafeArea, Layout, Theme-Werte, Pakete, Material-Icons, Goldens (die
+  SafeArea-Ränder bleiben und SystemChrome verändert Widget-Tests nicht; die
+  Neu-Erzeugung und Sichtprüfung der betroffenen Goldens in `test/ui` und
+  `test/langsam` gehört zu AP2). Tests (TDD, neue Gruppe „Vollbild“ in
+  `test/unit/services_test.dart`): „vollbildAktivieren() sendet genau
+  SystemUiMode.immersiveSticky“ und „AK1: Beim Start sendet die App
+  SystemUiMode.immersiveSticky an das Gerät – nach der Querformat-Ausrichtung“
+  (echter Einstieg `main()`, Gerätespeicher über `geraetNachbilden`
+  nachgebildet, `SystemChannels.platform` aufgezeichnet; vor der Änderung rot,
+  weil kein `SystemChrome.setEnabledSystemUIMode` gesendet wurde). Der
+  Abnahmetest in `test/abnahme/` liegt bei der Rolle Test. `flutter analyze`
+  ohne Befund; `flutter test --exclude-tags langsam` grün (in Teelläufen über
+  alle Testdateien: `test/unit` 586 Tests, `test/ui` 323 Tests inklusive
+  Goldens, `test/abnahme` in drei Gruppen 208 + 151 + 227 Tests,
+  `test/fehlerberichte_test.dart` 32 Tests, 1 übersprungen).
 - **AP1 – Wechselgeld neutral begleiten, Belohnung sauber abschließen** (Issue
   „Einkaufen: Kosmo-Texte passen nicht zur Situation“, umgesetzt):
   `KosmoTexte.einkaufsladenWechselgeld` in `lib/ui/widgets/companion.dart`
