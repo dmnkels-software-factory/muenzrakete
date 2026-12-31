@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:muenzrakete/core/state/character.dart';
 import 'package:muenzrakete/core/state/game_state.dart';
 import 'package:muenzrakete/core/state/ort_fortschritt.dart';
-import 'package:muenzrakete/core/welten/welt1_orte.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/ui/widgets/coin.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
@@ -27,9 +26,14 @@ import 'welten_ap5_kit.dart';
 /// - [SechsWeltenAp1Schritte.eisdieleAnzeige]: was ein Kind in der Eisdiele
 ///   sieht – Tage als Symbole, Preise als Münzen (ab Stufe 3 mit Ziffer),
 ///   Gespartes im Schwein – gelesen vom Bildschirm, nicht aus dem Spielzustand.
+/// - Für AK4/AK5 (`sechs_welten_ap1_eisdiele_test.dart`): das Tippen der
+///   Entscheidungs-Knöpfe ([SechsWeltenAp1Schritte.eisdieleEntscheiden]), die
+///   vollen Sterne der Belohnung ([SechsWeltenAp1Schritte.belohnungsSterne]),
+///   der Abgleich Sprachausgabe/Blase ([SechsWeltenAp1Schritte.pruefeKosmoSpricht])
+///   und das Geschenk-Bild des Wunschs ([SechsWeltenAp1Schritte.wunschTraegtBild]).
 ///
 /// Die Maße selbst (fünf Tage / Eis 1 € / Wunsch 4 € … je Altersstufe) stehen
-/// in den Tests, nicht hier – sie kommen aus Tabelle 1 der Spezifikation.
+/// in [eisdieleWerteJeStufe] – sie kommen aus Tabelle 1 der Spezifikation.
 
 /// Orts-IDs des Wunschmonds in Anzeige-Reihenfolge (Welt-Katalog der
 /// Spezifikation: Eisdiele, Sparschwein-Rennen, Wunschliste).
@@ -319,19 +323,87 @@ extension SechsWeltenAp1Schritte on Ap5Lauf {
       );
     }
     expect(knoepfe, greaterThan(0), reason: '$wo: Es steht ein Knopf da.');
-    for (final karte in const ['eisdiele_eis', 'eisdiele_gespart']) {
-      expect(
-        find.descendant(
-          of: find.byKey(Key(karte)),
-          matching: find.byType(GeldStueckWidget),
+    // Der Eis-Preis steht immer als Münzen da; das Gesparte als Münzen oder
+    // – noch nichts gespart – als Platzhalter „noch nichts“ (leerer Stern).
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('eisdiele_eis')),
+        matching: find.byType(GeldStueckWidget),
+      ),
+      findsWidgets,
+      reason: '$wo: Auf der Karte „eisdiele_eis“ steht der Preis als Münzen.',
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('eisdiele_gespart')),
+        matching: find.byWidgetPredicate(
+          (w) => w is GeldStueckWidget || w.key == const Key('muenz_reihe_leer'),
         ),
-        findsWidgets,
-        reason: '$wo: Auf der Karte „$karte“ steht der Betrag als Münzen.',
-      );
-    }
+      ),
+      findsWidgets,
+      reason: '$wo: Auf der Karte „eisdiele_gespart“ steht das Gesparte als '
+          'Münzen oder als Platzhalter „noch nichts“ – ohne Text.',
+    );
   }
 
   /// Löst die Grafiken auf dem Bildschirm auf (Bilder sind otherwise leer in
   /// Fotos und Messungen).
   Future<void> bilderAufloesen() => pumpeFuerGolden(tester);
+
+  /// Tippt in der Eisdiele einen Entscheidungs-Knopf („eisdiele_sparen“ oder
+  /// „eisdiele_eis_kaufen“) und wartet, bis der Bildschirm ruhig steht.
+  Future<void> eisdieleEntscheiden(String schluessel, {required String wo}) async {
+    expect(
+      find.byKey(Key(schluessel)),
+      findsOneWidget,
+      reason: '$wo: Der Knopf „$schluessel“ steht auf dem Bildschirm.',
+    );
+    await tester.tap(find.byKey(Key(schluessel)));
+    await tester.pumpAndSettle();
+  }
+
+  /// Die vollen Sterne der Belohnung, die gerade steht (0–3).
+  int belohnungsSterne() {
+    var voll = 0;
+    for (var i = 0; i < OrtFortschritt.maxSterne; i++) {
+      final stern = find.byKey(Key('belohnung_stern_$i'));
+      if (stern.evaluate().isNotEmpty &&
+          tester.widget<SymbolBild>(stern).symbol == Symbol.stern) {
+        voll++;
+      }
+    }
+    return voll;
+  }
+
+  /// Kosmo hat seit [zuvor] genau einen neuen Satz gesprochen, und in der
+  /// Blase steht derselbe Satz – die Sprachausgabe sagt, was das Kind liest.
+  void pruefeKosmoSpricht(int zuvor, {required String wo}) {
+    expect(
+      gesprochen.length,
+      zuvor + 1,
+      reason: '$wo: Kosmo sagt genau einen neuen Satz.',
+    );
+    expect(
+      zuletztGesprochen(),
+      blasenText(),
+      reason: '$wo: Kosmo sagt per Sprachausgabe, was in der Blase steht.',
+    );
+    pruefeBlaseVollstaendig(wo);
+  }
+
+  /// Trägt die Karte „eisdiele_wunsch“ ein Bild (Geschenk-Symbol) statt nur
+  /// Text – der große Wunsch ist ohne Lesen als Geschenk zu erkennen?
+  bool wunschTraegtBild() {
+    final karte = find.byKey(const Key('eisdiele_wunsch'));
+    if (karte.evaluate().isEmpty) return false;
+    return find
+        .descendant(
+          of: karte,
+          matching: find.byWidgetPredicate(
+            (w) => w is SymbolBild && w.symbol == Symbol.geschenk,
+          ),
+        )
+        .evaluate()
+        .isNotEmpty;
+  }
 }
