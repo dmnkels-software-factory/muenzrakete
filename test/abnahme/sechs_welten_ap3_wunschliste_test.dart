@@ -1,8 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:muenzrakete/core/rakete/raketenteil.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/ui/widgets/coin.dart';
+import 'package:muenzrakete/ui/widgets/companion.dart';
+import 'package:muenzrakete/ui/widgets/konfetti_regen.dart';
+import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
 
+import '../helfer/bild_pixels.dart' show Bild;
 import 'ui_kit.dart' show LayoutWaechter;
 import 'sechs_welten_ap1_kit.dart';
 import 'sechs_welten_ap2_kit.dart';
@@ -20,14 +27,13 @@ import 'welten_ap6_kit.dart';
 ///   Altersstufe (Tabelle 1).“
 /// - AK3: „Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und
 ///   keine Überlappungen.“
-/// - AK4 („Sind alle drei Orte des Wunschmonds mindestens einmal geschafft,
+/// - AK4: „Sind alle drei Orte des Wunschmonds mindestens einmal geschafft,
 ///   zählt das für Sterne, Fortschrittsring, Raketenteil und Feier, und der
-///   Brauchwas wird freigeschaltet.“) ist in dieser Datei **noch nicht**
-///   geprüft: Der Ablauf (Wunschliste fehlerfrei → „Weiter“ → Feier in der
-///   Übersicht → Brauchwas frei → Neustart) stand als Test Entwurf; die
-///   Feier-Phasen (Teil fliegt 0,8–2,2 s, gelandet, von selbst vorbei) brauchen
-///   eine Timing-Abstimmung, die in diesem Lauf nicht mehr fertig wurde –
-///   er ist entfernt, damit die Datei lauffähig bleibt, und muss folgen.
+///   Brauchwas wird freigeschaltet.“ – Ein Kind spielt die drei Orte des
+///   Wunschmonds nacheinander (Eisdiele, Rennen, Wunschliste) und schließt
+///   damit die Welt ab: die Feier erscheint erst nach „Weiter“ in der
+///   vorderen Übersicht (Review zu PR #37), der Ring des Wunschmonds
+///   schließt sich, die Rakete trägt das zweite Teil, der Brauchwas wird frei.
 ///
 /// Gespielt wie von einem Kind auf dem Fire HD 10 quer (1280×800 dp) – ein
 /// Ablauf auf dem Lenovo Tab M10 Plus (1920×1200 dp) – mit der echten App und
@@ -46,7 +52,10 @@ import 'welten_ap6_kit.dart';
 /// Spalte hat in der App keine Entsprechung (wie in AP1 und AP2).
 ///
 /// Bildschirmfotos der Abläufe nach `build/abnahme-bilder/` (Anleitung der
-/// Registry): kein Prüfkriterium. Namen „ap3-1-…“ bis „ap3-8-…“.
+/// Registry): kein Prüfkriterium. Namen „ap3-0-1-…“ bis „ap3-0-8-…“ – das
+/// „0“ stellt sie in der Sichtprüfung vor die acht Bilder „ap3-01-…“ bis
+/// „ap3-08-…“ eines früheren Issues desselben Paket-Kürzels (Review zu PR #37),
+/// sonst verdrängen die die neuen Wunschliste-Screens.
 void main() {
   autoUpdateGoldenFiles = true;
 
@@ -565,7 +574,7 @@ void main() {
       lauf.pruefeWunschlisteOhneLesen(stufe, wo: '$wo (Intro)');
       pruefeLayout(lauf, '$wo (Intro)');
       final hudSterneDavor = lauf.hauptdateiLesen()!['sterne'] as int;
-      await lauf.fotografieren('ap3-1-wunschliste-intro');
+      await lauf.fotografieren('ap3-0-1-wunschliste-intro');
 
       // 2. „Los!“: Das erste Fach ist dran; Kosmo schwieg beim Start.
       final zuvorLos = lauf.gesprochen.length;
@@ -593,12 +602,12 @@ void main() {
       );
       lauf.pruefeWunschlisteOhneLesen(stufe, wo: '$wo (Sortieren)');
       pruefeLayout(lauf, '$wo (Sortieren)');
-      await lauf.fotografieren('ap3-2-wunschliste-los-sortieren');
+      await lauf.fotografieren('ap3-0-2-wunschliste-los-sortieren');
 
       // 3. Der teuerste Wunsch auf die Reihe: Er springt zurück.
       await lauf.wunschlisteFalschLegen(reihenfolge.last, wo: '$wo, teuerster Wunsch zuerst');
       pruefeLayout(lauf, '$wo (zurückgesprungen)');
-      await lauf.fotografieren('ap3-3-wunschliste-falsch');
+      await lauf.fotografieren('ap3-0-3-wunschliste-falsch');
 
       // 4. Der billigste per Tipp, die nächsten per Ziehen → die Reihe steht.
       final zuvorBillig = lauf.gesprochen.length;
@@ -632,7 +641,7 @@ void main() {
       expect(lauf.wunschlisteSonnen(), 0, reason: '$wo: Noch keine Sonne.');
       lauf.pruefeWunschlisteOhneLesen(stufe, wo: '$wo (sortiert)');
       pruefeLayout(lauf, '$wo (sortiert)');
-      await lauf.fotografieren('ap3-4-wunschliste-sortiert');
+      await lauf.fotografieren('ap3-0-4-wunschliste-sortiert');
 
       // 5. Sparziel: der mittlere Wunsch – Sonnen, Kosmo nennt die Tage,
       //    Belohnung erst danach (2 Sterne: ein Fehlversuch).
@@ -642,9 +651,8 @@ void main() {
         stufe,
         wo: wo,
         sterne: 2,
-        foto: 'ap3-5-wunschliste-sparziel-sonnen',
+        foto: 'ap3-0-5-wunschliste-sparziel-sonnen',
       );
-      await lauf.fotografieren('ap3-6-wunschliste-belohnung');
 
       // 6. „Nochmal“ in der Belohnung: eine neue Liste im Intro.
       const wo2 = '$wo (zweite Runde)';
@@ -869,7 +877,7 @@ void main() {
         await lauf.tippen('wunschliste_los');
         pruefeLayout(lauf, '$wo (Sortieren)');
         if (stufe.mitZiffer) {
-          await lauf.fotografieren('ap3-7-wunschliste-stufe3-ziffern');
+          await lauf.fotografieren('ap3-0-6-wunschliste-stufe3-ziffern');
         }
         final reihenfolge = lauf.wunschlisteReihenfolge();
         await lauf.wunschlisteFalschLegen(reihenfolge.last, wo: '$wo, teuerster Wunsch zuerst');
@@ -910,4 +918,485 @@ void main() {
       },
     );
   }
+
+  // -------------------------------------------------------------------------
+  // AK4: Der dritte Ort des Wunschmonds – Sterne, Fortschrittsring,
+  //      Raketenteil und Feier; der Brauchwas wird freigeschaltet.
+  // -------------------------------------------------------------------------
+
+  /// Die Farbe des Fortschrittsrings [ring] an 24 Stellen rund um den Ring –
+  /// auf der Mittellinie des 8 dp breiten Rings, wie das Kind sie sieht. Die
+  /// Mittellinie liegt auf der Kante des Ring-Rechtecks (gemessen: Strich bei
+  /// r = 33…39 dp eines 72-dp-Rings), wie in [Ap6Schritte.ringFarbe].
+  List<Rgba> ringStellen(Ap5Lauf lauf, Finder ring, Bild bild) {
+    final rechteck = lauf.tester.getRect(ring);
+    final mitte = rechteck.center;
+    final radius = rechteck.longestSide / 2;
+    final werte = <Rgba>[];
+    for (var winkel = 0; winkel < 360; winkel += 15) {
+      final bogen = winkel * math.pi / 180;
+      final stelle = mitte + Offset(math.cos(bogen), math.sin(bogen)) * radius;
+      final wert = bild.an(stelle);
+      if (wert.a >= 0) werte.add(wert);
+    }
+    expect(
+      werte,
+      hasLength(24),
+      reason: 'Der Ring liegt vollständig im Bild ($rechteck).',
+    );
+    return werte;
+  }
+
+  /// Der Text des Text-Widgets mit dem Schlüssel [schluessel].
+  String text(WidgetTester tester, String schluessel) =>
+      tester.widget<Text>(find.byKey(Key(schluessel))).data!;
+
+  testWidgets(
+    'AK4: Kind (7 Jahre) auf dem Fire HD 10, die erste Welt geschafft: In der Übersicht trägt die Rakete nur den Flügel, der Brauchwas und der Schnäppchen-Stern das Schloss; auf dem Wunschmond (Rakete im Planeten, drei offene Kacheln ohne Häkchen) spielt das Kind die drei Orte nacheinander – Eisdiele (fünf Tage sparen, der große Wunsch wird erfüllt: 3 Sterne), Sparschwein-Rennen (zwei Stationen sparen, die Rakete hebt ab: 3 Sterne), Wunschliste (Wünsche fehlerfrei in die Reihe, Sparziel gewählt: 3 Sterne) –; nach zwei Orten ist der Ring zu zwei Dritteln gefüllt (ein Drittel offen), der Brauchwas noch gesperrt; unter der letzten Belohnung steht keine Feier und Kosmo sagt nur den Satz des Spiels; nach „Weiter“ erscheint die Feier des Wunschmonds in der Übersicht – Kosmo lobt per Sprachausgabe den Wunschmond und „neue Farbe“ (nach dem Satz des Spiels), die Lackierung fliegt ein –, sie endet von selbst; danach trägt der Wunschmond den Stern im geschlossenen Ring, die Rakete Flügel und Lackierung in Farbe, das HUD zählt 9 Sterne, der Brauchwas ist ohne Schloss (der Schnäppchen-Stern weiter gesperrt) und Kosmo stellt ihn vor; alles steht in der Datei und überlebt einen Neustart ohne erneute Feier',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      final stufe = wunschlisteWerteJeStufe[0];
+      final eisdiele =
+          eisdieleWerteJeStufe.firstWhere((s) => s.alter == stufe.alter);
+      final rennen =
+          rennenWerteJeStufe.firstWhere((s) => s.alter == stufe.alter);
+      final lauf = Ap5Lauf.starten(tester);
+      addTearDown(waechter.stoppen);
+      lauf.hauptdateiSchreiben(
+        lauf.standMitWelten(fertig: [WeltId.welt1], alter: stufe.alter),
+      );
+      await lauf.bestandskindOeffnen(stufe.alter);
+      const wo = 'Abschluss des Wunschmonds';
+      final planetFarbe = bildpunkt(planetenDerSpezifikation[1].farbe!);
+      final ringWunschmond = find.byKey(const Key('fortschritts_ring_wunschmond'));
+      final hudSterneDavor = lauf.hauptdateiLesen()!['sterne'] as int;
+      expect(hudSterneDavor, 0, reason: '$wo: Das Kind hat noch keine Sterne.');
+      final feierLob = KosmoTexte.weltGefeiert(
+        WeltId.wunschmond,
+        Raketenteil.lackierung,
+      );
+
+      // 1. Übersicht vorher: nur der Flügel (Teil 1) an der Rakete, der
+      //    Brauchwas und der Schnäppchen-Stern gesperrt, keine Feier.
+      lauf.pruefeTeile({1}, wo: '$wo, Übersicht vorher');
+      expect(
+        lauf.schlossAn(3),
+        findsOneWidget,
+        reason: '$wo: Vorher ist der Brauchwas gesperrt.',
+      );
+      expect(
+        lauf.schlossAn(4),
+        findsOneWidget,
+        reason: '$wo: Vorher ist der Schnäppchen-Stern gesperrt.',
+      );
+      expect(
+        find.byKey(const Key('welt_feier')),
+        findsNothing,
+        reason: '$wo: Vorher steht keine Feier.',
+      );
+
+      // 2. Wunschmond: drei offene Kacheln ohne Häkchen, die Rakete (kein
+      //    Stern) im Planeten.
+      await lauf.wunschmondBetreten(wo: wo);
+      for (final ort in wunschmondOrte) {
+        expect(
+          find.descendant(of: lauf.ortKachel(ort), matching: find.byKey(const Key('ort_schloss'))),
+          findsNothing,
+          reason: '$wo: Der Ort „$ort“ ist offen.',
+        );
+        expect(
+          lauf.hakenDerKachel(ort),
+          isFalse,
+          reason: '$wo: Der Ort „$ort“ ist noch nicht geschafft.',
+        );
+      }
+      expect(
+        lauf.symbolAn(2, Symbol.rakete),
+        findsOneWidget,
+        reason: '$wo: Vorher zeigt der Planet des Wunschmonds die Rakete.',
+      );
+      expect(
+        lauf.symbolAn(2, Symbol.stern),
+        findsNothing,
+        reason: '$wo: Vorher trägt der Planet keinen Stern.',
+      );
+
+      // 3. Erster Ort – Eisdiele: jeden Tag sparen, am letzten Tag reicht
+      //    das Geld für den großen Wunsch → Belohnung mit 3 Sternen.
+      await lauf.eisdieleOeffnen(wo: wo);
+      await lauf.tippen('eisdiele_los');
+      for (var tag = 1; tag <= eisdiele.tage; tag++) {
+        await lauf.eisdieleEntscheiden('eisdiele_sparen', wo: '$wo, Eisdiele Tag $tag');
+      }
+      expect(
+        find.text('Wunsch erfüllt!'),
+        findsOneWidget,
+        reason: '$wo: Die Eisdiele endet mit dem erfüllten Wunsch.',
+      );
+      expect(lauf.belohnungsSterne(), 3, reason: '$wo: Eisdiele fehlerfrei – 3 Sterne.');
+      await lauf.warteAufDatei(
+        (d) => lauf.dateiGeschaffteOrte(WeltId.wunschmond).contains('eisdiele'),
+        'Der Fortschritt der Eisdiele',
+      );
+      await lauf.tippen('belohnung_weiter_button');
+      await lauf.levelFeierWegWennDa();
+      expect(lauf.hakenDerKachel('eisdiele'), isTrue, reason: '$wo: Eisdiele geschafft.');
+      expect(lauf.sterneDerKachel('eisdiele'), 3, reason: '$wo: Eisdiele-Kachel mit 3 Sternen.');
+      expect(lauf.hudSterne(), 3, reason: '$wo: Das HUD zählt die 3 Sterne der Eisdiele.');
+      expect(
+        find.byKey(const Key('welt_feier')),
+        findsNothing,
+        reason: '$wo: Nach einem Ort gibt es nichts zu feiern.',
+      );
+
+      // 4. Zweiter Ort – Sparschwein-Rennen: an jeder Station sparen, bis
+      //    das Ziel erreicht ist → die Rakete hebt ab → Belohnung mit
+      //    3 Sternen. Danach ist der Ring zu zwei Dritteln gefüllt.
+      await lauf.rennenOeffnen(wo: wo);
+      await lauf.tippen('rennen_los');
+      final sparenBisZiel = rennen.zielCent ~/ rennen.stationCent;
+      expect(sparenBisZiel, greaterThanOrEqualTo(2), reason: '$wo: Mehr als eine Station.');
+      for (var station = 1; station <= sparenBisZiel; station++) {
+        await lauf.rennenEntscheiden('rennen_sparen', wo: '$wo, Rennen Station $station');
+      }
+      expect(lauf.belohnungsSterne(), 3, reason: '$wo: Rennen fehlerfrei – 3 Sterne.');
+      await lauf.warteAufDatei(
+        (d) => lauf.dateiGeschaffteOrte(WeltId.wunschmond).contains('sparschweinRennen'),
+        'Der Fortschritt des Sparschwein-Rennens',
+      );
+      await lauf.tippen('belohnung_weiter_button');
+      await lauf.levelFeierWegWennDa();
+      expect(lauf.hakenDerKachel('sparschweinRennen'), isTrue, reason: '$wo: Rennen geschafft.');
+      expect(lauf.hudSterne(), 6, reason: '$wo: Das HUD zählt 6 Sterne.');
+      expect(
+        lauf.symbolAn(2, Symbol.stern),
+        findsNothing,
+        reason: '$wo: Nach zwei Orten trägt der Planet noch keinen Stern.',
+      );
+      var bild = await lauf.bildaufnahme();
+      var stellen = ringStellen(lauf, ringWunschmond, bild);
+      expect(
+        stellen.where((c) => farbAbstand(c, planetFarbe) <= 16).length,
+        greaterThanOrEqualTo(12),
+        reason: '$wo: Nach zwei Orten ist der Ring zu zwei Dritteln in '
+            'Planetenfarbe gefüllt (gelesen: $stellen).',
+      );
+      expect(
+        stellen.where((c) => farbAbstand(c, ringOffen) <= 16),
+        isNotEmpty,
+        reason: '$wo: Nach zwei Orten ist ein Drittel des Rings noch offen – '
+            'der Fortschrittsring zeigt den fehlenden Ort (gelesen: $stellen).',
+      );
+      expect(
+        lauf.schlossAn(3),
+        findsOneWidget,
+        reason: '$wo: Nach zwei Orten ist der Brauchwas noch gesperrt.',
+      );
+      expect(
+        find.byKey(const Key('welt_feier')),
+        findsNothing,
+        reason: '$wo: Nach zwei Orten gibt es nichts zu feiern.',
+      );
+
+      // 5. Dritter Ort – Wunschliste: fehlerfrei (Intro, Tipp in die Reihe,
+      //    Sparziel) → Belohnung mit 3 Sternen. Unter der Belohnung steht
+      //    keine Feier, Kosmo hat nur den Satz des Spiels gesagt (Review zu
+      //    PR #37).
+      await lauf.wunschlisteOeffnen(wo: wo);
+      pruefeIntro(lauf, wo: wo);
+      pruefeTisch(lauf, stufe, wo: wo);
+      await lauf.tippen('wunschliste_los');
+      final reihenfolge = lauf.wunschlisteReihenfolge();
+      await sortieren(lauf, reihenfolge, wo: wo, perTipp: true);
+      final tage = await sparzielWaehlen(
+        lauf,
+        reihenfolge.first,
+        stufe,
+        wo: wo,
+        sterne: 3,
+      );
+      final spielSatz = KosmoTexte.wunschlisteGespart(tage);
+      final indexSpielSatz = lauf.gesprochen.indexOf(spielSatz);
+      expect(
+        find.byKey(const Key('welt_feier')),
+        findsNothing,
+        reason: '$wo: Unter der Belohnung des dritten Orts steht keine Feier.',
+      );
+      expect(
+        lauf.sprache.hatGesprochen(feierLob),
+        isFalse,
+        reason: '$wo: Unter dem Spiel spricht Kosmo kein Feier-Lob '
+            '(gesprochen: ${lauf.gesprochen.skip(indexSpielSatz).toList()}).',
+      );
+      expect(
+        lauf.zuletztGesprochen(),
+        spielSatz,
+        reason: '$wo: Kosmo sagt den Satz des Spiels – ungestört.',
+      );
+      await lauf.warteAufDatei(
+        (d) => lauf.dateiGeschaffteOrte(WeltId.wunschmond).length == 3,
+        'Alle drei Orte des Wunschmonds',
+      );
+      expect(
+        lauf.dateiGeschaffteOrte(WeltId.wunschmond),
+        {'eisdiele', 'sparschweinRennen', 'wunschliste'},
+        reason: '$wo: Die Datei auf dem Gerät hält alle drei Orte geschafft.',
+      );
+      expect(
+        lauf.hauptdateiLesen()!['sterne'],
+        9,
+        reason: '$wo: Die Datei zählt die 9 Sterne der drei Orte.',
+      );
+
+      // 6. „Weiter“ → zurück in der Übersicht: Erst jetzt erscheint die
+      //    Feier des Wunschmonds. Nur so weit pumpen, bis der Ort vom
+      //    Bildschirm gewichen ist – ein pumpAndSettle liefe durch die Feier
+      //    (4 s) hindurch und beendete sie, bevor das Kind sie sieht.
+      await tester.tap(find.byKey(const Key('belohnung_weiter_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('ort_screen_wunschliste')),
+        findsNothing,
+        reason: '$wo: „Weiter“ hat das Spiel verlassen.',
+      );
+      expect(
+        find.byKey(const Key('welt_zurueck_button')),
+        findsOneWidget,
+        reason: '$wo: Das Kind steht in der Übersicht.',
+      );
+      // Kommt die Level-Feier dazu, tippt das Kind erst „Weiter!“.
+      if (lauf.sichtbar('levelup_feier')) {
+        await tester.tap(find.byKey(const Key('levelup_weiter')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      for (final schluessel in const [
+        'welt_feier',
+        'welt_feier_karte',
+        'welt_feier_kosmo',
+        'welt_feier_planet',
+        'welt_feier_rakete',
+        'welt_feier_teil',
+      ]) {
+        expect(
+          find.byKey(Key(schluessel)),
+          findsOneWidget,
+          reason: '$wo: Die Feier zeigt „$schluessel“.',
+        );
+      }
+      expect(
+        find.byType(KonfettiRegen),
+        findsOneWidget,
+        reason: '$wo: Sternregen – die Feier ist eine Animation.',
+      );
+      expect(
+        text(tester, 'welt_feier_titel'),
+        KosmoTexte.weltLob(WeltId.wunschmond),
+        reason: '$wo: Die Feier feiert den Wunschmond.',
+      );
+      expect(
+        text(tester, 'welt_feier_teil_text'),
+        'Deine Rakete bekommt neue Farbe!',
+        reason: '$wo: Der Wunschmond bringt das zweite Teil, die Lackierung '
+            '(A1: Teil n für Welt n).',
+      );
+      expect(
+        lauf.sprache.hatGesprochen(feierLob),
+        isTrue,
+        reason: '$wo: Kosmo feiert den Wunschmond per Sprachausgabe '
+            '(gesprochen: ${lauf.gesprochen.skip(indexSpielSatz).toList()}).',
+      );
+      expect(
+        lauf.gesprochen.indexOf(feierLob),
+        greaterThan(indexSpielSatz),
+        reason: '$wo: Das Feier-Lob kommt nach dem Satz des Spiels.',
+      );
+      expect(
+        lauf.zuletztGesprochen(),
+        feierLob,
+        reason: '$wo: Kosmos letzter Satz ist das Feier-Lob.',
+      );
+      expect(
+        find.byKey(const Key('welt_feier_rakete_teil_lackierung_fehlt')),
+        findsOneWidget,
+        reason: '$wo: Noch ist das Teil unterwegs – die Rakete der Feier '
+            'zeigt die Silhouette.',
+      );
+      expect(
+        lauf.schlossAn(3),
+        findsNothing,
+        reason: '$wo: Der Brauchwas trägt kein Schloss mehr – freigeschaltet.',
+      );
+      expect(
+        find.byKey(const Key('planet_gesperrt_brauchwas')),
+        findsNothing,
+        reason: '$wo: Der Brauchwas ist nicht mehr als gesperrt markiert.',
+      );
+      expect(
+        find.byKey(const Key('planet_gesperrt_schnaepchenStern')),
+        findsOneWidget,
+        reason: '$wo: Der Schnäppchen-Stern dahinter bleibt gesperrt.',
+      );
+      await lauf.fotografierenJetzt('ap3-0-7-wunschmond-feier');
+
+      // 7. Das Teil fliegt zur Rakete und sitzt; die Feier endet von selbst.
+      await tester.pump(const Duration(milliseconds: 1000));
+      final flug1 = tester.getRect(find.byKey(const Key('welt_feier_teil')));
+      await tester.pump(const Duration(milliseconds: 600));
+      final flug2 = tester.getRect(find.byKey(const Key('welt_feier_teil')));
+      expect(
+        flug2.top,
+        greaterThan(flug1.top + 1),
+        reason: '$wo: Das Teil fliegt – es wandert im Bild zur Rakete '
+            '($flug1 → $flug2).',
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(
+        find.byKey(const Key('welt_feier_teil')),
+        findsNothing,
+        reason: '$wo: Der Flug ist vorbei.',
+      );
+      expect(
+        find.byKey(const Key('welt_feier_rakete_teil_lackierung')),
+        findsOneWidget,
+        reason: '$wo: Die Lackierung sitzt in Farbe an der Rakete der Feier.',
+      );
+      expect(
+        find.byKey(const Key('welt_feier_rakete_teil_lackierung_fehlt')),
+        findsNothing,
+        reason: '$wo: Die Silhouette ist weg.',
+      );
+      expect(
+        find.byKey(const Key('welt_feier')),
+        findsOneWidget,
+        reason: '$wo: Nach gut 2 s feiert die Übersicht noch.',
+      );
+      final vonSelbstWeg = await lauf.pumpenBis(
+        () => !lauf.sichtbar('welt_feier'),
+        maximal: const Duration(seconds: 3),
+      );
+      expect(
+        vonSelbstWeg,
+        isTrue,
+        reason: '$wo: Die Feier endet nach kurzer Zeit von selbst.',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('welt_feier')),
+        findsNothing,
+        reason: '$wo: Die Feier ist weg.',
+      );
+      await lauf.warteAufDatei(
+        (d) => (d['weltenUngefeiert'] as List?)?.isEmpty ?? true,
+        'Das Ende der Feier',
+      );
+
+      // 8. Übersicht nach der Feier: Stern im geschlossenen Ring, Rakete
+      //    mit Flügel und Lackierung, alle drei Kacheln mit Häkchen und
+      //    3 Sternen, HUD 9 Sterne, Brauchwas frei.
+      expect(
+        lauf.symbolAn(2, Symbol.stern),
+        findsOneWidget,
+        reason: '$wo: Nach dem Abschluss trägt der Planet den Stern.',
+      );
+      expect(
+        lauf.symbolAn(2, Symbol.rakete),
+        findsNothing,
+        reason: '$wo: Die Rakete im Planeten ist dem Stern gewichen.',
+      );
+      bild = await lauf.bildaufnahme();
+      stellen = ringStellen(lauf, ringWunschmond, bild);
+      expect(
+        stellen.where((c) => farbAbstand(c, planetFarbe) > 16),
+        isEmpty,
+        reason: '$wo: Der Ring des Wunschmonds ist überall in der '
+            'Planetenfarbe #C77DFF geschlossen (gelesen: $stellen).',
+      );
+      expect(
+        stellen.where((c) => farbAbstand(c, ringOffen) <= 16),
+        isEmpty,
+        reason: '$wo: Keine Stelle des Rings zeigt mehr die Farbe des offenen '
+            'Rings #2A3A5C (gelesen: $stellen).',
+      );
+      lauf.pruefeTeile({1, 2}, wo: '$wo, Übersicht nach der Feier');
+      for (final ort in wunschmondOrte) {
+        expect(lauf.hakenDerKachel(ort), isTrue, reason: '$wo: Ort „$ort“ geschafft.');
+        expect(lauf.sterneDerKachel(ort), 3, reason: '$wo: Kachel „$ort“ mit 3 Sternen.');
+      }
+      expect(lauf.hudSterne(), 9, reason: '$wo: Das HUD zählt 9 Sterne.');
+      expect(
+        lauf.schlossAn(3),
+        findsNothing,
+        reason: '$wo: Der Brauchwas ist freigeschaltet.',
+      );
+      expect(
+        lauf.schlossAn(4),
+        findsOneWidget,
+        reason: '$wo: Der Schnäppchen-Stern bleibt gesperrt.',
+      );
+      pruefeLayout(lauf, '$wo (Wunschmond nach der Feier)');
+      await lauf.fotografieren('ap3-0-8-wunschmond-abgeschlossen-brauchwas-frei');
+
+      // 9. Das Kind betritt den Brauchwas: Kosmo stellt ihn per Sprachausgabe
+      //    vor (seine Orte kommen mit AP4).
+      final zuvor = lauf.gesprochen.length;
+      await lauf.planetAntippen(3);
+      expect(
+        lauf.gesprochen.length,
+        zuvor + 1,
+        reason: '$wo: Kosmo antwortet auf das Antippen mit einem Satz.',
+      );
+      expect(
+        lauf.blasenText(),
+        KosmoTexte.weltIntro(WeltId.brauchwas),
+        reason: '$wo: Kosmo stellt den Brauchwas vor.',
+      );
+      expect(
+        lauf.zuletztGesprochen(),
+        lauf.blasenText(),
+        reason: '$wo: Kosmo sagt per Sprachausgabe, was in der Blase steht.',
+      );
+      expect(
+        find.text('Brauchwas'),
+        findsOneWidget,
+        reason: '$wo: Unter der Planeten-Reihe steht „Brauchwas“ – betreten.',
+      );
+
+      // 10. Neustart: Alles bleibt – keine erneute Feier, Rakete mit beiden
+      //     Teilen, Brauchwas frei, drei Häkchen, Datei.
+      await lauf.appOeffnen();
+      expect(
+        find.byKey(const Key('welt_feier')),
+        findsNothing,
+        reason: '$wo: Nach dem Neustart feiert die App nicht noch einmal.',
+      );
+      lauf.pruefeTeile({1, 2}, wo: '$wo, nach dem Neustart');
+      expect(lauf.schlossAn(3), findsNothing, reason: '$wo: Brauchwas nach Neustart frei.');
+      expect(lauf.schlossAn(4), findsOneWidget, reason: '$wo: Schnäppchen-Stern nach Neustart gesperrt.');
+      expect(lauf.hudSterne(), 9, reason: '$wo: Das HUD zählt nach dem Neustart 9 Sterne.');
+      expect(
+        lauf.dateiGeschaffteOrte(WeltId.wunschmond),
+        {'eisdiele', 'sparschweinRennen', 'wunschliste'},
+        reason: '$wo: Die Datei hält nach dem Neustart alle drei Orte.',
+      );
+      expect(
+        lauf.hauptdateiLesen()!['weltenUngefeiert'],
+        isEmpty,
+        reason: '$wo: Die Feier ist in der Datei als gefeiert vermerkt.',
+      );
+      await lauf.wunschmondBetreten(wo: '$wo, nach dem Neustart');
+      for (final ort in wunschmondOrte) {
+        expect(lauf.hakenDerKachel(ort), isTrue, reason: '$wo: Häkchen „$ort“ nach Neustart.');
+        expect(lauf.sterneDerKachel(ort), 3, reason: '$wo: Sterne „$ort“ nach Neustart.');
+      }
+      expect(
+        lauf.symbolAn(2, Symbol.stern),
+        findsOneWidget,
+        reason: '$wo: Der Planet trägt nach dem Neustart weiter den Stern.',
+      );
+      waechter.pruefen();
+      expect(lauf.netz.versuche, 0, reason: 'Alles läuft komplett offline.');
+    },
+  );
 }
