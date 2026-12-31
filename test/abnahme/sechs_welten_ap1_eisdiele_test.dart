@@ -14,7 +14,9 @@ import 'welten_ap5_kit.dart';
 ///
 /// - AK4: „In der Eisdiele gibt es jeden Tag 1 € Taschengeld: Eis kaufen oder
 ///   sparen; nach einigen Runden wartet der große Wunsch; das Spiel ist ohne
-///   Lesen spielbar.“
+///   Lesen spielbar.“ – Der Wunsch wartet auch am Ende einer nicht bestandenen
+///   Runde weiter sichtbar mit seinem Preis (Hinweis des Tests zu PR #33,
+///   umgesetzt in PR #34): Das Kind sieht ohne Lesen, was fehlte.
 /// - AK5: „Rundenzahl und Preise der Eisdiele richten sich nach der
 ///   Altersstufe (Tabelle 1); alle neuen Bildschirme dieses Pakets haben
 ///   Touch-Ziele ≥ 48 dp und keine Überlappungen.“
@@ -211,7 +213,7 @@ void main() {
   }
 
   testWidgets(
-    'AK4: Kind (7 Jahre) auf dem Wunschmond öffnet die Eisdiele: Kosmo erklärt das Spiel per Sprachausgabe (Eis kaufen oder sparen), neben Kosmo steht die Bild-Demo (Euro → Sparschwein und Eis), das Schwein ist leer, der große Wunsch steht noch nicht da; nach „Los!“ liegt jeden Tag genau 1 € im Sparschwein (fünf Tages-Symbole), das Kind tippt an den Tagen 1 und 2 „Sparen“ und Kosmo lobt jeden Tag per Sprachausgabe; am Tag 3 erscheint der große Wunsch als Geschenk-Bild mit dem Preis 4 € als vier Münzen, Kosmo kündigt ihn an; das Kind spart weiter, nach Tag 5 (5 €) erscheint die Belohnung „Wunsch erfüllt!“ mit 3 Sternen, Kosmo spricht den Erfolg; „Nochmal“ in der Belohnung startet eine frische Runde (Tag 1, 1 €, kein Wunsch, Kosmo erklärt erneut), das Kind spart wieder fünf Tage → zweite Belohnung mit 3 Sternen; „Weiter“ führt zurück zum Wunschmond, die Eisdiele-Kachel trägt Häkchen und 3 Sterne, das HUD zählt beide Erfolge, der Fortschritt steht in der Datei auf dem Gerät und überlebt einen Neustart; das Spiel geht komplett ohne Textfeld, jeder Knopf trägt ein Bild',
+    'AK4: Kind (7 Jahre) auf dem Wunschmond öffnet die Eisdiele: Kosmo erklärt das Spiel per Sprachausgabe (Eis kaufen oder sparen), neben Kosmo steht die Bild-Demo (Euro → Sparschwein und Eis), das Schwein ist leer, der große Wunsch steht noch nicht da; nach „Los!“ liegt jeden Tag genau 1 € im Sparschwein (fünf Tages-Symbole), das Kind tippt an den Tagen 1 und 2 „Sparen“ und Kosmo lobt jeden Tag per Sprachausgabe; am Tag 3 erscheint der große Wunsch als Geschenk-Bild mit dem Preis 4 € als Münz-Reihe (zwei 2-€-Stücke, Summe 4 €), Kosmo kündigt ihn an; das Kind spart weiter, nach Tag 5 (5 €) erscheint die Belohnung „Wunsch erfüllt!“ mit 3 Sternen, Kosmo spricht den Erfolg; „Nochmal“ in der Belohnung startet eine frische Runde (Tag 1, 1 €, kein Wunsch, Kosmo erklärt erneut), das Kind spart wieder fünf Tage → zweite Belohnung mit 3 Sternen; „Weiter“ führt zurück zum Wunschmond, die Eisdiele-Kachel trägt Häkchen und 3 Sterne, das HUD zählt beide Erfolge, der Fortschritt steht in der Datei auf dem Gerät und überlebt einen Neustart; das Spiel geht komplett ohne Textfeld, jeder Knopf trägt ein Bild',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = eisdieleWerteJeStufe[0];
@@ -547,7 +549,7 @@ void main() {
   );
 
   testWidgets(
-    'AK4: Kind (7 Jahre) kauft in der Eisdiele an Tag 1 ein Eis: Das Eis ist weg, das Geld dafür auch – am Tag 2 liegt nur der neue Euro im Schwein (1 € statt 2 €), Kosmo sagt es per Sprachausgabe; es kauft auch an Tag 2 ein Eis und spart sonst, am Ende (3 €) reicht es für den 4-€-Wunsch nicht: Keine Belohnung, Kosmo sagt per Sprachausgabe kindgerecht, dass es noch nicht reicht, der Knopf „Nochmal“ steht da, die Datei auf dem Gerät hat keinen Fortschritt für die Eisdiele; „Nochmal“ startet neu (Tag 1, 1 € im Schwein, kein Wunsch), das Kind spart alle fünf Tage → Belohnung mit 3 Sternen; auch in der Nochmal-Phase sind alle Knöpfe Touch-Ziele ≥ 48 dp ohne Überlappung und tragen Bilder',
+    'AK4: Kind (7 Jahre) kauft in der Eisdiele an Tag 1 ein Eis: Das Eis ist weg, das Geld dafür auch – am Tag 2 liegt nur der neue Euro im Schwein (1 € statt 2 €), Kosmo sagt es per Sprachausgabe; es kauft auch an Tag 2 ein Eis und spart sonst, am Ende (3 €) reicht es für den 4-€-Wunsch nicht: Keine Belohnung, Kosmo sagt per Sprachausgabe kindgerecht, dass es noch nicht reicht, der Knopf „Nochmal“ steht da, und der große Wunsch bleibt als Geschenk-Bild mit seinem Preis (4 € als Münzen) neben dem Schwein (3 €) stehen – vollständig sichtbar, ohne Überlappung mit dem Knopf –, damit das Kind ohne Lesen sieht, was fehlte; die Datei auf dem Gerät hat keinen Fortschritt für die Eisdiele; „Nochmal“ startet neu (Tag 1, 1 € im Schwein, kein Wunsch, der Platzhalter ist wieder da), das Kind spart alle fünf Tage → Belohnung mit 3 Sternen; auch in der Nochmal-Phase sind alle Knöpfe Touch-Ziele ≥ 48 dp ohne Überlappung und tragen Bilder',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = eisdieleWerteJeStufe[0];
@@ -632,6 +634,69 @@ void main() {
       );
       lauf.pruefeEisdieleOhneLesen(wo: wo);
       pruefeLayout(tester, '$wo (Nochmal)');
+
+      // 3b. Hinweis des Tests zu PR #33 (umgesetzt in PR #34): Während Kosmo
+      //     sagt, dass es nicht gereicht hat, bleibt der große Wunsch mit
+      //     seinem Preis auf der Theke stehen – Wunsch (4 €) und Schwein
+      //     (3 €) sind nebeneinander zu sehen, das Kind erkennt ohne Lesen,
+      //     was fehlte. Erst „Nochmal“ bringt den Platzhalter zurück.
+      anzeige = lauf.eisdieleAnzeige();
+      expect(
+        anzeige.wunschSichtbar,
+        isTrue,
+        reason: '$wo: In der Nochmal-Phase bleibt der große Wunsch stehen – '
+            'das Kind sieht, worauf es gespart hat.',
+      );
+      expect(
+        find.byKey(const Key('eisdiele_wunsch_platzhalter')),
+        findsNothing,
+        reason: '$wo: Kein Platzhalter – der Wunsch ist weiter zu sehen.',
+      );
+      expect(
+        anzeige.wunschCent,
+        stufe.wunschCent,
+        reason: '$wo: Der Wunsch kostet weiter ${stufe.wunschCent ~/ 100} € '
+            '(als Münzen) – neben dem Schwein mit 3 € ist der Unterschied '
+            'ohne Lesen zu sehen.',
+      );
+      expect(
+        anzeige.wunschZiffer,
+        isNull,
+        reason: '$wo: Ohne Ziffer (Stufe 1) – nur Münzen.',
+      );
+      expect(
+        anzeige.gespartCent,
+        300,
+        reason: '$wo: Das Schwein zeigt weiter die 3 € – Wunsch '
+            '(${stufe.wunschCent ~/ 100} €) und Gespartes (3 €) stehen '
+            'nebeneinander.',
+      );
+      expect(
+        lauf.wunschTraegtBild(),
+        isTrue,
+        reason: '$wo: Der Wunsch ist weiter als Geschenk-Bild zu erkennen – '
+            'ohne Lesen.',
+      );
+      final wunschKarte = tester.getRect(
+        find.byKey(const Key('eisdiele_wunsch')),
+      );
+      final nochmalKnopf = tester.getRect(
+        find.byKey(const Key('eisdiele_nochmal')),
+      );
+      expect(
+        wunschKarte.overlaps(nochmalKnopf),
+        isFalse,
+        reason: '$wo: Die Wunsch-Karte und der „Nochmal“-Knopf überlappen '
+            'nicht ($wunschKarte vs. $nochmalKnopf).',
+      );
+      final bildschirm = Offset.zero & lauf.bildschirm;
+      expect(
+        bildschirm.contains(wunschKarte.topLeft) &&
+            bildschirm.contains(wunschKarte.bottomRight),
+        isTrue,
+        reason: '$wo: Die Wunsch-Karte liegt vollständig auf dem Bildschirm '
+            '($wunschKarte).',
+      );
       expect(
         dateiEisdiele(lauf),
         isNull,
