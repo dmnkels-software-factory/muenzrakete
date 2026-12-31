@@ -39,11 +39,12 @@ void main() {
   final nochmal = find.byKey(const Key('rennen_nochmal'));
   final uhr = find.byKey(const Key('spiel_uhr_sekunden'));
 
-  /// Öffnet das Rennen wie ein Kind: Spielstand mit drei geschafften Orten
-  /// der ersten Welt → App startet in der Spielwelt → Wunschmond antippen →
-  /// Kachel des Rennens antippen. Standardmäßig 7 Jahre (jüngste Stufe: 30 s,
-  /// 3 Stationen, Münze 1 €, Ziel 2 €); mit [alter] gilt eine andere Stufe.
-  Future<FakeSpeechService> rennenOeffnen(
+  /// Öffnet den Wunschmond wie ein Kind: Spielstand mit drei geschafften Orten
+  /// der ersten Welt → App startet in der Spielwelt → Wunschmond antippen.
+  /// Standardmäßig 7 Jahre (jüngste Stufe); mit [alter] gilt eine andere
+  /// Stufe. Liefert den Fake der Sprachausgabe (die Aufrufe stehen in
+  /// `aufrufe`).
+  Future<FakeSpeechService> wunschmondOeffnen(
     WidgetTester tester, {
     int alter = 7,
   }) async {
@@ -70,6 +71,23 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('planet_wunschmond')));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(
+      find.byKey(const Key('ort_karte_sparschweinRennen')),
+      findsOneWidget,
+      reason: 'Der Wunschmond zeigt die Kachel des Sparschwein-Rennens.',
+    );
+    return sprache;
+  }
+
+  /// Öffnet das Rennen wie ein Kind: Spielstand mit drei geschafften Orten
+  /// der ersten Welt → App startet in der Spielwelt → Wunschmond antippen →
+  /// Kachel des Rennens antippen. Standardmäßig 7 Jahre (jüngste Stufe: 30 s,
+  /// 3 Stationen, Münze 1 €, Ziel 2 €); mit [alter] gilt eine andere Stufe.
+  Future<FakeSpeechService> rennenOeffnen(
+    WidgetTester tester, {
+    int alter = 7,
+  }) async {
+    final sprache = await wunschmondOeffnen(tester, alter: alter);
     expect(
       find.byKey(const Key('ort_karte_sparschweinRennen')),
       findsOneWidget,
@@ -791,4 +809,90 @@ void main() {
       waechter.pruefen();
     },
   );
+
+  // Review PR #35: Die Unterzeile der Rennen-Kachel endete mitten im Satz
+  // („Rakete wächst mit“). Jetzt steht ein vollständiger, kurzer Satz da –
+  // auf beiden Ziel-Tablets in einer Zeile, nicht abgeschnitten und nicht
+  // unter das Minimum verkleinert; Key, Name und Piktogramm bleiben.
+  final unterzeile = const SparschweinRennenOrt().unterzeile;
+  for (final pruefgroesse in pruefgroessen) {
+    final wo = 'Wunschmond auf ${pruefgroesse.name}';
+    testWidgets(
+      '$wo: Die Unterzeile der Rennen-Kachel ist ein vollständiger Satz in '
+      'einer Zeile, nicht abgeschnitten und lesbar groß; Key, Name und '
+      'Piktogramm sind unverändert',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, pruefgroesse.groesse);
+        await wunschmondOeffnen(tester);
+
+        final kachel = find.byKey(const Key('ort_karte_sparschweinRennen'));
+        final unterzeileFinder = find.descendant(
+          of: kachel,
+          matching: find.byKey(const Key('kachel_unterzeile')),
+        );
+        expect(
+          unterzeileFinder,
+          findsOneWidget,
+          reason: '$wo: Die Rennen-Kachel trägt eine Unterzeile.',
+        );
+        expect(
+          find.descendant(of: kachel, matching: find.text(unterzeile)),
+          findsOneWidget,
+          reason: '$wo: Die Unterzeile steht vollständig auf der Kachel '
+              '(„$unterzeile“).',
+        );
+        final absatz = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: unterzeileFinder,
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(
+          zeilenVon(absatz),
+          1,
+          reason: '$wo: Die Unterzeile steht in einer Zeile.',
+        );
+        expect(
+          absatz.didExceedMaxLines,
+          isFalse,
+          reason: '$wo: Die Unterzeile ist nicht abgeschnitten.',
+        );
+        expect(
+          absatz.text.style?.fontSize ?? 0,
+          greaterThanOrEqualTo(AppText.kachelUnterzeileMin),
+          reason: '$wo: Die Unterzeile bleibt lesbar (≥ '
+              '${AppText.kachelUnterzeileMin} dp: '
+              '${absatz.text.style?.fontSize}).',
+        );
+
+        // Key, Name und Piktogramm (Schwein mit Rakete) unverändert.
+        expect(
+          find.descendant(
+            of: kachel,
+            matching: find.byKey(const Key('kachel_name')),
+          ),
+          findsOneWidget,
+          reason: '$wo: Die Kachel trägt weiter ihren Namen.',
+        );
+        expect(
+          find.descendant(of: kachel, matching: find.text('Sparschwein-Rennen')),
+          findsOneWidget,
+          reason: '$wo: Der Name der Kachel ist unverändert.',
+        );
+        expect(
+          find.descendant(
+            of: kachel,
+            matching: find.byWidgetPredicate(
+              (w) => w is SymbolBild && w.symbol == Symbol.rakete,
+            ),
+          ),
+          findsOneWidget,
+          reason: '$wo: Das Piktogramm zeigt weiter die Rakete.',
+        );
+        waechter.pruefen();
+      },
+    );
+  }
 }

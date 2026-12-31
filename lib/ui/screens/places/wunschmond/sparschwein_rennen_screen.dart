@@ -43,8 +43,10 @@ class SparschweinRennenOrt extends Place {
   @override
   String get name => 'Sparschwein-Rennen';
 
+  /// Vollständiger, kurzer Satz – wie bei den Nachbarkacheln („Sparen oder
+  /// Eis?“, „Wünsche sortieren“); Review PR #35: kein abgebrochener Halbsatz.
   @override
-  String get unterzeile => 'Rakete wächst mit';
+  String get unterzeile => 'Sparen lässt die Rakete wachsen';
 
   /// Schwein mit Rakete – ohne Lesen erkennbar, um was es geht.
   @override

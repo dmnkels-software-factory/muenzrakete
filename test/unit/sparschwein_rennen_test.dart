@@ -3,6 +3,8 @@ import 'package:muenzrakete/core/spiele/sparschwein_rennen_logik.dart';
 import 'package:muenzrakete/core/spiele/tabelle_stufe.dart';
 import 'package:muenzrakete/core/spiele/welt2_schwierigkeit.dart';
 import 'package:muenzrakete/core/state/alter_stufe.dart';
+import 'package:muenzrakete/ui/screens/places/wunschmond/sparschwein_rennen_screen.dart'
+    show SparschweinRennenOrt;
 
 /// Sparschwein-Rennen auf dem Wunschmond (Issue „Sechs neue Welten mit 18
 /// Minispielen“, AP2 – Akzeptanzkriterien 1 und 2; Entwurf Abschnitt 7): Die
@@ -307,6 +309,56 @@ void main() {
         throwsA(isA<AssertionError>()),
         reason: 'Reicht das Geld aller Stationen nicht für das Ziel, ist die Tabelle falsch.',
       );
+    });
+  });
+
+  group('Sparschwein-Rennen: Kachel auf dem Wunschmond', () {
+    const ort = SparschweinRennenOrt();
+
+    test('Die Unterzeile ist ein vollständiger, kurzer Satz (Review PR #35)',
+        () {
+      final unterzeile = ort.unterzeile;
+      expect(
+        unterzeile,
+        'Sparen lässt die Rakete wachsen',
+        reason: 'Die Unterzeile sagt in einem Satz, was das Spiel lehrt.',
+      );
+      // Nicht mitten im Satz abgebrochen: kein Nachspann wie „Rakete wächst
+      // mit“, der ein weiteres Wort verlangt.
+      const nachspannen = [
+        ' mit', ' und', ' oder', ' zu', ' auf', ' bei', ' in', ' der', ' die',
+        ' das', ' den', ' dem', ' lässt',
+      ];
+      for (final nachspann in nachspannen) {
+        expect(
+          unterzeile.endsWith(nachspann),
+          isFalse,
+          reason: '„$unterzeile“ endet nicht auf „$nachspann“ (abgebrochener '
+              'Halbsatz).',
+        );
+      }
+      expect(
+        unterzeile.trim(),
+        unterzeile,
+        reason: 'Die Unterzeile hat keine Randabstände.',
+      );
+      // Kurz wie die Nachbarkacheln („Sparen oder Eis?“, „Wünsche sortieren“):
+      // höchstens 32 Zeichen, damit sie auf den Tablets in einer Zeile bleibt
+      // (der UI-Test prüft das auf beiden Zielgrößen).
+      expect(
+        unterzeile.length,
+        lessThanOrEqualTo(32),
+        reason: 'Die Unterzeile bleibt kurz (${unterzeile.length} Zeichen).',
+      );
+    });
+
+    test('Key und Name der Kachel sind unverändert', () {
+      expect(
+        ort.id,
+        'sparschweinRennen',
+        reason: 'Stabile Orts-ID (Key ort_karte_sparschweinRennen).',
+      );
+      expect(ort.name, 'Sparschwein-Rennen', reason: 'Der Name bleibt.');
     });
   });
 }
