@@ -7,6 +7,7 @@ import 'core/services/schaltbar.dart';
 import 'core/services/service_scope.dart';
 import 'core/services/speech.dart';
 import 'core/services/sound.dart';
+import 'core/services/vollbild.dart';
 import 'core/state/game_state.dart';
 import 'ui/routes.dart';
 import 'ui/screens/alters_abfrage/alters_abfrage_screen.dart';
@@ -50,6 +51,16 @@ import 'ui/widgets/scene_background.dart';
 /// (inklusive Navigation) wird dafür neu aufgebaut, exakt wie beim Öffnen der
 /// App nach einem Neustart auf dem Gerät: Ohne Spielstand landet das Kind in
 /// der Charaktererstellung, mit Spielstand direkt in der Spielwelt.
+///
+/// Vollbild (Issue „Statusleiste und Benachrichtigungen bleiben im Spiel
+/// sichtbar“, AP2): Das Wurzel-Widget beobachtet den App-Lebenszyklus
+/// ([WidgetsBindingObserver], angemeldet in `initState`, abgemeldet in
+/// `dispose`) und setzt bei jeder Rückkehr in den Vordergrund
+/// (`AppLifecycleState.resumed`) den immersiven Modus erneut
+/// (`vollbildAktivieren()`): Android zeigt Status- und Navigationsleiste beim
+/// Hintergrundwechsel wieder, die App holt sie damit sofort zurück. Das
+/// Layout bleibt unverändert – die `SafeArea`-Widgets der Screens sorgen
+/// weiter dafür, dass nichts unter Kamera-Ausschnitt oder Gestenleiste rutscht.
 class MuenzRaketeApp extends StatefulWidget {
   MuenzRaketeApp({
     super.key,
@@ -84,7 +95,8 @@ class MuenzRaketeApp extends StatefulWidget {
   }
 }
 
-class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
+class _MuenzRaketeAppState extends State<MuenzRaketeApp>
+    with WidgetsBindingObserver {
   GameState? _spielstand;
 
   /// Sound- und Sprachdienst hinter dem Ton- bzw. Sprach-Schalter (Issue
@@ -113,7 +125,24 @@ class _MuenzRaketeAppState extends State<MuenzRaketeApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _laden();
+  }
+
+  /// Vollbild nach Hintergrundwechsel (AP2): Nur die Rückkehr in den
+  /// Vordergrund setzt den Modus erneut – beim Weggehen (inactive, paused)
+  /// wird nichts gesendet. Bewusst ohne `await`: Der Rückruf ist synchron,
+  /// der Aufruf erreicht den Platform-Kanal sofort; ein Fehler daraus bliebe
+  /// als unbehandelter Fehler sichtbar (kein try/catch, siehe `vollbild.dart`).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) vollbildAktivieren();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
