@@ -18,13 +18,14 @@ Seit der UI-Überholung (AP1) gilt ein zentrales Design-System
 UI-Test-Suite (siehe unten). Die App läuft fest im Querformat (`main.dart`),
 darum gibt es keine Hochformat-Prüfungen und keine Hochformat-Goldens mehr.
 Seit dem Issue „Statusleiste und Benachrichtigungen bleiben im Spiel sichtbar“
-(AP1) startet die App im immersiven Vollbild: `main.dart` setzt direkt nach
+(AP1, AP2) läuft die App im immersiven Vollbild: `main.dart` setzt direkt nach
 der Ausrichtung und vor dem ersten Frame `SystemUiMode.immersiveSticky`
-(`lib/core/services/vollbild.dart`) – Status- und Navigationsleiste bleiben im
-Spiel weg, Wischen vom Rand blendet sie kurz ein; die `SafeArea`-Ränder in den
-Screens bleiben, damit nichts unter Kamera-Ausschnitt oder Gestenleiste rutscht.
-Das Wiederherstellen des Vollbilds nach einem Hintergrundwechsel ist ein
-eigenes Paket (AP2) und noch nicht umgesetzt.
+(`lib/core/services/vollbild.dart`), und `app.dart` setzt den Modus bei jeder
+Rückkehr aus dem Hintergrund erneut (`WidgetsBindingObserver` bei
+`AppLifecycleState.resumed`) – Status- und Navigationsleiste bleiben im Spiel
+weg, auch nach einem Hintergrundwechsel; Wischen vom Rand blendet sie kurz
+ein. Die `SafeArea`-Ränder in allen Screens bleiben, damit nichts unter
+Kamera-Ausschnitt oder Gestenleiste rutscht.
 
 Seit der UI-Überholung 2 (Teil 1: Fundament) trägt die App das vom Owner
 freigegebene **Weltraum-Design** (Zielbilder in `docs/design/entwuerfe/`):
@@ -720,7 +721,9 @@ lib/
                                 Schalter-Wrapper aus services/schaltbar.dart
                                 – im ServiceScope, in den Routen und in der
                                 Altersabfrage), Routen, Neustart-Simulation
-                                (sitzung, AP9)
+                                (sitzung, AP9); Vollbild nach
+                                Hintergrundwechsel (WidgetsBindingObserver,
+                                bei resumed vollbildAktivieren)
   core/
     money/money.dart            Euro-Münzen/-Scheine als Aufzählung, Cent-Werte,
                                 Anzeige-Formatierung (Anforderung 16), negative
@@ -764,7 +767,8 @@ lib/
                                 AP1): vollbildAktivieren() setzt
                                 SystemUiMode.immersiveSticky über
                                 SystemChrome – aufgerufen in main.dart nach
-                                der Ausrichtung und vor runApp; kein Zustand,
+                                der Ausrichtung und vor runApp sowie in
+                                app.dart bei jedem resumed; kein Zustand,
                                 kein try/catch (Fehler sollen sichtbar
                                 bleiben); die SafeArea-Ränder der Screens
                                 bleiben unverändert
@@ -1787,6 +1791,39 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP2 – Vollbild nach Hintergrundwechsel wiederherstellen, SafeArea und
+  Goldens absichern** (Issue „Statusleiste und Benachrichtigungen bleiben im
+  Spiel sichtbar“, umgesetzt): `lib/app.dart` – der State der Wurzel mischt
+  `WidgetsBindingObserver` ein, meldet den Observer in `initState` an und in
+  `dispose` ab; `didChangeAppLifecycleState` ruft nur bei
+  `AppLifecycleState.resumed` `vollbildAktivieren()` auf (beim Weggehen in
+  den Hintergrund wird nichts gesendet). So holt die App die Leisten nach
+  jedem Hintergrundwechsel sofort zurück; das Layout ist unverändert, alle
+  `SafeArea`-Widgets der Screens bleiben (nichts rutscht unter Kamera-
+  Ausschnitt oder Gestenleiste). `lib/core/services/vollbild.dart`: nur der
+  Dokumentationskommentar nennt jetzt beide Aufrufstellen (Start und
+  `resumed`). Nicht geändert: `main.dart`, Screens, Layout, Theme-Werte,
+  Pakete, Material-Icons. Goldens: `flutter test --update-goldens test/ui`
+  (323 Tests) und `flutter test --update-goldens test/langsam` (45 Tests)
+  neu erzeugt – keine der 45 Golden-Dateien unter `test/ui/goldens` hat sich
+  verändert (byte-identisch, SafeArea bleibt, SystemChrome wirkt nicht in
+  Widget-Tests), `flutter test --tags langsam` grün. Tests (TDD, Gruppe
+  „Vollbild“ in `test/unit/services_test.dart`): „AK5: Rückkehr aus dem
+  Hintergrund – nach resumed sendet die App SystemUiMode.immersiveSticky
+  erneut an das Gerät, nur bei resumed, bei jedem Wechsel, und nicht mehr
+  nach dem Entfernen aus dem Baum“ (echter Einstieg `main()`, Gerätespeicher
+  über `geraetNachbilden` nachgebildet, `SystemChannels.platform`
+  aufgezeichnet, Lebenszyklus wie unter Android über
+  `handleAppLifecycleStateChanged` inactive → paused → inactive → resumed;
+  vor der Änderung rot, weil nach resumed nur der eine Aufruf vom Start
+  stand) und „AK7: SafeArea ist in allen Screens vorhanden – Start,
+  Altersabfrage, Spielwelt, Garderobe, Eltern-Sperre, Eltern-Bereich, jeder
+  Ort und jedes Minispiel“ (Regressionsschutz, über die Routen der App und
+  die Registries; bestand sofort). Der Abnahmetest in `test/abnahme/` liegt
+  bei der Rolle Test. `flutter analyze` ohne Befund; `flutter test
+  --exclude-tags langsam` grün (in Teilläufen über alle Testdateien mit
+  `-j 4`: `test/unit` + `test/ui` + `test/fehlerberichte_test.dart` 943 Tests,
+  1 übersprungen; `test/abnahme` in vier Gruppen 144 + 148 + 205 + 91 Tests).
 - **AP1 – Immersives Vollbild beim App-Start aktivieren** (Issue „Statusleiste
   und Benachrichtigungen bleiben im Spiel sichtbar“, umgesetzt): Neu
   `lib/core/services/vollbild.dart` mit `Future<void> vollbildAktivieren()`,

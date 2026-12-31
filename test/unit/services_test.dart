@@ -11,7 +11,7 @@
 //  - tts_speech_test.dart
 //  - app_navigation_test.dart
 // Dazu direkt hier entstanden: gruppeVollbild (Issue „Statusleiste und
-// Benachrichtigungen bleiben im Spiel sichtbar“, AP1).
+// Benachrichtigungen bleiben im Spiel sichtbar“, AP1 und AP2).
 //
 // Grund: `flutter test` kompiliert jede Testdatei einzeln (rund 10 s je
 // Datei auf einem 2-Kern-Runner, seriell); wenige Dateien halten die
@@ -49,6 +49,8 @@ import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/core/welten/welt_katalog.dart';
 import 'package:muenzrakete/core/services/tts_speech.dart';
 import 'package:muenzrakete/core/services/vollbild.dart';
+import 'package:muenzrakete/core/registry/minigame_registry.dart';
+import 'package:muenzrakete/core/registry/place_registry.dart';
 import 'package:muenzrakete/core/money/money.dart';
 import 'package:muenzrakete/ui/routes.dart';
 import 'package:muenzrakete/ui/widgets/coin.dart';
@@ -2366,8 +2368,31 @@ void gruppeAppNavigation() {
 /// (`geraetNachbilden`: Verzeichnisse, TTS, Sound-Player), damit die App mit
 /// ihren produktiven Diensten startet. Belegt wird, dass der Vollbild-Modus
 /// gesendet wird – und zwar nach der Ausrichtung, wie es das Issue vorgibt.
+///
+/// AP2 (Akzeptanzkriterien 5 und 7): Das Vollbild hält auch über einen
+/// Hintergrundwechsel – `app.dart` meldet einen `WidgetsBindingObserver` an,
+/// der bei `AppLifecycleState.resumed` den Modus erneut setzt – und die
+/// `SafeArea`-Ränder aller Screens bleiben, damit nichts unter Kamera-
+/// Ausschnitt oder Gestenleiste rutscht. Der Lebenszyklus-Wechsel läuft wie
+/// unter Android über `handleAppLifecycleStateChanged` (inactive → paused
+/// beim Weggehen, inactive → resumed beim Zurückkommen); dass die App
+/// wirklich aus dem Baum ist, prüft das Entfernen der Wurzel (`pumpWidget`).
 void gruppeVollbild() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  /// Pumpt, bis [bereit] zutrifft – zwischen den Schritten bekommt der echte
+  /// Event-Loop Zeit für Datei-Zugriffe und Asset-Laden.
+  Future<void> warteBis(WidgetTester tester, bool Function() bereit) async {
+    for (var versuch = 0;
+        versuch < 300 && !bereit();
+        versuch++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  }
 
   /// Startet die App über `main()` und wartet, bis der Start-Screen steht.
   Future<void> appStarten(WidgetTester tester) async {
@@ -2378,15 +2403,10 @@ void gruppeVollbild() {
       // runApp hängt den Baum an, der Spielstand wird aus der Datei geladen.
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
-    for (var versuch = 0;
-        versuch < 300 && find.byKey(const Key('start_button')).evaluate().isEmpty;
-        versuch++) {
-      await tester.pump();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-    }
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await warteBis(
+      tester,
+      () => find.byKey(const Key('start_button')).evaluate().isNotEmpty,
+    );
   }
 
   /// Temporärer Gerätespeicher mit automatischer Bereinigung.
@@ -2520,6 +2540,278 @@ void gruppeVollbild() {
       // (nachgebildeten) Geräts, das nie kommt – ihre Vorbereitungs-Frist
       // (30 s) läuft ab, bevor der Test endet.
       await tester.pump(const Duration(seconds: 31));
+    },
+  );
+
+  testWidgets(
+    'AK5: Rückkehr aus dem Hintergrund – nach resumed sendet die App '
+    'SystemUiMode.immersiveSticky erneut an das Gerät, nur bei resumed, bei '
+    'jedem Wechsel, und nicht mehr nach dem Entfernen aus dem Baum',
+    (tester) async {
+      alsFireHd10(tester);
+      geraetNachbilden(geraeteSpeicher('muenzrakete_vollbild_resumed_'));
+
+      // SystemChrome (flutter/platform) aufzeichnen – derselbe Aufzeichner
+      // wie beim Start-Fall (AK1).
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final aufrufe = <MethodCall>[];
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (aufruf) async {
+        aufrufe.add(aufruf);
+        return 1;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      /// Die Aufrufe, die den System-UI-Modus festlegen oder die Leisten
+      /// zurückholen würden.
+      Iterable<MethodCall> modusAufrufe() => aufrufe.where(
+            (a) => const {
+              'SystemChrome.setEnabledSystemUIMode',
+              'SystemChrome.setEnabledSystemUIOverlays',
+              'SystemChrome.restoreSystemUIOverlays',
+            }.contains(a.method),
+          );
+
+      /// Meldet [zustaende] nacheinander an die App – wie unter Android:
+      /// inactive → paused beim Weggehen, inactive → resumed beim Zurückkommen
+      /// (erst paused, dann resumed: ohne Wechsel feuert der Observer nicht).
+      Future<void> lebenszyklus(List<AppLifecycleState> zustaende) async {
+        for (final zustand in zustaende) {
+          tester.binding.handleAppLifecycleStateChanged(zustand);
+          await tester.pump();
+        }
+      }
+
+      // Start (AK1) und Spielen wie ein Kind: Start → „Fertig – los geht's!“
+      // → Alter → Spielwelt.
+      await appStarten(tester);
+      await tester.tap(find.byKey(const Key('start_button')));
+      await alterBeantworten(tester, 7);
+      await warteBis(
+        tester,
+        () => find.byKey(const Key('welt_zurueck_button')).evaluate().isNotEmpty,
+      );
+      expect(
+        find.byKey(const Key('welt_zurueck_button')),
+        findsOneWidget,
+        reason: 'Das Kind spielt – die App steht im Hintergrund-Wechsel-Test '
+            'in der Spielwelt.',
+      );
+      expect(
+        modusAufrufe().map((a) => '${a.method} ${a.arguments}').toList(),
+        ['SystemChrome.setEnabledSystemUIMode SystemUiMode.immersiveSticky'],
+        reason: 'Ausgangslage: Beim Start wurde der Modus genau einmal gesetzt '
+            '(AK1) – im Spiel selbst nicht noch einmal.',
+      );
+
+      // Weg in den Hintergrund (inactive → paused): Dort wird nichts gesendet.
+      await lebenszyklus([
+        AppLifecycleState.inactive,
+        AppLifecycleState.paused,
+      ]);
+      expect(
+        modusAufrufe(),
+        hasLength(1),
+        reason: 'Beim Weggehen (inactive, paused) bleibt es beim einen Aufruf '
+            'vom Start – nur resumed setzt den Modus erneut (AK5).',
+      );
+
+      // Zurück (inactive → resumed): Der Modus geht erneut an das Gerät.
+      await lebenszyklus([
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      expect(
+        modusAufrufe(),
+        hasLength(2),
+        reason: 'Nach resumed hat die App den immersiven Modus ein zweites '
+            'Mal gesendet (AK5) – gefunden: ${modusAufrufe().length} Aufrufe.',
+      );
+      expect(
+        modusAufrufe().last.arguments,
+        'SystemUiMode.immersiveSticky',
+        reason: 'Erneut gesendet wird genau SystemUiMode.immersiveSticky (AK5): '
+            'Leisten bleiben weg (Argumente: ${modusAufrufe().last.arguments}).',
+      );
+
+      // Kein einmaliger Effekt: Der nächste Wechsel setzt erneut.
+      await lebenszyklus([
+        AppLifecycleState.inactive,
+        AppLifecycleState.paused,
+      ]);
+      await lebenszyklus([
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      expect(
+        modusAufrufe(),
+        hasLength(3),
+        reason: 'Jede Rückkehr aus dem Hintergrund setzt den Modus erneut '
+            '(AK5) – gefunden: ${modusAufrufe().length} Aufrufe.',
+      );
+      expect(
+        modusAufrufe().map((a) => '${a.method} ${a.arguments}').toSet(),
+        {'SystemChrome.setEnabledSystemUIMode SystemUiMode.immersiveSticky'},
+        reason: 'Nie wurde ein anderer Modus gesendet oder die Leisten '
+            'zurückgeholt (AK5): Die App bleibt im Vollbild.',
+      );
+
+      // Die App verschwindet aus dem Baum (anderer Baum, wie pumpWidget es
+      // macht): Der Observer ist abgemeldet – resumed erreicht keinen toten
+      // Zustand mehr.
+      await tester.pumpWidget(const SizedBox());
+      await lebenszyklus([
+        AppLifecycleState.inactive,
+        AppLifecycleState.paused,
+      ]);
+      await lebenszyklus([
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      expect(
+        modusAufrufe(),
+        hasLength(3),
+        reason: 'Nach dem Entfernen der App aus dem Baum reagiert sie nicht '
+            'mehr auf resumed – der Observer ist in dispose abgemeldet.',
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Weder der Lebenszyklus-Wechsel noch das Entfernen wirft einen '
+            'Fehler.',
+      );
+
+      // Die Sound-Player des produktiven Starts warten auf ein „prepared“ des
+      // (nachgebildeten) Geräts, das nie kommt – ihre Vorbereitungs-Frist
+      // (30 s) läuft ab, bevor der Test endet.
+      await tester.pump(const Duration(seconds: 31));
+    },
+  );
+
+  testWidgets(
+    'AK7: SafeArea ist in allen Screens vorhanden – Start, Altersabfrage, '
+    'Spielwelt, Garderobe, Eltern-Sperre, Eltern-Bereich, jeder Ort und jedes '
+    'Minispiel',
+    (tester) async {
+      alsFireHd10(tester);
+      final sound = FakeSoundService();
+      final sprache = FakeSpeechService();
+
+      /// Startet die App mit [speicher] – frische Wurzel wie nach einem
+      /// App-Neustart – und wartet, bis der Spielstand steht.
+      Future<void> appStartenMit(PersistenceService speicher) async {
+        await tester.pumpWidget(
+          MuenzRaketeApp(
+            key: UniqueKey(),
+            sound: sound,
+            sprache: sprache,
+            persistenz: speicher,
+          ),
+        );
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      }
+
+      /// Der Screen oben auf dem Stapel respektiert die Safe-Area.
+      void pruefeSafeArea(String screen) {
+        expect(
+          find.byType(SafeArea),
+          findsWidgets,
+          reason: '„$screen“ liegt in einer SafeArea – nichts rutscht unter '
+              'Kamera-Ausschnitt oder Gestenleiste (AK7).',
+        );
+      }
+
+      bool sichtbar(String schluessel) =>
+          find.byKey(Key(schluessel)).evaluate().isNotEmpty;
+
+      // 1. Erster Start ohne Spielstand: die Charaktererstellung.
+      await appStartenMit(InMemoryPersistence());
+      expect(
+        find.byKey(const Key('start_button')),
+        findsOneWidget,
+        reason: 'Ohne Spielstand startet die App im Start-Screen.',
+      );
+      pruefeSafeArea('Start-Screen');
+
+      // 2. Spielstand ohne Alter (Altstand): die einmalige Altersabfrage –
+      //    direkt so gespeichert, weil die App selbst immer ein Alter setzt.
+      final altstand = InMemoryPersistence();
+      final vorlage = GameState(
+        persistenz: altstand,
+        character: const Character(),
+      );
+      await altstand.speichern(() => {...vorlage.toJson(), 'alter': null});
+      await appStartenMit(altstand);
+      expect(
+        find.byKey(const Key('alters_abfrage_screen')),
+        findsOneWidget,
+        reason: 'Ohne Alter startet die App in der Altersabfrage.',
+      );
+      pruefeSafeArea('Altersabfrage');
+
+      // 3. Mit Spielstand und Alter: die Spielwelt – und von dort aus jeder
+      //    weitere Screen über seine Route (Garderobe, Eltern-Sperre und
+      //    -Bereich, jeder Ort aus der Registry, jedes Minispiel aus der
+      //    Registry).
+      final persistenz = InMemoryPersistence();
+      final stand = GameState(persistenz: persistenz);
+      await stand.charakterErstellen(const Character());
+      await stand.alterSetzen(7);
+      await appStartenMit(persistenz);
+      expect(
+        find.byKey(const Key('welt_zurueck_button')),
+        findsOneWidget,
+        reason: 'Mit Alter startet die App in der Spielwelt.',
+      );
+      pruefeSafeArea('Spielwelt');
+
+      final navigator =
+          tester.state<NavigatorState>(find.byType(Navigator).first);
+      final screens = [
+        ('Garderobe', MrRoutes.ankleide, 'ankleide_screen'),
+        ('Eltern-Sperre', MrRoutes.elternSperre, 'sperre_screen'),
+        ('Eltern-Bereich', MrRoutes.elternBereich, 'eltern_screen'),
+        for (final ort in placeRegistry.places)
+          ('Ort ${ort.id}', MrRoutes.ort(ort.id), 'ort_screen_${ort.id}'),
+        for (final spiel in minigameRegistry.spiele)
+          (
+            'Minispiel ${spiel.id}',
+            MrRoutes.spiel(spiel.id),
+            'spiel_screen_${spiel.id}',
+          ),
+      ];
+      expect(
+        screens.length,
+        greaterThanOrEqualTo(8),
+        reason: 'Garderobe, Sperre, Eltern-Bereich, drei Orte und drei '
+            'Minispiele werden geprüft (gefunden: ${screens.length}).',
+      );
+
+      for (final (screen, route, schluessel) in screens) {
+        // Bewusst ohne await: pushNamed erfüllt sein Future erst beim Poppen.
+        unawaited(navigator.pushNamed(route));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(
+          find.byKey(Key(schluessel)),
+          findsOneWidget,
+          reason: '„$screen“ ist über die Route $route geöffnet.',
+        );
+        pruefeSafeArea(screen);
+        navigator.pop();
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(
+          sichtbar('welt_zurueck_button'),
+          isTrue,
+          reason: 'Nach „$screen“ ist das Kind zurück in der Spielwelt.',
+        );
+      }
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Auf dem Weg durch die Screens fliegt kein Layout-Fehler.',
+      );
     },
   );
 }
