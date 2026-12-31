@@ -33,7 +33,11 @@ import 'welten_ap5_kit.dart';
 /// Temporärverzeichnis als „Gerätespeicher“.
 ///
 /// Bildschirmfotos der Abläufe nach `build/abnahme-bilder/` (Anleitung der
-/// Registry): kein Prüfkriterium.
+/// Registry): kein Prüfkriterium. Namen „ap1-0-1-…“ bis „ap1-0-3-…“ (mit
+/// „ap1-0-4-…“ bis „ap1-0-8-…“ in der Eisdiele-Datei): Die Ziffern sortieren
+/// in der alphabetischen Bildausgabe der Factory vor den Bildern früherer
+/// Pakete („ap1-0-garderobe-…“, „ap1-00a-…“), damit die Fotos dieses
+/// Pakets sichtbar sind.
 void main() {
   autoUpdateGoldenFiles = true;
 
@@ -137,7 +141,7 @@ void main() {
       // 1. Sieben Planeten in fester Reihenfolge, alle zu sehen.
       pruefeSiebenPlaneten(lauf, wo: wo);
       final ankunft = lauf.zuletztGesprochen();
-      await lauf.fotografieren('ap1-uebersicht-sieben-planeten-bestandskind');
+      await lauf.fotografieren('ap1-0-1-uebersicht-sieben-planeten-bestandskind');
 
       // 2. Sterne und Fortschritt der ersten Welt: unverändert.
       expect(lauf.hudSterne(), 7, reason: '$wo: Das HUD zeigt die 7 Sterne.');
@@ -237,7 +241,7 @@ void main() {
           reason: '$wo: Der Hinweis ist kindgerecht (Satz: „$satz“).',
         );
         if (stelle == 2) {
-          await lauf.fotografieren('ap1-wunschmond-gesperrt-hinweis');
+          await lauf.fotografieren('ap1-0-2-wunschmond-gesperrt-hinweis');
         }
       }
       for (final ort in Welt1Orte.alle) {
@@ -413,7 +417,11 @@ void main() {
       // Bedienbarkeit der Übersicht mit den drei neuen Kacheln.
       pruefeBedienbarkeit(tester);
       pruefeKeineUeberlappung(tester);
-      await lauf.fotografieren('ap1-wunschmond-betreten-drei-orte');
+      // Name mit „ap1-0-1-…“ bis „ap1-0-8-…“: Die Ziffern sortieren in der
+      // alphabetischen Bildausgabe der Factory vor den „ap1-0-garderobe-…“-
+      // und „ap1-00a-…“-Bildern früherer Pakete, damit die Fotos dieses
+      // Pakets (höchstens 12 werden gezeigt) sichtbar sind.
+      await lauf.fotografieren('ap1-0-3-wunschmond-betreten-drei-orte');
 
       // 3. Ohne Lesen erkennbar, was offen und was noch zu ist.
       double abdunklung(String ort) => tester

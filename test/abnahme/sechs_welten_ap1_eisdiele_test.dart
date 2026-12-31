@@ -33,7 +33,11 @@ import 'welten_ap5_kit.dart';
 /// Spalte (1–50 €) hat in der App keine Entsprechung.
 ///
 /// Bildschirmfotos der Abläufe nach `build/abnahme-bilder/` (Anleitung der
-/// Registry): kein Prüfkriterium.
+/// Registry): kein Prüfkriterium. Namen „ap1-0-4-…“ bis „ap1-0-8-…“ (mit
+/// „ap1-0-1-…“ bis „ap1-0-3-…“ in der Wunschmond-Datei): Die Ziffern
+/// sortieren in der alphabetischen Bildausgabe der Factory vor den Bildern
+/// früherer Pakete („ap1-0-garderobe-…“, „ap1-00a-…“), damit die Fotos
+/// dieses Pakets sichtbar sind.
 void main() {
   autoUpdateGoldenFiles = true;
 
@@ -154,12 +158,15 @@ void main() {
 
   /// Schließt die Belohnung mit „Weiter“ und prüft, dass das Kind auf dem
   /// Wunschmond steht, die Eisdiele-Kachel Häkchen und [sterne] Sterne trägt
-  /// und der Fortschritt in der Datei auf dem Gerät steht.
+  /// und der Fortschritt in der Datei auf dem Gerät steht. [weitereSterne]:
+  /// Sterne früherer Erfolge derselben Sitzung (z. B. nach „Nochmal“ in der
+  /// Belohnung), die das HUD zusätzlich zählt.
   Future<void> weiterZurKachel(
     Ap5Lauf lauf, {
     required int sterne,
     required int hudSterneDavor,
     required String wo,
+    int weitereSterne = 0,
   }) async {
     await lauf.tippen('belohnung_weiter_button');
     expect(
@@ -184,8 +191,9 @@ void main() {
     );
     expect(
       lauf.hudSterne(),
-      hudSterneDavor + sterne,
-      reason: '$wo: Das HUD zählt die $sterne neuen Sterne.',
+      hudSterneDavor + sterne + weitereSterne,
+      reason: '$wo: Das HUD zählt die $sterne neuen Sterne'
+          '${weitereSterne > 0 ? ' und die $weitereSterne vom ersten Erfolg' : ''}.',
     );
     await lauf.warteAufDatei(
       (d) =>
@@ -203,7 +211,7 @@ void main() {
   }
 
   testWidgets(
-    'AK4: Kind (7 Jahre) auf dem Wunschmond öffnet die Eisdiele: Kosmo erklärt das Spiel per Sprachausgabe (Eis kaufen oder sparen), neben Kosmo steht die Bild-Demo (Euro → Sparschwein und Eis), das Schwein ist leer, der große Wunsch steht noch nicht da; nach „Los!“ liegt jeden Tag genau 1 € im Sparschwein (fünf Tages-Symbole), das Kind tippt an den Tagen 1 und 2 „Sparen“ und Kosmo lobt jeden Tag per Sprachausgabe; am Tag 3 erscheint der große Wunsch als Geschenk-Bild mit dem Preis 4 € als vier Münzen, Kosmo kündigt ihn an; das Kind spart weiter, nach Tag 5 (5 €) erscheint die Belohnung „Wunsch erfüllt!“ mit 3 Sternen, Kosmo spricht den Erfolg; „Weiter“ führt zurück zum Wunschmond, die Eisdiele-Kachel trägt Häkchen und 3 Sterne, der Fortschritt steht in der Datei auf dem Gerät und überlebt einen Neustart; das Spiel geht komplett ohne Textfeld, jeder Knopf trägt ein Bild',
+    'AK4: Kind (7 Jahre) auf dem Wunschmond öffnet die Eisdiele: Kosmo erklärt das Spiel per Sprachausgabe (Eis kaufen oder sparen), neben Kosmo steht die Bild-Demo (Euro → Sparschwein und Eis), das Schwein ist leer, der große Wunsch steht noch nicht da; nach „Los!“ liegt jeden Tag genau 1 € im Sparschwein (fünf Tages-Symbole), das Kind tippt an den Tagen 1 und 2 „Sparen“ und Kosmo lobt jeden Tag per Sprachausgabe; am Tag 3 erscheint der große Wunsch als Geschenk-Bild mit dem Preis 4 € als vier Münzen, Kosmo kündigt ihn an; das Kind spart weiter, nach Tag 5 (5 €) erscheint die Belohnung „Wunsch erfüllt!“ mit 3 Sternen, Kosmo spricht den Erfolg; „Nochmal“ in der Belohnung startet eine frische Runde (Tag 1, 1 €, kein Wunsch, Kosmo erklärt erneut), das Kind spart wieder fünf Tage → zweite Belohnung mit 3 Sternen; „Weiter“ führt zurück zum Wunschmond, die Eisdiele-Kachel trägt Häkchen und 3 Sterne, das HUD zählt beide Erfolge, der Fortschritt steht in der Datei auf dem Gerät und überlebt einen Neustart; das Spiel geht komplett ohne Textfeld, jeder Knopf trägt ein Bild',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = eisdieleWerteJeStufe[0];
@@ -302,7 +310,7 @@ void main() {
       );
       pruefeLayout(tester, '$wo (Intro)');
       final hudSterneDavor = lauf.hauptdateiLesen()!['sterne'] as int;
-      await lauf.fotografieren('ap1-eisdiele-intro');
+      await lauf.fotografieren('ap1-0-4-eisdiele-intro');
 
       // 3. „Los!“: Tag 1 – jeden Tag 1 € Taschengeld, im Schwein sichtbar.
       await lauf.tippen('eisdiele_los');
@@ -326,7 +334,7 @@ void main() {
       );
       lauf.pruefeEisdieleOhneLesen(wo: wo);
       pruefeLayout(tester, '$wo (Tag 1)');
-      await lauf.fotografieren('ap1-eisdiele-tag1-euro');
+      await lauf.fotografieren('ap1-0-5-eisdiele-tag1-euro');
 
       // 4. Tag 1 sparen: +1 €; Tag 2 – der Wunsch steht noch nicht da.
       await sparenBis(lauf, vonTag: 1, bisTag: stufe.wunschAbTag - 2, wo: wo);
@@ -431,7 +439,8 @@ void main() {
       expect(
         find.byKey(const Key('eisdiele_nochmal')),
         findsNothing,
-        reason: '$wo: Der Wunsch ist geschafft – kein „Nochmal“ nötig.',
+        reason: '$wo: Im Spielfeld steht kein „Nochmal“ mehr – der Wunsch ist '
+            'geschafft, die Belohnung hat ihren eigenen „Nochmal“-Knopf.',
       );
       pruefeBelohnung(tester, lauf, sterne: 3, zuvorGesprochen: zuvor, wo: wo);
       expect(
@@ -439,12 +448,69 @@ void main() {
         findsOneWidget,
         reason: '$wo: Die Belohnung zeigt den gekauften Wunsch als Abzeichen.',
       );
-      await lauf.fotografieren('ap1-eisdiele-wunsch-erfuellt');
+      await lauf.fotografieren('ap1-0-7-eisdiele-wunsch-erfuellt');
 
-      // 8. „Weiter“ → Wunschmond: Häkchen und Sterne an der Kachel, Datei.
-      await weiterZurKachel(lauf, sterne: 3, hudSterneDavor: hudSterneDavor, wo: wo);
+      // 8. „Nochmal“ in der Belohnung: eine frische Runde – die Belohnung
+      //    verschwindet, Tag 1 mit 1 €, kein Wunsch, Kosmo erklärt erneut.
+      //    (Review zu PR #33: Der Knopf tat nach dem Erfolg nichts.)
+      const wo2 = '$wo (zweite Runde)';
+      await lauf.tippen('belohnung_nochmal_button');
+      expect(
+        find.byKey(const Key('belohnung')),
+        findsNothing,
+        reason: '$wo2: „Nochmal“ in der Belohnung schließt sie.',
+      );
+      expect(
+        lauf.zuletztGesprochen(),
+        anleitung,
+        reason: '$wo2: Kosmo erklärt das Spiel wieder („$anleitung“).',
+      );
+      anzeige = lauf.eisdieleAnzeige();
+      expect(anzeige.laufenderTag, 1, reason: '$wo2: Tag 1 ist dran.');
+      expect(anzeige.gespartCent, 100, reason: '$wo2: Wieder 1 € im Schwein.');
+      expect(
+        anzeige.wunschSichtbar,
+        isFalse,
+        reason: '$wo2: Der große Wunsch wartet wieder bis Tag ${stufe.wunschAbTag}.',
+      );
+      expect(
+        find.byKey(const Key('eisdiele_wunsch_platzhalter')),
+        findsOneWidget,
+        reason: '$wo2: Sein Platz ist wieder der Platzhalter.',
+      );
+      expect(
+        find.byKey(const Key('eisdiele_sparen')),
+        findsOneWidget,
+        reason: '$wo2: Das Kind kann wieder sparen.',
+      );
+      lauf.pruefeEisdieleOhneLesen(wo: wo2);
+      pruefeLayout(tester, '$wo2 (Tag 1)');
+      await sparenBis(lauf, vonTag: 1, bisTag: stufe.tage - 1, wo: wo2);
+      final zuvor2 = lauf.gesprochen.length;
+      await lauf.eisdieleEntscheiden('eisdiele_sparen', wo: '$wo2, Tag 5');
+      pruefeBelohnung(tester, lauf, sterne: 3, zuvorGesprochen: zuvor2, wo: wo2);
+      await lauf.warteAufDatei(
+        (d) => dateiEisdiele(lauf)?['geschafft'] == true,
+        'Der erste Erfolg der Eisdiele',
+      );
+      expect(
+        dateiEisdiele(lauf),
+        {'geschafft': true, 'sterne': 3},
+        reason: '$wo2: Nach dem zweiten Erfolg steht der Ort mit 3 Sternen in '
+            'der Datei – die beste Sternzahl bleibt.',
+      );
 
-      // 9. Neustart: der Fortschritt bleibt.
+      // 9. „Weiter“ → Wunschmond: Häkchen und Sterne an der Kachel, Datei.
+      //    Beide Erfolge haben Sterne gebracht (wie „Nochmal“ in Welt 1).
+      await weiterZurKachel(
+        lauf,
+        sterne: 3,
+        hudSterneDavor: hudSterneDavor,
+        weitereSterne: 3,
+        wo: wo2,
+      );
+
+      // 10. Neustart: der Fortschritt bleibt.
       await lauf.appOeffnen();
       expect(
         lauf.schlossAn(2),
@@ -576,7 +642,7 @@ void main() {
         hudSterneDavor,
         reason: '$wo: Keine neuen Sterne in der Datei.',
       );
-      await lauf.fotografieren('ap1-eisdiele-noch-nicht-genug');
+      await lauf.fotografieren('ap1-0-8-eisdiele-noch-nicht-genug');
 
       // 4. „Nochmal“: frische Runde – Tag 1, 1 €, kein Wunsch.
       zuvor = lauf.gesprochen.length;
@@ -763,7 +829,7 @@ void main() {
         );
         pruefeLayout(tester, '$wo (Wunsch erschienen)');
         if (stufe.mitZiffer) {
-          await lauf.fotografieren('ap1-eisdiele-stufe3-wunsch-mit-ziffern');
+          await lauf.fotografieren('ap1-0-6-eisdiele-stufe3-wunsch-mit-ziffern');
         }
 
         // 5. Weiter sparen bis zum letzten Tag, dann bewerten: Das Geld
