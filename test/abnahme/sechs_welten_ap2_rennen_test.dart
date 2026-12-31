@@ -35,7 +35,8 @@ import 'welten_ap5_kit.dart';
 /// Spalte hat in der App keine Entsprechung (wie in AP1).
 ///
 /// Bildschirmfotos der Abläufe nach `build/abnahme-bilder/` (Anleitung der
-/// Registry): kein Prüfkriterium. Namen „ap2-0-…“ bis „ap2-6-…“.
+/// Registry): kein Prüfkriterium. Namen „ap2-0-…“ bis „ap2-6-…“ sowie
+/// „ap2-4a-…“ (die Rakete hebt ab, Belohnung noch nicht da).
 void main() {
   autoUpdateGoldenFiles = true;
 
@@ -225,7 +226,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK1: Kind (7 Jahre) auf dem Wunschmond: Die Kachel des Sparschwein-Rennens ist offen (kein Schloss), ein Tipp öffnet das Rennen; Kosmo erklärt es per Sprachausgabe (Sparen, Rakete wächst), „Los!“ startet bei Station 1 mit einer 1-€-Münze, leerem Schwein, Ziel 2 € als zwei zählbare 1-€-Stücke (ohne Ziffer) und der Uhr auf 30; nach „Sparen“ liegt eine Münze im Schwein (zählbar gegen die zwei am Stern) und die Rakete ist sichtbar gewachsen, nach dem zweiten „Sparen“ zwei Münzen im Schwein – so viele wie am Stern – und nochmals gewachsen → Belohnung mit 3 Sternen, Kosmo spricht den Erfolg; „Nochmal“ in der Belohnung startet eine frische Fahrt (leeres Schwein, kleine Rakete, Uhr wieder voll), zweimal „Sparen“ → zweite Belohnung; „Weiter“ führt zurück zum Wunschmond, die Kachel trägt Häkchen und 3 Sterne, das HUD zählt beide Erfolge, der Fortschritt steht in der Datei und überlebt einen Neustart (Brauchwas bleibt gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, Sparen und Ausgeben sehen verschieden aus',
+    'AK1: Kind (7 Jahre) auf dem Wunschmond: Die Kachel des Sparschwein-Rennens ist offen (kein Schloss), ein Tipp öffnet das Rennen; Kosmo erklärt es per Sprachausgabe (Sparen, Rakete wächst), „Los!“ startet bei Station 1 mit einer 1-€-Münze, leerem Schwein, Ziel 2 € als zwei zählbare 1-€-Stücke (ohne Ziffer) und der Uhr auf 30; nach „Sparen“ liegt eine Münze im Schwein (zählbar gegen die zwei am Stern) und die Rakete ist sichtbar gewachsen, nach dem zweiten „Sparen“ zwei Münzen im Schwein – so viele wie am Stern – und nochmals gewachsen → die Rakete hebt ab (steigt sichtbar auf dem Bildschirm nach oben), Kosmo spricht den Erfolg, die Belohnung kommt erst danach mit 3 Sternen; „Nochmal“ in der Belohnung startet eine frische Fahrt (leeres Schwein, kleine Rakete wieder an ihrem Platz über dem Schwein, Uhr wieder voll), zweimal „Sparen“ → zweite Belohnung; „Weiter“ führt zurück zum Wunschmond, die Kachel trägt Häkchen und 3 Sterne, das HUD zählt beide Erfolge, der Fortschritt steht in der Datei und überlebt einen Neustart (Brauchwas bleibt gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, Sparen und Ausgeben sehen verschieden aus',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = rennenWerteJeStufe[0];
@@ -301,6 +302,16 @@ void main() {
         isNotNull,
         reason: '$wo: Die Rakete des Kindes ist zu sehen.',
       );
+      // Wo die kleine Rakete steht: über dem Schwein, in ihrem Slot. Nach
+      // „Nochmal“ (Schritt 5) muss sie wieder genau hier stehen.
+      final startKasten = lauf.kastenAufDemBildschirm(
+        find.byKey(const Key('rennen_rakete')),
+      );
+      expect(
+        startKasten,
+        isNotNull,
+        reason: '$wo: Die Rakete hat einen Platz auf dem Bildschirm.',
+      );
       // Was das Kind an Münzen sieht: an der Station ein 1-€-Stück, am Stern
       // zwei, im Schwein nichts – ohne Ziffer, nur zum Zählen.
       lauf.pruefeRennenMuenzen(stufe, gespartStationen: 0, wo: '$wo (Station 1)');
@@ -321,10 +332,93 @@ void main() {
       pruefeLayout(tester, '$wo (Station 2)');
       await lauf.fotografieren('ap2-3-rennen-rakete-gewachsen');
 
-      // 4. Station 2 sparen: 2 € → Ziel erreicht → Belohnung mit 3 Sternen.
+      // 4. Station 2 sparen: 2 € → Ziel erreicht. Die Rakete hebt ab (Entwurf:
+      //    „Ziel erreicht → Rakete hebt ab“): Sie steigt auf dem Bildschirm
+      //    nach oben, Kosmo sagt den Erfolg, und erst danach kommt die
+      //    Belohnung – das Kind sieht die Folge seines Sparens, bevor die
+      //    Feier es verdeckt.
       final zuvor = lauf.gesprochen.length;
       final davor = anzeige;
-      await lauf.rennenEntscheiden('rennen_sparen', wo: '$wo, Station 2');
+      final davorKasten = lauf.kastenAufDemBildschirm(
+        find.byKey(const Key('rennen_rakete')),
+      );
+      expect(
+        davorKasten,
+        isNotNull,
+        reason: '$wo, Station 2: Vor dem Ziel steht die Rakete über dem Schwein.',
+      );
+      await tester.tap(find.byKey(const Key('rennen_sparen')));
+      // Der Tipp wirkt: Ziel im Schwein, Kosmo spricht, das Abheben beginnt
+      // (der erste Frame setzt die Startzeit der Animation).
+      await tester.pump();
+      // Mitten im Abheben (200 ms von 400 ms) – bewusst kein pumpAndSettle: Es
+      // würde die Animation beenden und die Belohnung erscheinen lassen.
+      await tester.pump(const Duration(milliseconds: 200));
+      const woAbheben = '$wo, Ziel erreicht – Rakete hebt ab';
+      expect(
+        find.byKey(const Key('belohnung')),
+        findsNothing,
+        reason: '$woAbheben: Die Belohnung kommt erst, wenn die Rakete '
+            'abgehoben ist.',
+      );
+      expect(
+        find.byKey(const Key('rennen_sparen')),
+        findsNothing,
+        reason: '$woAbheben: Die Entscheidung ist vorbei – kein „Sparen“ mehr.',
+      );
+      expect(
+        find.byKey(const Key('rennen_ausgeben')),
+        findsNothing,
+        reason: '$woAbheben: Kein „Ausgeben“ mehr.',
+      );
+      expect(
+        find.byKey(const Key('rennen_nochmal')),
+        findsNothing,
+        reason: '$woAbheben: Kein „Nochmal“ im Spielfeld – das Rennen ist geschafft.',
+      );
+      lauf.pruefeKosmoSpricht(zuvor, wo: woAbheben);
+      final erfolg = lauf.zuletztGesprochen();
+      expect(
+        erfolg.toLowerCase(),
+        anyOf(contains('rakete'), contains('hebt ab'), contains('geschafft')),
+        reason: '$woAbheben: Kosmo sagt den Erfolg – von der Rakete '
+            '(„$erfolg“).',
+      );
+      expect(
+        hinweisIstSauber(erfolg),
+        isTrue,
+        reason: '$woAbheben: Kosmos Satz ist kindgerecht („$erfolg“).',
+      );
+      // Die Blase steht noch (keine Belohnung, die sie verdeckt) – vollständig.
+      lauf.pruefeBlaseVollstaendig(woAbheben);
+      final imAbheben = lauf.kastenAufDemBildschirm(
+        find.byKey(const Key('rennen_rakete')),
+      );
+      expect(
+        imAbheben,
+        isNotNull,
+        reason: '$woAbheben: Die Rakete ist weiter auf dem Bildschirm.',
+      );
+      expect(
+        davorKasten!.top - imAbheben!.top,
+        greaterThanOrEqualTo(30),
+        reason: '$woAbheben: Die Rakete ist nach oben gestiegen – um '
+            '${davorKasten.top - imAbheben.top} dp (von ${davorKasten.top} nach '
+            '${imAbheben.top}); sie hebt ab.',
+      );
+      expect(
+        imAbheben.center.dx,
+        closeTo(davorKasten.center.dx, 1),
+        reason: '$woAbheben: Die Rakete steigt geradeaus nach oben – ihr '
+            'Mittelpunkt bleibt über dem Schwein, nichts wandert seitlich '
+            '(das Wachsen um die Mitte ist eingerechnet).',
+      );
+      pruefeRaketeGewachsen(davor.rakete, imAbheben.size, wo: woAbheben);
+      pruefeLayout(tester, woAbheben);
+      await lauf.fotografierenSofort('ap2-4a-rennen-rakete-hebt-ab');
+
+      // Das Abheben ist vorbei → die Belohnung erscheint.
+      await tester.pumpAndSettle();
       anzeige = lauf.rennenAnzeige();
       expect(
         anzeige.gespartCent,
@@ -371,6 +465,28 @@ void main() {
         anzeige.rakete!.width,
         lessThan(davor.rakete!.width),
         reason: '$wo2: Die Rakete ist wieder klein – nichts gespart.',
+      );
+      // Und sie steht wieder an ihrem Platz über dem Schwein – nicht mehr
+      // abgehoben (die frische Fahrt beginnt, wie die erste begonnen hat).
+      final wiederKasten = lauf.kastenAufDemBildschirm(
+        find.byKey(const Key('rennen_rakete')),
+      );
+      expect(
+        wiederKasten,
+        isNotNull,
+        reason: '$wo2: Die Rakete ist auf dem Bildschirm.',
+      );
+      expect(
+        (wiederKasten!.top - startKasten!.top).abs(),
+        lessThan(1),
+        reason: '$wo2: Die Rakete steht wieder über dem Schwein, wie zum '
+            'Start der ersten Fahrt (${startKasten.top} → ${wiederKasten.top}); '
+            'das Abheben ist zurückgesetzt.',
+      );
+      expect(
+        wiederKasten.top,
+        greaterThan(imAbheben.top),
+        reason: '$wo2: Die Rakete ist tiefer als im Abheben – sie ist wieder da.',
       );
       lauf.pruefeRennenMuenzen(stufe, gespartStationen: 0, wo: wo2);
       lauf.pruefeRennenOhneLesen(wo: wo2);
@@ -433,7 +549,7 @@ void main() {
   );
 
   testWidgets(
-    'AK1/AK3: Kind (7 Jahre) auf dem Lenovo Tab M10 Plus (1920×1200 dp) im Rennen: „Ausgeben“ an Station 1 – Kosmo sagt per Sprachausgabe, dass die Münze weg ist und die Rakete bleibt, das Schwein bleibt leer und die Rakete ändert ihre Größe nicht; „Ausgeben“ an Station 2, „Sparen“ an Station 3: 1 € im Schwein, Rakete gewachsen – die letzte Station ist vorbei ohne Ziel: keine Belohnung, Kosmo sagt kindgerecht, dass es nicht reicht, der Knopf „Nochmal“ steht da, nichts ist in den Spielstand geschrieben; „Nochmal“ startet eine frische Fahrt (Uhr wieder voll, Schwein leer); „Ausgeben“, „Sparen“, „Sparen“ → 2 € → Belohnung mit 2 Sternen; „Weiter“ führt zur Kachel mit Häkchen und 2 Sternen; in jeder Phase (Intro, Fahren, Nochmal, Belohnung) sind alle Touch-Ziele ≥ 48 dp und nichts überlappt',
+    'AK1/AK3: Kind (7 Jahre) auf dem Lenovo Tab M10 Plus (1920×1200 dp) im Rennen: „Ausgeben“ an Station 1 – Kosmo sagt per Sprachausgabe, dass die Münze weg ist und die Rakete bleibt, das Schwein bleibt leer und die Rakete ändert ihre Größe nicht; „Ausgeben“ an Station 2, „Sparen“ an Station 3: 1 € im Schwein, Rakete gewachsen – die letzte Station ist vorbei ohne Ziel: keine Belohnung, Kosmo sagt kindgerecht, dass es nicht reicht, der Knopf „Nochmal“ steht da, nichts ist in den Spielstand geschrieben; „Nochmal“ startet eine frische Fahrt (Uhr wieder voll, Schwein leer); „Ausgeben“, „Sparen“, „Sparen“ → 2 € → die Rakete hebt ab, Belohnung mit 2 Sternen; „Weiter“ führt zur Kachel mit Häkchen und 2 Sternen; in jeder Phase (Intro, Fahren, Abheben, Nochmal, Belohnung) sind alle Touch-Ziele ≥ 48 dp und nichts überlappt',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = rennenWerteJeStufe[0];
@@ -559,12 +675,35 @@ void main() {
       );
       pruefeLayout(tester, '$wo2 (Station 1)');
 
-      // 4. Ausgeben, Sparen, Sparen → 2 € → Belohnung mit 2 Sternen.
+      // 4. Ausgeben, Sparen, Sparen → 2 € → die Rakete hebt ab (auch hier
+      //    Touch-Ziele ≥ 48 dp, nichts überlappt), dann Belohnung mit 2 Sternen.
       await lauf.rennenEntscheiden('rennen_ausgeben', wo: '$wo2, Station 1');
       anzeige = lauf.rennenAnzeige();
       anzeige = await sparen(lauf, davor: anzeige, muenzeCent: stufe.stationCent, wo: '$wo2, Station 2');
       final zuvorE = lauf.gesprochen.length;
-      await lauf.rennenEntscheiden('rennen_sparen', wo: '$wo2, Station 3');
+      final davorKasten = lauf.kastenAufDemBildschirm(
+        find.byKey(const Key('rennen_rakete')),
+      );
+      await tester.tap(find.byKey(const Key('rennen_sparen')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      const woAbheben = '$wo2, Ziel erreicht – Rakete hebt ab';
+      expect(
+        find.byKey(const Key('belohnung')),
+        findsNothing,
+        reason: '$woAbheben: Die Belohnung kommt erst nach dem Abheben.',
+      );
+      final imAbheben = lauf.kastenAufDemBildschirm(
+        find.byKey(const Key('rennen_rakete')),
+      );
+      expect(
+        davorKasten!.top - imAbheben!.top,
+        greaterThanOrEqualTo(30),
+        reason: '$woAbheben: Die Rakete ist nach oben gestiegen – um '
+            '${davorKasten.top - imAbheben.top} dp.',
+      );
+      pruefeLayout(tester, woAbheben);
+      await tester.pumpAndSettle();
       pruefeBelohnung(tester, lauf, sterne: 2, zuvorGesprochen: zuvorE, wo: wo2);
 
       // 5. „Weiter“ → Kachel mit Häkchen und 2 Sternen.
