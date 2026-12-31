@@ -2173,6 +2173,59 @@ void gruppeMoney() {
     test('0 Cent ergeben keine Stücke', () {
       expect(Geld.stueckeln(0), isEmpty);
     });
+
+    group('Geld.stueckelnZaehlbar (Issue „Sechs neue Welten“, Review PR #35: '
+        'Stufen 1–2 zählen Euro in 1-€-Stücken)', () {
+      test('jeder ganze Euro ist ein eigenes 1-€-Stück, keine 2-€-Stücke', () {
+        expect(Geld.stueckelnZaehlbar(200), [100, 100]);
+        expect(Geld.stueckelnZaehlbar(300), [100, 100, 100]);
+        expect(Geld.stueckelnZaehlbar(500), [100, 100, 100, 100, 100]);
+        expect(Geld.stueckelnZaehlbar(100), [100]);
+        expect(
+          Geld.stueckelnZaehlbar(1000),
+          [100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+          reason: 'Auch 10 € bleiben zehn Münzen – kein Schein entsteht.',
+        );
+      });
+
+      test('unter einem Euro zerfällt der Betrag wie stueckeln (50 ct halbe '
+          'Münze)', () {
+        expect(Geld.stueckelnZaehlbar(150), [100, 50]);
+        expect(Geld.stueckelnZaehlbar(50), [50]);
+        expect(Geld.stueckelnZaehlbar(120), [100, 20]);
+        expect(Geld.stueckelnZaehlbar(5), [5]);
+      });
+
+      test('Summe der Stücke ergibt immer den Betrag, jedes Stück ist echt', () {
+        for (final cent in [
+          0, 1, 5, 50, 80, 100, 120, 150, 200, 250, 400, 600, 1234, 2000,
+        ]) {
+          final stuecke = Geld.stueckelnZaehlbar(cent);
+          expect(
+            stuecke.fold(0, (a, b) => a + b),
+            cent,
+            reason: 'Zählbare Stückelung von $cent Cent muss aufgehen.',
+          );
+          for (final stueck in stuecke) {
+            expect(
+              Geld.istBekannt(stueck),
+              isTrue,
+              reason: '$stueck muss ein echtes Geldstück sein.',
+            );
+            expect(
+              stueck,
+              lessThan(200),
+              reason: 'Kein 2-€-Stück und kein Schein in der zählbaren '
+                  'Stückelung.',
+            );
+          }
+        }
+      });
+
+      test('0 Cent ergeben keine Stücke', () {
+        expect(Geld.stueckelnZaehlbar(0), isEmpty);
+      });
+    });
   });
 }
 

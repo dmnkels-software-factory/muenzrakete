@@ -132,20 +132,26 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
   }
 
-  /// Summe der Münzen (Cent) in [bereich] – die Münz-Reihe, wie das Kind
-  /// sie zählt.
-  int muenzenCentIn(WidgetTester tester, Finder bereich) {
-    var summe = 0;
+  /// Die Stücke der Münz-Reihe in [bereich] in Reihenfolge (Cent je Stück) –
+  /// ob das Kind lauter 1-€-Stücke zählt (Stufen 1–2) oder die größte Münze
+  /// sieht (ab Stufe 3).
+  List<int> muenzenCentListe(WidgetTester tester, Finder bereich) {
+    final stuecke = <int>[];
     for (var i = 0; ; i++) {
       final muenze = find.descendant(
         of: bereich,
         matching: find.byKey(Key('muenz_$i')),
       );
       if (muenze.evaluate().isEmpty) break;
-      summe += tester.widget<GeldStueckWidget>(muenze).cent;
+      stuecke.add(tester.widget<GeldStueckWidget>(muenze).cent);
     }
-    return summe;
+    return stuecke;
   }
+
+  /// Summe der Münzen (Cent) in [bereich] – die Münz-Reihe, wie das Kind
+  /// sie zählt.
+  int muenzenCentIn(WidgetTester tester, Finder bereich) =>
+      muenzenCentListe(tester, bereich).fold(0, (a, b) => a + b);
 
   /// Die Größe der Rakete auf dem Bildschirm (globale Ecken ihres
   /// Render-Kastens – enthält die Skalierungs-Stufe).
@@ -210,6 +216,21 @@ void main() {
           muenzenCentIn(tester, find.byKey(const Key('rennen_ziel'))),
           200,
           reason: '$wo, Intro: Das Ziel ist 2 € (Stufe 1).',
+        );
+        expect(
+          muenzenCentListe(tester, find.byKey(const Key('rennen_ziel'))),
+          [100, 100],
+          reason:
+              '$wo, Intro: Das Ziel 2 € besteht aus zwei 1-€-Stücken wie das '
+              'Gesparte im Schwein – zählbar, kein 2-€-Stück (Review PR #35).',
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('rennen_ziel')),
+            matching: find.byKey(const Key('muenz_reihe_ziffer')),
+          ),
+          findsNothing,
+          reason: '$wo, Intro: In Stufe 1 steht keine Ziffer am Ziel.',
         );
         expect(
           muenzenCentIn(tester, find.byKey(const Key('rennen_gespart'))),
@@ -334,6 +355,13 @@ void main() {
           reason: '$wo, Sparen: 1 € liegt im Schwein.',
         );
         expect(
+          muenzenCentListe(tester, find.byKey(const Key('rennen_gespart'))),
+          [100],
+          reason:
+              '$wo, Sparen: Das Gesparte ist ein 1-€-Stück – genau eins der '
+              'zwei Stücke am Ziel, der Rest ist am Ziel abzählbar.',
+        );
+        expect(
           sprache.aufrufe.last,
           KosmoTexte.rennenGespart,
           reason: '$wo, Sparen: Kosmo sagt, dass die Rakete gewachsen ist.',
@@ -407,6 +435,13 @@ void main() {
           muenzenCentIn(tester, find.byKey(const Key('rennen_gespart'))),
           200,
           reason: '$wo: Das Ziel (2 €) liegt im Schwein.',
+        );
+        expect(
+          muenzenCentListe(tester, find.byKey(const Key('rennen_gespart'))),
+          muenzenCentListe(tester, find.byKey(const Key('rennen_ziel'))),
+          reason:
+              '$wo: Schwein und Ziel zeigen dieselben Stücke – das Kind '
+              'sieht am Zählen, dass das Ziel erreicht ist.',
         );
         expect(
           stand.ortFortschritt(
@@ -564,7 +599,8 @@ void main() {
       const wo = 'Sparschwein-Rennen mit 10 Jahren';
 
       // Fünf Stations-Symbole, kein sechstes; Ziel 4 € als zwei 2-€-Münzen
-      // mit Ziffer.
+      // mit Ziffer (ab Stufe 3 die größte Münze zuerst, nicht in 1-€-Stücken
+      // gestückelt – Review PR #35).
       expect(
         find.byKey(const Key('rennen_station_5')),
         findsOneWidget,
@@ -580,6 +616,13 @@ void main() {
         muenzenCentIn(tester, ziel),
         400,
         reason: '$wo: Das Ziel ist 4 €.',
+      );
+      expect(
+        muenzenCentListe(tester, ziel),
+        [200, 200],
+        reason:
+            '$wo: Ab Stufe 3 zeigt die Reihe die größte Münze zuerst – das '
+            'Ziel 4 € als zwei 2-€-Stücke neben der Ziffer.',
       );
       expect(
         find.descendant(
@@ -605,6 +648,11 @@ void main() {
         muenzenCentIn(tester, muenze),
         200,
         reason: '$wo: Die Münze an der Station ist 2 €.',
+      );
+      expect(
+        muenzenCentListe(tester, muenze),
+        [200],
+        reason: '$wo: Ab Stufe 3 liegt ein 2-€-Stück an der Station.',
       );
       expect(
         find.descendant(of: muenze, matching: find.text('2 €')),

@@ -997,10 +997,14 @@ lib/
                                 statt Häkchen, Hinweis in der Semantik
     widgets/muenz_reihe.dart    Geldbetrag als Münz-Reihe (Issue „Sechs neue
                                 Welten“, AP1; Baustein `MuenzReihe` des
-                                Entwurfs): zeigt Cent als die Stücke des
-                                Betrags (`Geld.stueckeln`), damit Kinder einen
-                                Preis ohne Lesen und Rechnen sehen; ab
-                                Altersstufe 3 zusätzlich die Ziffer
+                                Entwurfs): zeigt Cent als Stücke des Betrags,
+                                damit Kinder einen Preis ohne Lesen und
+                                Rechnen sehen – in den Stufen 1–2 der Tabelle 1
+                                (`einEuroStuecke`, `Geld.stueckelnZaehlbar`)
+                                jeder ganze Euro als eigenes 1-€-Stück (Ziel
+                                2 € = zwei Münzen, 50 ct = halbe Münze),
+                                ab Stufe 3 die größte Münze zuerst
+                                (`Geld.stueckeln`) zusätzlich als Ziffer
                                 (`mitZiffer`); in zu schmaler Fläche verkleinert
                                 sich die Reihe proportional (FittedBox) statt
                                 überzulaufen; reine Anzeige, nicht ziehbar
@@ -1009,8 +1013,10 @@ lib/
                                 Glas-Karte mit Bild (Piktogramm) über der
                                 Münz-Reihe des Preises (`MuenzReihe`, Key
                                 `preis_schild_muenzen`), ab Altersstufe 3 mit
-                                Ziffer; ohne Preis der Platzhalter „noch
-                                nichts“; reine Anzeige, kein Touch-Ziel – die
+                                Ziffer, in Stufe 1–2 mit 1-€-Stücken
+                                (`einEuroStuecke`, durchgereicht); ohne Preis
+                                der Platzhalter „noch nichts“; reine Anzeige,
+                                kein Touch-Ziel – die
                                 Karten der Eisdiele-Theke (Eis, Wunsch,
                                 Sparschwein) und künftige Waren- und
                                 Wunsch-Karten
@@ -1425,11 +1431,24 @@ test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 Satz aus Kosmos Leiste), „Nochmal“ im Overlay,
                                 „Weiter“ zum Wunschmond mit Häkchen; mit
                                 10 Jahren fünf Stationen, 2-€-Münze, Ziel 4 €
-                                mit Ziffer, Ablauf der Uhr → „Nochmal“
+                                mit Ziffer, Ablauf der Uhr → „Nochmal“; Ziel
+                                und Gespartes in Stufe 1 als 1-€-Stücke
+                                (Schwein und Ziel zeigen dieselben Stücke),
+                                ab Stufe 3 die größte Münze (Review zu PR #35)
+test/unit/muenz_reihe_test.dart Münz-Reihe (Issue „Sechs neue Welten“, Review
+                                zu PR #35): 200 ct in Stufe 1
+                                (`einEuroStuecke`) als zwei `muenz_`-Einträge
+                                à 100 ct, Summe unverändert, keine Ziffer;
+                                Standard (ab Stufe 3) die größte Münze zuerst
+                                mit Ziffer; 3 €/5 € in 1-€-Stücken, 50 ct als
+                                halbe Münze; 0 ct Platzhalter; sechs 1-€-Stücke
+                                bleiben in einer Karten-Spalte in voller Größe
 test/unit/preis_schild_test.dart Preis-Schild (Issue „Sechs neue Welten“, AP1,
                                 Teil 2): Bild über der Münz-Reihe des Preises
                                 (Stücke wie `MuenzReihe`, Summe = Preis), ohne
-                                Ziffer bzw. mit Ziffer ab Stufe 3, ohne Preis
+                                Ziffer bzw. mit Ziffer ab Stufe 3, `einEuroStuecke`
+                                durchgereicht (4 € als vier 1-€-Stücke, Review
+                                zu PR #35), ohne Preis
                                 der Platzhalter „noch nichts“; drei Karten mit
                                 dem größten Inhalt der Eisdiele (10 Jahre: 8 €
                                 mit Ziffer) je ein Drittel der Theke, mittig,
@@ -1579,7 +1598,16 @@ test/ui/eisdiele_ui_test.dart   Eisdiele (Issue „Sechs neue Welten“, AP1) au
                                 feiert mit eigenem Lohn (Sterne und Geld
                                 addieren sich, am Ort bleibt die bessere
                                 Sternzahl), „Weiter“ führt zum Wunschmond mit
-                                Häkchen (Review zu PR #33)
+                                Häkchen (Review zu PR #33); Preise in Stufe 1
+                                als 1-€-Stücke (Eis ein Stück, Wunsch 4 €
+                                vier Stücke), ab Stufe 3 die größte Münze mit
+                                Ziffer (Eis 2 € ein Stück); mit 9 Jahren
+                                (Stufe 2) auf dem Fire HD 10 mit
+                                Systemleisten: sechs Tage, Wunsch 5 € als fünf
+                                1-€-Stücke am Tag 3, sechs Tage sparen →
+                                sechs Stücke im Schwein, die längsten Reihen
+                                bleiben in ihren Karten, ohne Layout-Fehler
+                                (Review zu PR #35)
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2019,6 +2047,34 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP2 – Sparschwein-Rennen: 1-€-Stücke in den Stufen 1–2** (Issue „Sechs
+  neue Welten mit 18 Minispielen“; Review zu Pull Request #35): In den
+  jungen Stufen zeigte die Münz-Reihe das Ziel 2 € als ein einzelnes
+  2-€-Stück – optisch gleich wie die 1 € an der Station und im Schwein, das
+  Kind konnte Ziel und Gespartes nicht durch Zählen vergleichen, obwohl die
+  Spezifikation bis Stufe 2 ganze Euro „gezählt, nicht gerechnet“ verlangt.
+  Jetzt stückelt `Geld.stueckelnZaehlbar` (`lib/core/money/money.dart`)
+  jeden ganzen Euro in ein eigenes 1-€-Stück (Ziel 2 €/3 € als zwei/drei
+  Münzen, 50 ct bleibt die halbe Münze, kein Schein); `MuenzReihe` und
+  `PreisSchild` wählen sie über `einEuroStuecke`, die Screens von Rennen
+  (`rennen_ziel`, `rennen_muenze`, `rennen_gespart`) und Eisdiele (Eis,
+  Wunsch, Sparschwein) setzen sie für `tabellenStufe < 3` – ab Stufe 3 bleibt
+  alles beim Alten (größte Münze zuerst, Ziffer daneben). Keys und Summen
+  der Reihen sind unverändert, die Abnahme liest weiter `muenz_<i>` und
+  summiert. Tests: neu `test/unit/muenz_reihe_test.dart` (200 ct in Stufe 1
+  → zwei `muenz_`-Einträge à 100 ct, Summe 200 ct, kein drittes Stück, keine
+  Ziffer; Standard unverändert; 3 €/5 €/1,50 €; 0 ct Platzhalter; sechs
+  Stücke in voller Größe in einer Karten-Spalte), `Geld.stueckelnZaehlbar`
+  in `test/unit/kern_modell_test.dart`, `test/unit/preis_schild_test.dart`
+  (Durchreichen), `test/ui/sparschwein_rennen_ui_test.dart` (Ziel und
+  Gespartes in Stufe 1 als 1-€-Stücke, Schwein und Ziel zeigen dieselben
+  Stücke; Stufe 3 unverändert) und `test/ui/eisdiele_ui_test.dart` (Eis und
+  Wunsch als 1-€-Stücke in Stufe 1, Eis 2 € als ein Stück ab Stufe 3; neu:
+  9 Jahre auf dem Fire HD 10 mit Systemleisten – Wunsch 5 € als fünf Stücke,
+  sechs Stücke im Schwein, Reihen bleiben in ihren Karten, ohne
+  Layout-Fehler). Keine neuen Abhängigkeiten. Prüfungen: `flutter analyze`
+  ohne Befund; `flutter test --exclude-tags langsam` grün.
 
 - **AP2 – Sparschwein-Rennen: der Bildschirm** (Issue „Sechs neue Welten mit
   18 Minispielen“, Teil 2 des Pakets AP2; schließt AP2a ab, die Kachel

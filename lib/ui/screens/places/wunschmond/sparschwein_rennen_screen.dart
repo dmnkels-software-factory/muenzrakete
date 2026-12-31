@@ -82,8 +82,10 @@ class SparschweinRennenOrt extends Place {
 /// dem Sparschwein mit der Rakete darüber und dem Gesparten darüber, über den
 /// Knöpfen („Los!“ / „Sparen“ + „Ausgeben“ / „Nochmal“, 64 dp hoch); Kosmo in
 /// der reservierten Fläche mit der Bild-Demo (Münze → Schwein, Rakete
-/// wächst). Beträge stehen nur als Münz-Reihen da, ab der dritten Stufe
-/// zusätzlich als Ziffer.
+/// wächst). Beträge stehen nur als Münz-Reihen da: In den Stufen 1–2 ist
+/// jeder ganze Euro ein eigenes 1-€-Stück (Ziel 2 € als zwei Münzen –
+/// zählbar, wie das Gesparte im Schwein), ab der dritten Stufe die größte
+/// Münze zusätzlich als Ziffer.
 class SparschweinRennenScreen extends StatefulWidget {
   const SparschweinRennenScreen({super.key});
 
@@ -124,6 +126,12 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
   /// Zahlen ab der dritten Stufe neben den Münz-Reihen (Spezifikation).
   late final bool _mitZiffer;
 
+  /// Stückelung der Stufen 1–2 (Tabelle 1, „gezählt, nicht gerechnet“): Jeder
+  /// ganze Euro ist ein eigenes 1-€-Stück – Ziel 2 € als zwei Münzen, das
+  /// Gesparte ebenso –, damit das Kind Ziel und Gespartes zählen kann (Review
+  /// zu PR #35). Ab Stufe 3 (`_mitZiffer`) die größte Münze mit Ziffer.
+  late final bool _einEuroStuecke;
+
   bool _gestartet = false;
 
   /// Nummer der laufenden Fahrt: „Los!“ und „Nochmal“ zählen hoch und
@@ -153,6 +161,7 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
         ZustandScope.maybeOf(context)?.schwierigkeit ??
         schwierigkeitsProfil(null);
     _mitZiffer = tabellenStufe(profil.stufe) >= 3;
+    _einEuroStuecke = tabellenStufe(profil.stufe) < 3;
     _spiel = RennenZustand(werte: RennenRegeln.fuer(profil.stufe))
       ..addListener(_beimSpiel);
   }
@@ -410,6 +419,7 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
             groesse: 40,
             mitZiffer: _mitZiffer,
             zifferStil: AppText.karte,
+            einEuroStuecke: _einEuroStuecke,
           ),
           const SizedBox(width: AppSpacing.s16),
           Expanded(
@@ -495,6 +505,7 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
         groesse: 96,
         mitZiffer: _mitZiffer,
         zifferStil: AppText.karte,
+        einEuroStuecke: _einEuroStuecke,
       );
     }
     return const SymbolBild(
@@ -515,6 +526,7 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
     key: const Key('rennen_gespart'),
     preis: _spiel.gespartCent,
     mitZiffer: _mitZiffer,
+    einEuroStuecke: _einEuroStuecke,
     kind: Column(
       mainAxisSize: MainAxisSize.min,
       children: [

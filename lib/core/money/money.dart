@@ -103,6 +103,24 @@ class Geld {
     return stuecke;
   }
 
+  /// Zerlegt einen Betrag in **zählbare** Stücke für die jüngsten Stufen
+  /// (Tabelle 1 der sechs Welten, Stufen 1–2: Beträge „gezählt, nicht
+  /// gerechnet“): Jeder ganze Euro ist ein eigenes 1-€-Stück – `200` →
+  /// `[100, 100]`, `300` → `[100, 100, 100]` –, damit Ziel, Preis und
+  /// Gespartes aus gleich großen Stücken bestehen und das Kind sie zählen
+  /// kann, statt die Wertzahl zu lesen (Review zu PR #35: Ein 2-€-Stück sah
+  /// am Ziel aus wie die 1 € an der Station). Der Rest unter einem Euro
+  /// zerfällt wie in [stueckeln] – 50 ct bleibt die halbe Münze, dann 20, 10,
+  /// 5, 2, 1 ct. Scheine entstehen so nicht; ab Stufe 3 gilt weiter
+  /// [stueckeln] (größte Münze zuerst) mit Ziffer daneben.
+  static List<int> stueckelnZaehlbar(int cent) {
+    assert(cent >= 0, 'Negative Beträge lassen sich nicht stückeln: $cent');
+    return [
+      for (var i = 0; i < cent ~/ 100; i++) 100,
+      ...stueckeln(cent % 100),
+    ];
+  }
+
   /// Formatiert einen Cent-Betrag kindgerecht mit Komma: `50` → „0,50 €“,
   /// `250` → „2,50 €“, `2000` → „20,00 €“. Negative Beträge tragen das
   /// Minuszeichen vor dem Betrag: `-1250` → „-12,50 €“, `-50` → „-0,50 €“.
