@@ -548,6 +548,13 @@ void main() {
         expect(ziffer, findsOneWidget, reason: '$wo: Ab Stufe 3 steht die Ziffer neben den Münzen.');
         expect(tester.widget<Text>(ziffer).data, '${preise[bild]! ~/ 100} €',
             reason: '$wo: Die Ziffer nennt den Preis.');
+        // Entwurf Abschnitt 5: Zahlen ab Stufe 3 in 40–56 sp, damit ältere
+        // Kinder den Preis auf einen Blick lesen (Sichtprüfung zu PR #37: Die
+        // 20 sp der Karte waren zu klein).
+        expect(tester.widget<Text>(ziffer).style?.fontSize, AppText.zahl.fontSize,
+            reason: '$wo: Die Preis-Ziffer steht in 40 sp (AppText.zahl).');
+        expect(tester.widget<Text>(ziffer).style?.fontSize, inInclusiveRange(40, 56),
+            reason: '$wo: Die Preis-Ziffer liegt im Entwurfsbereich 40–56 sp.');
         // Ab Stufe 3 die größte Münze zuerst ([Geld.stueckeln]), nicht in
         // 1-€-Stücken gestückelt (Review PR #35).
         expect(muenzenCentListe(tester, karte), Geld.stueckeln(preise[bild]!),
@@ -574,6 +581,11 @@ void main() {
         tester.widget<Text>(find.byKey(const Key('wunschliste_tage_ziffer'))).data,
         '$tage Tage',
         reason: '$wo: Ab Stufe 3 steht die Ziffer „$tage Tage“ neben den Sonnen.',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('wunschliste_tage_ziffer'))).style?.fontSize,
+        AppText.zahl.fontSize,
+        reason: '$wo: Die Tages-Ziffer steht in 40 sp (Entwurf: Zahlen ab Stufe 3 40–56 sp).',
       );
       expect(sprache.aufrufe.last, KosmoTexte.wunschlisteGespart(tage),
           reason: '$wo: Kosmo nennt die Tage.');

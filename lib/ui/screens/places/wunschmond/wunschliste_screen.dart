@@ -78,7 +78,7 @@ class WunschlisteOrt extends Place {
 ///
 /// Aufbau im [MinigameRahmen] (wie Eisdiele und Rennen): Kopfzeile mit
 /// Zurück-Kreis (zur Spielwelt) und den zwei Schritten als Fortschritts-Chip
-/// (Sortieren, Sparziel); Spielfeld in fester Größe (688 × 520 dp, auf
+/// (Sortieren, Sparziel); Spielfeld in fester Größe (688 × 576 dp, auf
 /// kleineren Flächen maßstäblich verkleinert) mit Tisch, Rangleiste,
 /// Tages-Zeile und der Knopf-Zeile („Los!“, 64 dp hoch); Kosmo in der
 /// reservierten Fläche mit der Bild-Demo (1 € → 2 € → 5 €: erst billig, dann
@@ -97,12 +97,17 @@ class WunschlisteScreen extends StatefulWidget {
   static const String herzBild = 'assets/images/herz.png';
 
   /// Entwurfsgröße des Spielfelds (dp): Breite der Karten-Reihen und Höhe
-  /// aus Tisch, Rangleiste, Tages-Zeile und Knopf-Zeile.
+  /// aus Tisch, Rangleiste, Tages-Zeile und Knopf-Zeile (516 dp Inhalt,
+  /// der Rest verteilt sich zwischen den vier Zeilen) – passt auf dem
+  /// Fire HD 10 (1280 × 800 dp) und dem Lenovo Tab M10 Plus 1:1.
   static const double feldBreite = 688;
-  static const double feldHoehe = 520;
+  static const double feldHoehe = 576;
 
-  /// Höhe jeder Karte und jedes Fachs der Rangleiste (dp).
-  static const double karteHoehe = 150;
+  /// Höhe jeder Karte und jedes Fachs der Rangleiste (dp): Ab Stufe 3 trägt
+  /// die Karte unter dem Bild (64 dp) und der Münz-Reihe (24 dp) die Preis-
+  /// Ziffer in 40 sp ([AppText.zahl], Entwurf: „Zahlen ab Stufe 3 40–56 sp“,
+  /// 52 dp Zeile) – 64 + 8 + 24 + 4 + 52 = 152 dp Inhalt plus 2 × 8 dp Rand.
+  static const double karteHoehe = 176;
 
   /// Abstand zwischen Karten und Fächern (dp).
   static const double kartenAbstand = AppSpacing.s12;
@@ -497,7 +502,10 @@ class _WunschlisteScreenState extends State<WunschlisteScreen>
   /// Der Inhalt einer Karte (Bild und Preis) – auf dem Tisch in der eigenen
   /// Glas-Karte ([_karte]), im Fach der Rangleiste im Fach selbst. Stufen
   /// 1–2: der Preis als zählbare 1-€-Stücke, höchstens fünf je Zeile; ab
-  /// Stufe 3: die größte Münze zuerst in einer Zeile und die Ziffer darunter.
+  /// Stufe 3: die größte Münze zuerst in einer Zeile und die Ziffer darunter
+  /// – in 40 sp ([AppText.zahl]), damit ältere Kinder den Preis auf einen
+  /// Blick lesen (Entwurf: „Zahlen ab Stufe 3 40–56 sp“; Sichtprüfung zu
+  /// PR #37: 20 sp waren zu klein).
   Widget _kartenInhalt(Wunsch wunsch) => Column(
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
@@ -521,7 +529,7 @@ class _WunschlisteScreenState extends State<WunschlisteScreen>
         Text(
           key: const Key('muenz_reihe_ziffer'),
           MuenzReihe.kurz(wunsch.cent),
-          style: AppText.karte,
+          style: AppText.zahl,
         ),
       ],
     ],
@@ -658,7 +666,8 @@ class _WunschlisteScreenState extends State<WunschlisteScreen>
 
   /// Die Tages-Zeile: vor der Wahl ein gedämpftes Fragezeichen; mit dem
   /// Sparziel leuchtet Sonne um Sonne auf – je Tag eine –, am Ende steht ab
-  /// Stufe 3 die Ziffer „N Tage“ daneben.
+  /// Stufe 3 die Ziffer „N Tage“ daneben – in 40 sp ([AppText.zahl], Entwurf:
+  /// „Zahlen ab Stufe 3 40–56 sp“); die 52-dp-Zeile passt in die 64-dp-Zeile.
   Widget _tageZeile() {
     if (_spiel.phase != WunschlistePhase.geschafft) {
       return const SizedBox(
@@ -700,7 +709,7 @@ class _WunschlisteScreenState extends State<WunschlisteScreen>
                 child: Text(
                   key: const Key('wunschliste_tage_ziffer'),
                   '$tage ${tage == 1 ? 'Tag' : 'Tage'}',
-                  style: AppText.karte,
+                  style: AppText.zahl,
                 ),
               ),
             ],

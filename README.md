@@ -2059,6 +2059,24 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP3 – Wunschliste mit Sparziel: Ziffern ab Stufe 3 in 40 sp** (Issue
+  „Sechs neue Welten mit 18 Minispielen“, Nachbesserung zu Pull Request
+  #37 nach der Sichtprüfung ap3-0-6): Die Preis-Ziffern unter den Münz-Reihen
+  der Wunsch-Karten und die Tages-Ziffer „N Tage“ neben den Sonnen standen
+  in 20 sp (`AppText.karte`) – zu klein, um den Betrag auf einen Blick zu
+  lesen. Neu ist der Token `AppText.zahl` in `lib/ui/theme.dart` (40 sp
+  fett, Zeilenhöhe der Skala; Entwurf Abschnitt 5: „Zahlen ab Stufe 3
+  40–56 sp“), den beide Ziffern im Wunschlisten-Screen nutzen. Dafür sind
+  Karte und Fach 176 dp hoch (vorher 150) und das Spielfeld 688 × 576 dp
+  (vorher 520) – auf Fire HD 10 und Lenovo Tab M10 Plus weiterhin 1:1, auf
+  kleineren Flächen verkleinert es sich wie bisher; die Stufen 1–2 (ohne
+  Ziffer) tragen die größeren Karten mit. Tests: `test/ui/
+  wunschliste_ui_test.dart` prüft mit 10 Jahren die Schriftgröße der Preis-
+  und Tages-Ziffer (40 sp, Bereich 40–56) und `test/ui/design_system_test.dart`
+  den neuen Token. Der Ablauf des Abnahmetests AK4 (dritter Ort des
+  Wunschmonds → Sterne, Ring, Raketenteil, Feier, Brauchwas frei) ist
+  unverändert. Keine neuen Abhängigkeiten.
+
 - **AP3 – Wunschliste mit Sparziel: Feier wartet auf die Übersicht,
   Koralle-Pfeil auf „Los!“** (Issue „Sechs neue Welten mit 18 Minispielen“,
   Nachbesserung zu Pull Request #37): `world_screen.dart` baut die Feier
