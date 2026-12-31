@@ -15,17 +15,19 @@ import '../../../routes.dart';
 import '../../../theme.dart';
 import '../../../widgets/coin.dart';
 import '../../../widgets/companion.dart';
+import '../../../widgets/entscheid_knopf.dart';
 import '../../../widgets/minigame_rahmen.dart';
 import '../../../widgets/preis_schild.dart';
 import '../../../widgets/primary_cta_button.dart';
 import '../../../widgets/reward.dart';
 import '../../../widgets/sparschwein.dart';
 import '../../../widgets/symbol_bild.dart';
+import 'sparschwein_rennen_screen.dart';
 
 /// Die drei Orte des Wunschmonds (Welt 2; Issue „Sechs neue Welten mit 18
-/// Minispielen“, AP1) in der Reihenfolge des Welt-Katalogs: die Eisdiele ist
-/// spielbar, Sparschwein-Rennen und Wunschliste kommen mit AP2 und AP3 –
-/// ihre Kacheln stehen schon da, erkennbar noch zu ([Place.nochZu]).
+/// Minispielen“, AP1 und AP2) in der Reihenfolge des Welt-Katalogs: Eisdiele
+/// und Sparschwein-Rennen sind spielbar, die Wunschliste kommt mit AP3 –
+/// ihre Kachel steht schon da, erkennbar noch zu ([Place.nochZu]).
 const List<Place> wunschmondOrte = [
   EisdieleOrt(),
   SparschweinRennenOrt(),
@@ -61,41 +63,6 @@ class EisdieleOrt extends Place {
 
   @override
   Widget buildScreen(BuildContext context) => const EisdieleScreen();
-}
-
-/// Ort „Sparschwein-Rennen“ (AP2): schon sichtbar, noch zu – die Werte und
-/// die Logik des Rennens liegen fertig vor (`lib/core/spiele/
-/// sparschwein_rennen_logik.dart`), der Bildschirm kommt mit dem Rest des
-/// Pakets.
-class SparschweinRennenOrt extends Place {
-  const SparschweinRennenOrt();
-
-  @override
-  String get id => 'sparschweinRennen';
-
-  @override
-  String get name => 'Sparschwein-Rennen';
-
-  @override
-  String get unterzeile => 'Rakete wächst mit';
-
-  @override
-  bool get nochZu => true;
-
-  /// Schwein mit Rakete – ohne Lesen erkennbar um was es geht.
-  @override
-  Widget get pictogram => const Row(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      SymbolBild(Symbol.rakete, groesse: 56),
-      SizedBox(width: AppSpacing.s4),
-      Sparschwein(size: 110, mitMuenze: false),
-    ],
-  );
-
-  @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Ort „Wunschliste“ (AP3): schon sichtbar, noch zu.
@@ -465,7 +432,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
     ],
     EisdielePhase.spielen => [
       Expanded(
-        child: _EntscheidKnopf(
+        child: EntscheidKnopf(
           key: const Key('eisdiele_eis_kaufen'),
           label: 'Eis kaufen',
           bild: Image.asset(
@@ -479,7 +446,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
       ),
       const SizedBox(width: AppSpacing.s16),
       Expanded(
-        child: _EntscheidKnopf(
+        child: EntscheidKnopf(
           key: const Key('eisdiele_sparen'),
           label: 'Sparen',
           bild: const Sparschwein(size: 72, mitMuenze: false),
@@ -509,62 +476,6 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
       key: const Key('eisdiele_knoepfe'),
       height: AppTouch.ziehObjekt,
       child: Row(children: knopfe),
-    );
-  }
-}
-
-/// Großer Entscheidungs-Knopf mit Bild und Wort (ohne Lesen verständlich),
-/// mindestens [AppTouch.ziehObjekt] hoch – die Hälfte der Spielfeldbreite.
-class _EntscheidKnopf extends StatelessWidget {
-  const _EntscheidKnopf({
-    super.key,
-    required this.label,
-    required this.bild,
-    required this.onTap,
-  });
-
-  final String label;
-  final Widget bild;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: AppColors.aktion,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.button)),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: const BorderRadius.all(
-            Radius.circular(AppRadius.button),
-          ),
-          child: SizedBox(
-            height: AppTouch.ziehObjekt,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(child: bild),
-                  const SizedBox(width: AppSpacing.s12),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.fliessFett.copyWith(
-                        color: AppColors.aktionText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

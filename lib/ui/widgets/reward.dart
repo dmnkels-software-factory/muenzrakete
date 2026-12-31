@@ -98,8 +98,11 @@ class BelohnungsOverlay extends StatefulWidget {
   /// (AK23: „Sparziel erreicht!“).
   final String titel;
 
-  /// Was Kosmo beim Erscheinen vorliest (Standard: das Lob).
-  final String spruch;
+  /// Was Kosmo beim Erscheinen vorliest (Standard: das Lob). `null` → das
+  /// Overlay selbst spricht nichts: Dann hat der Screen den Erfolgssatz
+  /// schon über seine Kosmo-Leiste angesagt (genau ein Satz, Blase und
+  /// Sprachausgabe im Einklang – wie das Sparschwein-Rennen, AP2).
+  final String? spruch;
 
   /// Optionales Abzeichen über dem Titel – z. B. das Geschenk des
   /// Sparabenteuers (AK23).
@@ -144,7 +147,8 @@ class _BelohnungsOverlayState extends State<BelohnungsOverlay>
     // Erfolgsmoment mit Jingle und Stimme (AK16) – einmalig beim Erscheinen.
     final dienste = ServiceScope.maybeOf(context);
     dienste?.sound.play(SoundEffekt.erfolg);
-    dienste?.sprache.speak(widget.spruch);
+    final spruch = widget.spruch;
+    if (spruch != null) dienste?.sprache.speak(spruch);
   }
 
   @override

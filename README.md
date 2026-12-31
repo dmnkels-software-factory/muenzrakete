@@ -1014,6 +1014,12 @@ lib/
                                 Karten der Eisdiele-Theke (Eis, Wunsch,
                                 Sparschwein) und künftige Waren- und
                                 Wunsch-Karten
+    widgets/entscheid_knopf.dart  Großer Entscheidungs-Knopf mit Bild und Wort
+                                (Issue „Sechs neue Welten“, AP2; bisher
+                                `_EntscheidKnopf` in der Eisdiele): weiße
+                                Fläche, 64 dp hoch, füllt die Breite seines
+                                `Expanded` – „Eis kaufen“ / „Sparen“ in der
+                                Eisdiele, „Sparen“ / „Ausgeben“ im Rennen
     widgets/auto_scale_text.dart  Einzeiliger Text, der die Schrift bis zur
                                 Mindestgröße verkleinert, statt im Wort
                                 umzubrechen oder abzuschneiden (AP2)
@@ -1216,11 +1222,11 @@ lib/
                                 Feier höchstens das Ziel (Issue „Sparziel
                                 bleibt nach der Feier bei 5 €“, AP3)
     screens/places/wunschmond/  Orte des Wunschmonds (Welt 2, Issue „Sechs
-                                neue Welten“, AP1): `eisdiele_screen.dart`
+                                neue Welten“, AP1 und AP2): `eisdiele_screen.dart`
                                 meldet die drei Orte des Welt-Katalogs an
-                                (`wunschmondOrte`: Eisdiele spielbar,
-                                Sparschwein-Rennen und Wunschliste als
-                                `nochZu` bis AP2/AP3) und baut die Eisdiele
+                                (`wunschmondOrte`: Eisdiele und
+                                Sparschwein-Rennen spielbar, die Wunschliste
+                                als `nochZu` bis AP3) und baut die Eisdiele
                                 (`EisdieleScreen`, Key `ort_screen_eisdiele`):
                                 Kosmo-Intro mit „Los!“, Theke aus drei
                                 `PreisSchild`-Karten (Eis mit Preis als
@@ -1236,6 +1242,17 @@ lib/
                                 Wunschmond (Häkchen, Fortschritt, Raketenteil
                                 und Feier über den bestehenden Mechanismus),
                                 sonst „Nochmal“ im Spielfeld
+    screens/places/wunschmond/sparschwein_rennen_screen.dart  Ort und
+                                Minispiel „Sparschwein-Rennen“ (AP2):
+                                `SparschweinRennenOrt` (ID `sparschweinRennen`)
+                                und `SparschweinRennenScreen` (Key
+                                `ort_screen_sparschweinRennen`) im
+                                `MinigameRahmen` – Stationen als Chip,
+                                `SpielUhr` als Renndauer, Ziel mit
+                                Füllbalken, Station mit Münze bzw. Blitz,
+                                Schwein mit wachsender Rakete und Gespartem,
+                                Knöpfe „Los!“ / „Sparen“ / „Ausgeben“ /
+                                „Nochmal“; Erfolg über `gibBelohnung`
     screens/minigames/geldstadt/  Minispiel „Münzen sortieren“: zuordnen und
                                 sortieren per Drag-and-drop (AP5; Gestalt
                                 UI-Überholung AP2; Kisten und Regal-Fächer
@@ -1398,6 +1415,17 @@ test/unit/sparschwein_rennen_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 „Nochmal“, frische Fahrt in jeder Phase, mit
                                 9 und 10 Jahren die Stufenwerte im Spiel,
                                 assert der Werte)
+test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
+                                neue Welten“, AP2; Rolle Entwicklung): Ablauf
+                                auf 1280×800 und 1920×1200 – Intro, „Los!“,
+                                „Ausgeben“ mit Blitz (Rakete und Schwein
+                                unverändert), „Sparen“ mit auf dem Bildschirm
+                                gewachsener Rakete, letzte Station ohne Ziel →
+                                „Nochmal“, neue Fahrt bis zur Belohnung (ein
+                                Satz aus Kosmos Leiste), „Nochmal“ im Overlay,
+                                „Weiter“ zum Wunschmond mit Häkchen; mit
+                                10 Jahren fünf Stationen, 2-€-Münze, Ziel 4 €
+                                mit Ziffer, Ablauf der Uhr → „Nochmal“
 test/unit/preis_schild_test.dart Preis-Schild (Issue „Sechs neue Welten“, AP1,
                                 Teil 2): Bild über der Münz-Reihe des Preises
                                 (Stücke wie `MuenzReihe`, Summe = Preis), ohne
@@ -1742,6 +1770,16 @@ test/abnahme/sechs_welten_ap1_wunschmond_test.dart  Abnahme AP1 des Issues
                                 mit Schloss, Tipp darauf → Kosmo „noch zu“
                                 (AK2); Kosmo stellt den Wunschmond per
                                 Sprachausgabe vor (AK3)
+test/abnahme/sechs_welten_ap2_rennen_test.dart  Abnahme AP2 des Issues „Sechs
+                                neue Welten“ (Rolle Test, mit
+                                sechs_welten_ap2_kit.dart): Rennen-Kachel
+                                offen, Durchfahrten auf Fire HD 10 und Lenovo
+                                Tab M10 Plus mit wachsender Rakete, Münze,
+                                Ziel und Uhr je Altersstufe (7/9/10 Jahre),
+                                Ablauf der Zeit, Belohnung mit Sternen,
+                                „Nochmal“ im Overlay und im Spielfeld,
+                                „Weiter“ zur Kachel mit Häkchen und Fortschritt
+                                in der Datei (AK1–AK3)
 test/abnahme/orte_test.dart     Regressionssuite Orte (Issue „Testsuite
                                 verschlanken“, AP2): Spielwelt-Übersicht mit
                                 Ortskacheln, Orte betreten und verlassen,
@@ -1981,6 +2019,42 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP2 – Sparschwein-Rennen: der Bildschirm** (Issue „Sechs neue Welten mit
+  18 Minispielen“, Teil 2 des Pakets AP2; schließt AP2a ab, die Kachel
+  „Sparschwein-Rennen“ ist jetzt spielbar):
+  `lib/ui/screens/places/wunschmond/sparschwein_rennen_screen.dart` meldet
+  `SparschweinRennenOrt` (ID `sparschweinRennen`, nicht mehr `nochZu`) und
+  baut `SparschweinRennenScreen` (Key `ort_screen_sparschweinRennen`) im
+  `MinigameRahmen` wie die Eisdiele: Kopfzeile mit den Stationen als
+  Fortschritts-Chip (`rennen_station_<i>`) und der bestehenden `SpielUhr`
+  als Renndauer ab „Los!“; Spielfeld mit dem Ziel (`rennen_ziel`: Stern,
+  Münz-Reihe, Füllbalken `rennen_fortschritt`), der Station (`rennen_muenze`,
+  nach „Ausgeben“ kurz der Blitz `rennen_blitz_bild`) und dem Schwein mit der
+  Rakete des Kindes darüber (`RaketenAnsicht` in `rennen_rakete`, um 15 % je
+  Euro per `AnimatedScale` gewachsen) und dem Gesparten als `PreisSchild`
+  (`rennen_gespart`); Knöpfe `rennen_los`, `rennen_sparen` (Schwein-Bild),
+  `rennen_ausgeben` (Blitz-Bild), `rennen_nochmal` (64 dp hoch, mit Bild).
+  Kosmo sagt `rennenAnleitung` beim Öffnen und nach „Nochmal“, `rennenGespart`
+  / `rennenAusgeben` an den Stationen, `rennenZeitUm` / `rennenNichtGenug`
+  beim Misserfolg und `rennenGeschafft` beim Ziel – der Erfolgssatz kommt aus
+  Kosmos Leiste (Blase und Stimme gleich), die Belohnung darüber schweigt
+  dazu (`BelohnungsOverlay.spruch` ist jetzt optional, `null` = kein eigener
+  Sprachaufruf; alle bisherigen Nutzer unverändert). Ziel → Belohnung mit
+  Sternen nach Ausgaben, Ort geschafft über `gibBelohnung` (Sterne, Ring,
+  Freischaltung, Raketenteil über den bestehenden Mechanismus), „Nochmal“ im
+  Overlay und im Spielfeld starten eine frische Fahrt, „Weiter“ führt zum
+  Wunschmond. Der Entscheidungs-Knopf der Eisdiele ist der gemeinsame
+  Baustein `lib/ui/widgets/entscheid_knopf.dart` (`EntscheidKnopf`).
+  Tests: `test/ui/sparschwein_rennen_ui_test.dart` (Ablauf auf 1280×800 und
+  1920×1200: Intro, Ausgeben mit Blitz, wachsende Rakete, Nochmal-Phase,
+  Belohnung, „Nochmal“ im Overlay, Zurück mit Häkchen; mit 10 Jahren fünf
+  Stationen, 2-€-Münze, Ziel 4 € mit Ziffer, Zeitablauf der Uhr) und die
+  Abnahme `test/abnahme/sechs_welten_ap2_rennen_test.dart` (6 Tests grün).
+  Keine neuen Abhängigkeiten. Prüfungen: `flutter analyze` ohne Befund;
+  `flutter test test/abnahme/sechs_welten_ap1_wunschmond_test.dart` ist an
+  seinem Schritt „Rennen-Kachel trägt ein Schloss“ überholt (die Kachel ist
+  jetzt offen) – die Anpassung liegt bei der Rolle Test.
 
 - **AP2a – Sparschwein-Rennen: Werte je Altersstufe und Spiellogik** (Issue
   „Sechs neue Welten mit 18 Minispielen“, Teil 1 des Pakets AP2; der
