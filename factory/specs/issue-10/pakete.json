@@ -1,0 +1,29 @@
+[
+  {
+    "id": "AP1",
+    "name": "Immersives Vollbild beim App-Start aktivieren",
+    "ziel": "Nach dem Start sendet die App immersiveSticky und läuft im Vollbild, bevor der erste Screen erscheint.",
+    "kriterien": [
+      "AK1: Beim Start sendet die App `SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky)` über den Platform-Kanal; der Abnahmetest in `test/abnahme/` fängt `SystemChannels.platform` ab und belegt das. [test]",
+      "AK2: Status- und Navigationsleiste sind beim Start im Spiel auf dem Gerät nicht sichtbar. [manuell]",
+      "AK3: `flutter analyze` läuft ohne Befunde. [schritt:flutter analyze]",
+      "AK4: Die Testsuite ohne `langsam`-Tags läuft grün, inklusive der `test/ui`-Goldens. [schritt:flutter test --exclude-tags langsam]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Vollbild nach Hintergrundwechsel wiederherstellen, SafeArea und Goldens absichern",
+    "ziel": "Nach dem Zurückkehren aus dem Hintergrund ist die App sofort wieder im Vollbild, ohne Layoutänderungen an den Screens.",
+    "kriterien": [
+      "AK5: Bei `AppLifecycleState.resumed` wird der Immersiv-Modus erneut aktiviert; der Abnahmetest belegt das erneute Senden nach `resumed`. [test]",
+      "AK6: Auf dem Gerät bleibt die App auch nach Wechsel in den Hintergrund und zurück im Vollbild; Status- und Navigationsleiste bleiben weg. [manuell]",
+      "AK7: `SafeArea` ist in allen Screens weiterhin vorhanden; der Abnahmetest prüft das. [test]",
+      "AK8: Keine Elemente liegen unter Kamera-Ausschnitt oder Gestenleiste (Querformat). [manuell]",
+      "AK9: Betroffene Goldens in `test/ui` und `test/langsam` sind neu erzeugt; die `langsam`-Suite läuft grün. [schritt:flutter test --tags langsam]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  }
+]
