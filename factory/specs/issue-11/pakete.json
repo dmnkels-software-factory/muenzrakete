@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Belohnung mit Geldgewinn zeigt die Münze statt des Sparschweins",
+    "ziel": "Das Belohnungsfenster zeigt bei Geldgewinn dasselbe Münz-Bild wie die Geld-Anzeige im HUD, passend zum Ort, an dem das Geld ankommt.",
+    "kriterien": [
+      "Gewinnt das Kind Taschengeld, zeigt das Belohnungsfenster im Eintrag belohnung_geld dieselbe Münze wie die Geld-Anzeige oben im HUD (Key hud_geld), in unveränderter Größe (28 kompakt, 40 sonst). [test]",
+      "Wird der Geldgewinn an einer Stelle ins Sparschwein gebucht, zeigt belohnung_geld dort weiterhin das Sparschwein-Symbol. [test]",
+      "Statische Analyse und schnelle Testsuite laufen grün, inklusive des neuen Abnahmetests unter test/abnahme/. [schritt:flutter analyze, schritt:flutter test --exclude-tags langsam]",
+      "Die langsame Testsuite läuft mit den neu erzeugten Goldens aus test/ui und test/langsam grün. [schritt:flutter test --tags langsam]",
+      "Die neu erzeugten Goldens sind gesichtet: Im Belohnungsfenster erscheint die Münze statt des Sparschweins. [manuell]"
+    ],
+    "braucht": []
+  }
+]
