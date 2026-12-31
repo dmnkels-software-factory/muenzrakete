@@ -64,8 +64,12 @@ class KosmoTexte {
       'Zieh Münzen auf die Kasse, bis der Preis bezahlt ist!';
 
   /// Anleitung des Laden-Minispiels, Phase 3: Wechselgeld holen (AK18, AK19).
+  /// Neutral gefasst (Issue „Einkaufen: Kosmo-Texte passen nicht zur
+  /// Situation“, AP1): Das Kind hatte meist nur keine passende Münze – kein
+  /// Vorwurf. Zeichengleich mit der vorhandenen Sprachdatei
+  /// `audio/kosmo/einkaufsladenWechselgeldNeu.mp3`.
   static const String einkaufsladenWechselgeld =
-      'Du hast zu viel bezahlt! Zieh dir dein Wechselgeld aus der Schublade zurück!';
+      'Jetzt bekommst du Geld zurück! Zieh es dir aus der Schublade.';
 
   /// Hinweis, wenn ein Kind eine ziehbare Münze nur antippt statt sie zu
   /// ziehen (Issue „Münze nur angetippt: keine Hilfe, dass man ziehen muss“,

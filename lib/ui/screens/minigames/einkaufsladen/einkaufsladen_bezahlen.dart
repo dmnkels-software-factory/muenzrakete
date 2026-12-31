@@ -187,12 +187,19 @@ class _EinkaufsladenBezahlenScreenState
   int get _nochOffen => _preis - _bezahltSumme;
 
   /// Kosmos aktueller Hinweis: Tipp vor Anleitung (AK20), sonst die
-  /// Phasen-Anleitung (AK19).
+  /// Phasen-Anleitung (AK19). Hinter der Belohnung (`fertig`) bleibt der
+  /// Hinweis der letzten Phase stehen (Issue „Einkaufen: Kosmo-Texte passen
+  /// nicht zur Situation“, AP1): Mit genommenem Wechselgeld der
+  /// Wechselgeld-Text, ohne der Bezahl-Text – kein Rückfall auf die erste
+  /// Phase. Das passt zur Szene darunter ([_spielBereich]).
   String get _anleitung =>
       _tipp ??
       switch (_phase) {
         _Phase.wareWaehlen => KosmoTexte.einkaufsladenWaehlen,
         _Phase.wechselgeld => KosmoTexte.einkaufsladenWechselgeld,
+        _Phase.fertig => _zurueck.isNotEmpty
+            ? KosmoTexte.einkaufsladenWechselgeld
+            : KosmoTexte.einkaufsladenBezahlen,
         _ => KosmoTexte.einkaufsladenBezahlen,
       };
 
