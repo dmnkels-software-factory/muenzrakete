@@ -10,6 +10,8 @@
 //  - services_fakes_test.dart
 //  - tts_speech_test.dart
 //  - app_navigation_test.dart
+// Dazu direkt hier entstanden: gruppeVollbild (Issue „Statusleiste und
+// Benachrichtigungen bleiben im Spiel sichtbar“, AP1).
 //
 // Grund: `flutter test` kompiliert jede Testdatei einzeln (rund 10 s je
 // Datei auf einem 2-Kern-Runner, seriell); wenige Dateien halten die
@@ -46,10 +48,13 @@ import 'package:muenzrakete/core/rakete/raketen_regeln.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/core/welten/welt_katalog.dart';
 import 'package:muenzrakete/core/services/tts_speech.dart';
+import 'package:muenzrakete/core/services/vollbild.dart';
 import 'package:muenzrakete/core/money/money.dart';
 import 'package:muenzrakete/ui/routes.dart';
 import 'package:muenzrakete/ui/widgets/coin.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
+import 'package:muenzrakete/main.dart' as app;
+import '../abnahme/sentry_kit.dart' show geraetNachbilden;
 
 /// Prüft die Sound-Assets: Jeder SoundEffekt zeigt auf eine eigene WAV-Datei,
 /// die als Asset registriert und in der APK enthalten ist (Anforderung 15:
@@ -2350,6 +2355,176 @@ void gruppeAppNavigation() {
 }
 
 
+/// Vollbild (Issue „Statusleiste und Benachrichtigungen bleiben im Spiel
+/// sichtbar“, AP1 – Akzeptanzkriterium 1): Beim Start sendet die App den
+/// immersiven Modus (`SystemUiMode.immersiveSticky`) an das Gerät, damit
+/// Status- und Navigationsleiste im Spiel nicht sichtbar sind.
+///
+/// Geprüft über den echten Einstieg `main()`: Der Platform-Kanal
+/// „flutter/platform“ (SystemChrome) bekommt einen aufzeichnenden Handler;
+/// das Gerät selbst ist wie in der Fehlerberichte-Abnahme nachgebildet
+/// (`geraetNachbilden`: Verzeichnisse, TTS, Sound-Player), damit die App mit
+/// ihren produktiven Diensten startet. Belegt wird, dass der Vollbild-Modus
+/// gesendet wird – und zwar nach der Ausrichtung, wie es das Issue vorgibt.
+void gruppeVollbild() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  /// Startet die App über `main()` und wartet, bis der Start-Screen steht.
+  Future<void> appStarten(WidgetTester tester) async {
+    tester.binding.scheduleFrame();
+    await tester.pump();
+    await tester.runAsync(() async {
+      await app.main();
+      // runApp hängt den Baum an, der Spielstand wird aus der Datei geladen.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    for (var versuch = 0;
+        versuch < 300 && find.byKey(const Key('start_button')).evaluate().isEmpty;
+        versuch++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  }
+
+  /// Temporärer Gerätespeicher mit automatischer Bereinigung.
+  Directory geraeteSpeicher(String praefix) {
+    final speicher = Directory.systemTemp.createTempSync(praefix);
+    addTearDown(() {
+      try {
+        speicher.delete(recursive: true);
+      } on FileSystemException {
+        // Reste im Temporärverzeichnis sind für die Prüfung ohne Belang.
+      }
+    });
+    return speicher;
+  }
+
+  /// Fire HD 10 quer (1920×1200 px, DPR 1,5 → 1280×800 dp).
+  void alsFireHd10(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1920, 1200);
+    tester.view.devicePixelRatio = 1.5;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  /// Die bei SystemChrome („flutter/platform“) aufgezeichneten Aufrufe mit
+  /// der Methode [methode].
+  List<MethodCall> systemChromeAufrufe(List<MethodCall> aufrufe, String methode) =>
+      aufrufe.where((a) => a.method == methode).toList();
+
+  test('vollbildAktivieren() sendet genau SystemUiMode.immersiveSticky', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final aufrufe = <MethodCall>[];
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (aufruf) async {
+      aufrufe.add(aufruf);
+      return 1;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await vollbildAktivieren();
+
+    expect(
+      aufrufe.map((a) => a.method).toList(),
+      ['SystemChrome.setEnabledSystemUIMode'],
+      reason: 'Der Aufruf setzt genau den System-UI-Modus, nichts anderes '
+          '(AK1).',
+    );
+    expect(
+      aufrufe.single.arguments,
+      'SystemUiMode.immersiveSticky',
+      reason: 'Gesendet wird SystemUiMode.immersiveSticky (AK1): Leisten '
+          'bleiben weg, Wischen vom Rand blendet sie kurz ein '
+          '(Argumente: ${aufrufe.single.arguments}).',
+    );
+  });
+
+  testWidgets(
+    'AK1: Beim Start sendet die App SystemUiMode.immersiveSticky an das Gerät '
+    '– nach der Querformat-Ausrichtung',
+    (tester) async {
+      alsFireHd10(tester);
+      geraetNachbilden(geraeteSpeicher('muenzrakete_vollbild_start_'));
+
+      // SystemChrome (flutter/platform) aufzeichnen: jeden Aufruf mit Methode
+      // und Argumenten festhalten, das Gerät antwortet mit Erfolg.
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final aufrufe = <MethodCall>[];
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (aufruf) async {
+        aufrufe.add(aufruf);
+        return 1;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      await appStarten(tester);
+      expect(
+        find.byKey(const Key('start_button')),
+        findsOneWidget,
+        reason: 'Die App ist über den echten Einstieg gestartet.',
+      );
+
+      final modus = systemChromeAufrufe(aufrufe, 'SystemChrome.setEnabledSystemUIMode');
+      expect(
+        modus,
+        isNotEmpty,
+        reason: 'Beim Start aktiviert die App den immersiven Vollbild-Modus – '
+            'Status- und Navigationsleiste bleiben im Spiel weg (AK1). '
+            'Gesendete SystemChrome-Aufrufe: '
+            '${aufrufe.map((a) => a.method).join(', ')}',
+      );
+      expect(
+        modus.last.arguments,
+        'SystemUiMode.immersiveSticky',
+        reason: 'Gesendet wird genau SystemUiMode.immersiveSticky (AK1): '
+            'Leisten bleiben weg, Wischen vom Rand blendet sie kurz ein '
+            '(Argumente: ${modus.last.arguments}).',
+      );
+      expect(
+        modus,
+        hasLength(1),
+        reason: 'Beim Start wird der Modus genau einmal gesetzt '
+            '(gefundene Aufrufe: ${modus.length}).',
+      );
+
+      // Reihenfolge laut Issue: nach setPreferredOrientations, vor runApp –
+      // der Modus steht, bevor der erste Screen erscheint.
+      final ausrichtung =
+          systemChromeAufrufe(aufrufe, 'SystemChrome.setPreferredOrientations');
+      expect(
+        ausrichtung,
+        hasLength(1),
+        reason: 'Die Querformat-Ausrichtung wird beim Start weiter genau einmal '
+            'gesetzt.',
+      );
+      expect(
+        aufrufe.indexOf(modus.single),
+        greaterThan(aufrufe.indexOf(ausrichtung.single)),
+        reason: 'vollbildAktivieren() läuft nach setPreferredOrientations (AK1).',
+      );
+      expect(
+        find.byKey(const Key('start_button')),
+        findsOneWidget,
+        reason: 'Der erste Screen erscheint nach dem Vollbild-Aufruf: '
+            'der Modus stand vor dem ersten Frame.',
+      );
+
+      // Die Sound-Player des produktiven Starts warten auf ein „prepared“ des
+      // (nachgebildeten) Geräts, das nie kommt – ihre Vorbereitungs-Frist
+      // (30 s) läuft ab, bevor der Test endet.
+      await tester.pump(const Duration(seconds: 31));
+    },
+  );
+}
+
+
 void main() {
   gruppeAssetSound();
   gruppeAssetsGebuendelt();
@@ -2361,4 +2536,5 @@ void main() {
   gruppeServicesFakes();
   gruppeTtsSpeech();
   gruppeAppNavigation();
+  gruppeVollbild();
 }

@@ -5,6 +5,7 @@ import 'app.dart';
 import 'core/services/asset_sound.dart';
 import 'core/services/persistence.dart';
 import 'core/services/tts_speech.dart';
+import 'core/services/vollbild.dart';
 import 'fehlerberichte.dart';
 
 /// Einstieg der App: Spielstand laden und Erstellung oder Spielwelt zeigen
@@ -13,6 +14,11 @@ import 'fehlerberichte.dart';
 /// die Sprachausgabe läuft über das Android-System-TTS (TtsSpeechService,
 /// ohne Google-Dienste) und die Soundeffekte kommen aus den APK-Assets
 /// (AssetSoundService).
+///
+/// Vollbild (Issue „Statusleiste und Benachrichtigungen bleiben im Spiel
+/// sichtbar“): Direkt nach der Ausrichtung und vor `runApp` aktiviert
+/// `vollbildAktivieren()` den immersiven Modus – Status- und
+/// Navigationsleiste sind damit weg, bevor der erste Screen erscheint.
 ///
 /// Fehlerberichte: Schlüssel und Umgebung kommen nur aus dem Bau
 /// (`--dart-define`, gesetzt von den Bau-Befehlen der Factory). Beginnt der
@@ -31,6 +37,7 @@ Future<void> main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
+  await vollbildAktivieren();
   await starteApp(
     dsn: dsn,
     umgebung: umgebung,
