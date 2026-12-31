@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:muenzrakete/app.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/ui/widgets/coin.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
@@ -26,6 +27,11 @@ import 'welten_ap5_kit.dart';
 ///   die Münze an der Station, das Gesparte im Schwein, der Zielbetrag (je
 ///   als Münzen), die Größe der Rakete auf dem Bildschirm und die Restsekunden
 ///   der Uhr – gelesen vom Bildschirm, nicht aus dem Spielzustand.
+/// - [SechsWeltenAp2Schritte.kastenAufDemBildschirm]: Position und Größe der
+///   Rakete auf dem Bildschirm – für das Abheben beim Ziel (Entwurf: „Ziel
+///   erreicht → Rakete hebt ab“), das sich nur als Weg nach oben zeigt.
+/// - [SechsWeltenAp2Schritte.fotografierenSofort]: Bildschirmfoto mitten in
+///   einer Animation, ohne auf Ruhe zu warten.
 /// - [SechsWeltenAp2Schritte.pruefeRennenMuenzen]: die drei Münz-Reihen
 ///   Stück für Stück, wie das Kind sie zählt.
 /// - [SechsWeltenAp2Schritte.rennenEntscheiden]: „Sparen“ oder „Ausgeben“
@@ -309,6 +315,34 @@ extension SechsWeltenAp2Schritte on Ap5Lauf {
     final lo = box.localToGlobal(Offset.zero);
     final hi = box.localToGlobal(box.size.bottomRight(Offset.zero));
     return Size((hi.dx - lo.dx).abs(), (hi.dy - lo.dy).abs());
+  }
+
+  /// Der Kasten von [finder] auf dem Bildschirm: globale Position und Größe
+  /// über die Ecken des Render-Kastens gemessen – Transformationen
+  /// eingerechnet, also das Wachsen (Skalierung) und das Abheben (Verschiebung
+  /// nach oben) der Rakete. `null`, wenn nichts gefunden wird.
+  Rect? kastenAufDemBildschirm(Finder finder) {
+    if (finder.evaluate().isEmpty) return null;
+    final box = tester.renderObject<RenderBox>(finder.first);
+    final lo = box.localToGlobal(Offset.zero);
+    final hi = box.localToGlobal(box.size.bottomRight(Offset.zero));
+    return Rect.fromLTRB(lo.dx, lo.dy, hi.dx, hi.dy);
+  }
+
+  /// Bildschirmfoto mitten in einer Animation – ohne auf Ruhe zu warten
+  /// (anders als [fotografieren], dessen `pumpAndSettle` eine laufende
+  /// Animation beendet und danach Folgendes, z. B. die Belohnung, zeigt): Der
+  /// gerade gebaute Frame wird festgehalten. Kein Prüfkriterium, darf keinen
+  /// Test scheitern lassen.
+  Future<void> fotografierenSofort(String name) async {
+    try {
+      await expectLater(
+        find.byType(MuenzRaketeApp),
+        matchesGoldenFile('../../build/abnahme-bilder/$name.png'),
+      );
+    } catch (e) {
+      debugPrint('Bildschirmfoto $name konnte nicht erstellt werden: $e');
+    }
   }
 
   /// Liest das Rennen vom Bildschirm.
