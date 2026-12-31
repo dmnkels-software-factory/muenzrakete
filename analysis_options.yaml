@@ -4,6 +4,14 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    # Abnahmetests gehören der Rolle Test; die Entwicklung darf sie nicht
+    # ändern (die Factory verwirft ihre Änderungen dort), bekommt aber
+    # `flutter analyze` als Prüfbefehl – ein Stil-Befund in test/abnahme/
+    # (PR #33: unbenutzter Import in sechs_welten_ap1_kit.dart) machte den
+    # Schritt rot, ohne dass die Entwicklung ihn beheben konnte. Deshalb
+    # prüft der Analyzer nur die Dateien der Entwicklung; die Abnahmetests
+    # kompiliert weiterhin `flutter test test/abnahme`, Fehler dort zeigt es.
+    - test/abnahme/**
 
 linter:
   rules:
