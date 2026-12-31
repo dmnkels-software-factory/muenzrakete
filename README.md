@@ -701,6 +701,12 @@ UI- und 11 Unit-Dateien sowie `test/fehlerberichte_test.dart`), der langsame
 Lauf weiterhin zwei Dateien unter `test/langsam/`. Eine Messung dieses Stands
 steht noch aus; die Tabelle nennt weiter die Messung vom 17.12.2026.
 
+Stand nach dem Merge von Pull Request #35 (AP2, 31.12.2026) mit dem Abheben
+der Rakete: Der normale Lauf umfasst 1616 Tests in drei Teilläufen mit `-j 4`
+auf einem unbelasteten 4-Kern-Runner (Unit-, UI- und Fehlerberichte-Dateien
+1:42 min, Abnahme a–s 2:01 min, Abnahme t–z 2:05 min; zusammen 5:48 min, 1615
+bestanden, 1 übersprungen). Die Tabelle behält ihre Messung vom 17.12.2026.
+
 ## Projektstruktur
 
 ```
@@ -1257,8 +1263,10 @@ lib/
                                 `SpielUhr` als Renndauer, Ziel mit
                                 Füllbalken, Station mit Münze bzw. Blitz,
                                 Schwein mit wachsender Rakete und Gespartem,
-                                Knöpfe „Los!“ / „Sparen“ / „Ausgeben“ /
-                                „Nochmal“; Erfolg über `gibBelohnung`
+                                beim Ziel hebt die Rakete ab, bevor die
+                                Belohnung erscheint; Knöpfe „Los!“ / „Sparen“ /
+                                „Ausgeben“ / „Nochmal“; Erfolg über
+                                `gibBelohnung`
     screens/minigames/geldstadt/  Minispiel „Münzen sortieren“: zuordnen und
                                 sortieren per Drag-and-drop (AP5; Gestalt
                                 UI-Überholung AP2; Kisten und Regal-Fächer
@@ -2047,6 +2055,36 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP2 – Sparschwein-Rennen: Die Rakete hebt beim Ziel ab** (Issue „Sechs
+  neue Welten mit 18 Minispielen“, Rest des Pakets nach Pull Request #35 –
+  damit ist AP2 vollständig: Werte je Altersstufe, Spiellogik, Bildschirm,
+  1-€-Stücke in den Stufen 1–2 und das Abheben): Der Entwurf sagt „Ziel
+  erreicht → Rakete hebt ab“; bisher erschien bei vollem Schwein sofort die
+  Belohnung, die Rakete stand weiter über dem Schwein. Jetzt fliegt sie in
+  400 ms (`SparschweinRennenScreen.abhebeDauer`, immer schneller) um das
+  1,1-Fache ihres Slots nach oben (`abhebeWeg`) und verschwindet dabei oben
+  aus dem Slot (`ClipRect`), ohne die Ziel-Karte zu übermalen; Kosmo sagt
+  „Juhu! Dein Sparschwein ist voll, die Rakete hebt ab!“ dazu, der Erfolg
+  steht in dem Moment im Spielstand, und erst wenn die Rakete weg ist,
+  erscheint die Belohnung mit Konfetti (Erfolgston wie bisher). Das Abheben
+  ist reine Oberfläche (`AnimationController` im Screen, über `CurvedAnimation`
+  mit `Curves.easeIn` an ein `Transform.translate` um die `RaketenAnsicht`
+  herum); die Logik (`RennenZustand`) kennt es nicht, die Größe der Rakete
+  bleibt messbar (`rennen_rakete`, nur verschoben). „Nochmal“ – aus der
+  Belohnung wie aus dem Spielfeld – setzt den Controller zurück: Die Rakete
+  steht sofort wieder an ihrer Stelle über dem Schwein. Nebenbei behält
+  `rennen_knoepfe` in der Geschafft-Phase seine Höhe (64 dp, ohne Knöpfe),
+  damit das Spielfeld nicht zusammenzieht, während die Rakete steigt und die
+  Belohnung noch nicht da ist. Tests: `test/ui/sparschwein_rennen_ui_test.dart`
+  (auf 1280×800 und 1920×1200: nach dem letzten „Sparen“ ist die Rakete
+  schon gestiegen, die Belohnung noch nicht da und Kosmo hat genau einen
+  Satz gesagt; nach „Nochmal“ steht die Rakete wieder auf der Stelle vom
+  Start, gemessen über die obere Kante `rennen_rakete`); die Abnahme
+  `test/abnahme/sechs_welten_ap2_rennen_test.dart` (8 Tests) und die
+  AP1-Abnahme (8 Tests) laufen unverändert grün. Keine neuen Abhängigkeiten,
+  keine neuen Dateien. Prüfungen: `flutter analyze` ohne Befund;
+  `flutter test --exclude-tags langsam` grün.
 
 - **AP2 – Sparschwein-Rennen: 1-€-Stücke in den Stufen 1–2** (Issue „Sechs
   neue Welten mit 18 Minispielen“; Review zu Pull Request #35): In den

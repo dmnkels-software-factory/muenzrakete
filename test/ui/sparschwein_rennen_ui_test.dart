@@ -99,7 +99,8 @@ void main() {
         matching: find.byKey(const Key('ort_schloss')),
       ),
       findsNothing,
-      reason: 'Die Kachel des Rennens trägt kein Schloss – das Spiel ist offen.',
+      reason:
+          'Die Kachel des Rennens trägt kein Schloss – das Spiel ist offen.',
     );
     await tester.tap(find.byKey(const Key('ort_karte_sparschweinRennen')));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
@@ -182,6 +183,14 @@ void main() {
     return Size((hi.dx - lo.dx).abs(), (hi.dy - lo.dy).abs());
   }
 
+  /// Die obere Kante der Rakete auf dem Bildschirm (globale y-Position) –
+  /// für das Abheben: Beim Ziel wandert sie nach oben, ohne dass die Rakete
+  /// ihre Größe ändert; nach „Nochmal“ steht sie wieder an derselben Stelle.
+  double raketeOben(WidgetTester tester) => tester
+      .renderObject<RenderBox>(find.byKey(const Key('rennen_rakete')))
+      .localToGlobal(Offset.zero)
+      .dy;
+
   int uhrSekunden(WidgetTester tester) =>
       int.parse(tester.widget<Text>(uhr).data!);
 
@@ -192,8 +201,10 @@ void main() {
       'einer 1-€-Münze, „Ausgeben“ lässt die Rakete und das Schwein, wie sie '
       'sind, „Sparen“ lässt die Rakete wachsen, nach der letzten Station ohne '
       'Ziel bietet Kosmo „Nochmal“ an, eine neue Fahrt mit zweimal Sparen '
-      'endet in der Belohnung, „Nochmal“ in der Belohnung startet frisch, '
-      '„Weiter“ führt zum Wunschmond mit Häkchen – ohne Layout-Fehler (AK1, AK3)',
+      'erreicht das Ziel – die Rakete hebt ab, bevor die Belohnung erscheint –, '
+      '„Nochmal“ in der Belohnung startet frisch mit der Rakete wieder über dem '
+      'Schwein, „Weiter“ führt zum Wunschmond mit Häkchen – ohne Layout-Fehler '
+      '(AK1, AK3)',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
@@ -229,7 +240,11 @@ void main() {
           findsNothing,
           reason: '$wo, Intro: Vor „Los!“ gibt es keine Entscheidung.',
         );
-        expect(uhr, findsNothing, reason: '$wo, Intro: Vor „Los!“ läuft keine Uhr.');
+        expect(
+          uhr,
+          findsNothing,
+          reason: '$wo, Intro: Vor „Los!“ läuft keine Uhr.',
+        );
         expect(
           muenzenCentIn(tester, find.byKey(const Key('rennen_ziel'))),
           200,
@@ -258,7 +273,8 @@ void main() {
         expect(
           find.byKey(const Key('muenz_reihe_leer')),
           findsOneWidget,
-          reason: '$wo, Intro: Das Schwein zeigt den Platzhalter „noch nichts“.',
+          reason:
+              '$wo, Intro: Das Schwein zeigt den Platzhalter „noch nichts“.',
         );
         expect(
           find.byKey(const Key('rennen_muenze')),
@@ -291,17 +307,27 @@ void main() {
         );
         pruefeKnopf(tester, sparen, '$wo, Station 1');
         pruefeKnopf(tester, ausgeben, '$wo, Station 1');
-        pruefeKeineUeberlappung(tester, interaktiv: {
-          'Sparen': sparen,
-          'Ausgeben': ausgeben,
-          'Zurück': find.byKey(const Key('spiel_zurueck_button')),
-        });
+        // Wo die Rakete steht, solange nichts gespart ist (Stufe 1: 1,0) –
+        // nach „Nochmal“ steht sie wieder genau hier.
+        final raketeObenGestartet = raketeOben(tester);
+        pruefeKeineUeberlappung(
+          tester,
+          interaktiv: {
+            'Sparen': sparen,
+            'Ausgeben': ausgeben,
+            'Zurück': find.byKey(const Key('spiel_zurueck_button')),
+          },
+        );
         expect(
           muenzenCentIn(tester, find.byKey(const Key('rennen_muenze'))),
           100,
           reason: '$wo, Station 1: An der Station liegt 1 €.',
         );
-        expect(uhrSekunden(tester), 30, reason: '$wo, Station 1: Die Uhr beginnt bei 30 s.');
+        expect(
+          uhrSekunden(tester),
+          30,
+          reason: '$wo, Station 1: Die Uhr beginnt bei 30 s.',
+        );
         expect(
           tester
               .widget<SymbolBild>(find.byKey(const Key('rennen_station_1')))
@@ -312,7 +338,8 @@ void main() {
         expect(
           sprache.aufrufe.length,
           zuvorLos,
-          reason: '$wo, Station 1: Kosmo hat beim Start keinen weiteren Satz '
+          reason:
+              '$wo, Station 1: Kosmo hat beim Start keinen weiteren Satz '
               'gesagt – die Uhr startet mit voller Zeit.',
         );
 
@@ -389,7 +416,8 @@ void main() {
         expect(
           raketeGewachsen.width,
           greaterThan(raketeKlein.width * 1.05),
-          reason: '$wo, Sparen: Die Rakete ist auf dem Bildschirm gewachsen '
+          reason:
+              '$wo, Sparen: Die Rakete ist auf dem Bildschirm gewachsen '
               '(${raketeKlein.width} → ${raketeGewachsen.width} dp).',
         );
         expect(
@@ -398,11 +426,43 @@ void main() {
           reason: '$wo, Sparen: Die Rakete ist auch höher.',
         );
 
-        // „Sparen“ an Station 3: 2 € – das Ziel ist erreicht → Belohnung mit
-        // 2 Sternen (einmal ausgegeben); Kosmo sagt den Erfolg genau einmal,
-        // derselbe Satz steht in der Blase.
+        // „Sparen“ an Station 3: 2 € – das Ziel ist erreicht. Zuerst hebt die
+        // Rakete ab (Entwurf: „Ziel erreicht → Rakete hebt ab“): Sie steigt
+        // aus ihrem Slot, Kosmo sagt den Erfolg dazu, die Belohnung kommt erst
+        // danach – mit 2 Sternen (einmal ausgegeben); Kosmo sagt den Erfolg
+        // genau einmal, derselbe Satz steht in der Blase.
         final zuvor = sprache.aufrufe.length;
-        await tippen(tester, sparen);
+        final raketeObenDavor = raketeOben(tester);
+        await tester.tap(sparen);
+        // Erster Frame (die Animationen starten), dann 150 ms hinein: Die
+        // Rakete ist schon ein Stück gestiegen.
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(
+          raketeOben(tester),
+          lessThan(raketeObenDavor - 1),
+          reason:
+              '$wo, Ziel: Die Rakete hebt ab – ihre obere Kante ist schon '
+              'höher als davor ($raketeObenDavor → ${raketeOben(tester)} dp).',
+        );
+        expect(
+          find.byKey(const Key('belohnung')),
+          findsNothing,
+          reason:
+              '$wo, Ziel: Während die Rakete abhebt, ist die Belohnung '
+              'noch nicht da – das Kind sieht sie steigen.',
+        );
+        expect(
+          sprache.aufrufe.last,
+          KosmoTexte.rennenGeschafft,
+          reason: '$wo, Ziel: Kosmo sagt den Erfolg schon beim Abheben.',
+        );
+        expect(
+          sprache.aufrufe.length,
+          zuvor + 1,
+          reason: '$wo, Ziel: Das ist der einzige neue Satz.',
+        );
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
         final belohnung = find.byKey(const Key('belohnung'));
         expect(
           belohnung,
@@ -441,7 +501,8 @@ void main() {
         expect(
           nochmal,
           findsNothing,
-          reason: '$wo: Im Spielfeld steht kein „Nochmal“ – die Belohnung hat '
+          reason:
+              '$wo: Im Spielfeld steht kein „Nochmal“ – die Belohnung hat '
               'ihren eigenen.',
         );
         expect(
@@ -462,10 +523,9 @@ void main() {
               'sieht am Zählen, dass das Ziel erreicht ist.',
         );
         expect(
-          stand.ortFortschritt(
-            WeltId.wunschmond,
-            SparschweinRennenOrt.idWert,
-          ).sterne,
+          stand
+              .ortFortschritt(WeltId.wunschmond, SparschweinRennenOrt.idWert)
+              .sterne,
           2,
           reason: '$wo: Der Ort ist mit 2 Sternen im Spielstand.',
         );
@@ -517,13 +577,22 @@ void main() {
         expect(
           uhrSekunden(tester),
           greaterThanOrEqualTo(28),
-          reason: '$wo, zweite Fahrt: Die Uhr steht wieder nahe der vollen '
+          reason:
+              '$wo, zweite Fahrt: Die Uhr steht wieder nahe der vollen '
               'Renndauer (${uhrSekunden(tester)} s).',
         );
         expect(
           raketeAufDemBildschirm(tester).width,
           lessThan(raketeGewachsen.width),
           reason: '$wo, zweite Fahrt: Die Rakete ist wieder klein.',
+        );
+        expect(
+          raketeOben(tester),
+          closeTo(raketeObenGestartet, 0.5),
+          reason:
+              '$wo, zweite Fahrt: Die Rakete steht wieder über dem Schwein '
+              '– an derselben Stelle wie beim Start '
+              '($raketeObenGestartet → ${raketeOben(tester)} dp).',
         );
         expect(
           tester
@@ -552,10 +621,9 @@ void main() {
         }
         expect(voll, 3, reason: '$wo: Ohne Ausgeben → 3 Sterne.');
         expect(
-          stand.ortFortschritt(
-            WeltId.wunschmond,
-            SparschweinRennenOrt.idWert,
-          ).sterne,
+          stand
+              .ortFortschritt(WeltId.wunschmond, SparschweinRennenOrt.idWert)
+              .sterne,
           3,
           reason: '$wo: Am Ort bleibt die bessere Sternzahl (3).',
         );
@@ -651,10 +719,7 @@ void main() {
         reason: '$wo: Ab Stufe 3 steht die Ziffer neben den Münzen.',
       );
       expect(
-        find.descendant(
-          of: ziel,
-          matching: find.text('4 €'),
-        ),
+        find.descendant(of: ziel, matching: find.text('4 €')),
         findsOneWidget,
         reason: '$wo: Die Ziffer nennt 4 €.',
       );
@@ -667,11 +732,9 @@ void main() {
         200,
         reason: '$wo: Die Münze an der Station ist 2 €.',
       );
-      expect(
-        muenzenCentListe(tester, muenze),
-        [200],
-        reason: '$wo: Ab Stufe 3 liegt ein 2-€-Stück an der Station.',
-      );
+      expect(muenzenCentListe(tester, muenze), [
+        200,
+      ], reason: '$wo: Ab Stufe 3 liegt ein 2-€-Stück an der Station.');
       expect(
         find.descendant(of: muenze, matching: find.text('2 €')),
         findsOneWidget,
@@ -704,7 +767,8 @@ void main() {
       expect(
         ausgeben,
         findsNothing,
-        reason: '$wo: Nach der fünften Station gibt es keine Entscheidung mehr.',
+        reason:
+            '$wo: Nach der fünften Station gibt es keine Entscheidung mehr.',
       );
       pruefeKnopf(tester, nochmal, '$wo, Nochmal');
       expect(
@@ -805,7 +869,11 @@ void main() {
       );
       pruefeBlase(tester, '$wo, Zeit um');
       pruefeKnopf(tester, nochmal, '$wo, Zeit um');
-      expect(uhr, findsNothing, reason: '$wo: Die abgelaufene Uhr verschwindet.');
+      expect(
+        uhr,
+        findsNothing,
+        reason: '$wo: Die abgelaufene Uhr verschwindet.',
+      );
       waechter.pruefen();
     },
   );
@@ -840,7 +908,8 @@ void main() {
         expect(
           find.descendant(of: kachel, matching: find.text(unterzeile)),
           findsOneWidget,
-          reason: '$wo: Die Unterzeile steht vollständig auf der Kachel '
+          reason:
+              '$wo: Die Unterzeile steht vollständig auf der Kachel '
               '(„$unterzeile“).',
         );
         final absatz = tester.renderObject<RenderParagraph>(
@@ -862,7 +931,8 @@ void main() {
         expect(
           absatz.text.style?.fontSize ?? 0,
           greaterThanOrEqualTo(AppText.kachelUnterzeileMin),
-          reason: '$wo: Die Unterzeile bleibt lesbar (≥ '
+          reason:
+              '$wo: Die Unterzeile bleibt lesbar (≥ '
               '${AppText.kachelUnterzeileMin} dp: '
               '${absatz.text.style?.fontSize}).',
         );
@@ -877,7 +947,10 @@ void main() {
           reason: '$wo: Die Kachel trägt weiter ihren Namen.',
         );
         expect(
-          find.descendant(of: kachel, matching: find.text('Sparschwein-Rennen')),
+          find.descendant(
+            of: kachel,
+            matching: find.text('Sparschwein-Rennen'),
+          ),
           findsOneWidget,
           reason: '$wo: Der Name der Kachel ist unverändert.',
         );

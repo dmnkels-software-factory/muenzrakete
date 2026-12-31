@@ -73,9 +73,14 @@ class SparschweinRennenOrt extends Place {
 /// Zielbetrag im Schwein → Belohnung („Die Rakete hebt ab!“), der Ort gilt
 /// als geschafft (Sterne, Fortschrittsring, Freischaltung, Raketenteil über
 /// den bestehenden Mechanismus); Zeit um oder letzte Station ohne Ziel →
-/// Kosmo sagt es ohne Vorwurf und bietet „Nochmal“ an. „Nochmal“ startet
-/// eine frische Fahrt bei Station 1 – im Spielfeld ebenso wie über den
-/// „Nochmal“-Knopf der Belohnung. Die Renndauer läuft als [SpielUhr] in der
+/// Kosmo sagt es ohne Vorwurf und bietet „Nochmal“ an. Beim Ziel hebt die
+/// Rakete ab (Entwurf: „Ziel erreicht → Rakete hebt ab“): Sie fliegt in
+/// [SparschweinRennenScreen.abhebeDauer] aus ihrem Slot, Kosmo sagt den
+/// Erfolg dazu, und erst danach erscheint die Belohnung – das Kind sieht
+/// die Folge seines Sparens, bevor die Feier es verdeckt. „Nochmal“ startet
+/// eine frische Fahrt bei Station 1 mit der Rakete wieder über dem Schwein –
+/// im Spielfeld ebenso wie über den „Nochmal“-Knopf der Belohnung. Die
+/// Renndauer läuft als [SpielUhr] in der
 /// Kopfzeile (die Logik selbst hat keinen Timer, siehe `RennenZustand`).
 ///
 /// Aufbau im [MinigameRahmen] (wie die Eisdiele): Kopfzeile mit Zurück-Kreis
@@ -116,11 +121,23 @@ class SparschweinRennenScreen extends StatefulWidget {
   /// hinein, ohne die Karte zu verlassen.
   static const double raketeSlotHoehe = 170;
 
+  /// Wie lange die Rakete beim Ziel nach oben hebt, bevor die Belohnung
+  /// erscheint (Entwurf: Bewegung 150–400 ms; „Ziel erreicht → Rakete hebt
+  /// ab“). Kosmo sagt den Erfolgssatz schon beim Start des Abhebens.
+  static const Duration abhebeDauer = Duration(milliseconds: 400);
+
+  /// Wie weit (dp) die Rakete beim Abheben nach oben fliegt: das 1,1-Fache
+  /// des Slots – auch die größte Rakete (1,6 × [raketeHoehe]) ist damit
+  /// vollständig aus dem Slot heraus, der sie beschneidet.
+  static const double abhebeWeg = raketeSlotHoehe * 1.1;
+
   @override
-  State<SparschweinRennenScreen> createState() => _SparschweinRennenScreenState();
+  State<SparschweinRennenScreen> createState() =>
+      _SparschweinRennenScreenState();
 }
 
-class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
+class _SparschweinRennenScreenState extends State<SparschweinRennenScreen>
+    with SingleTickerProviderStateMixin {
   /// Der Zustand der Sitzung – Werte der Altersstufe des Kindes, beim Start
   /// aus dem Profil gelesen; ein laufendes Spiel behält sie bis zum Ende.
   late final RennenZustand _spiel;
@@ -152,7 +169,30 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
   /// Wurde der Erfolg schon in den Spielstand geschrieben? (einmal je Fahrt)
   bool _belohnt = false;
 
+  /// Das Abheben der Rakete beim Ziel: 0 → sie steht über dem Schwein,
+  /// 1 → sie ist aus ihrem Slot herausgeflogen. Läuft einmal in der
+  /// Geschafft-Phase ([SparschweinRennenScreen.abhebeDauer]); „Nochmal“ setzt
+  /// ihn zurück. Die Logik kennt ihn nicht – er ist reine Oberfläche.
+  late final AnimationController _abheben;
+
+  /// Der Weg des Abhebens mit Anlauf (immer schneller, wie ein Start).
+  late final CurvedAnimation _abhebenKurve;
+
+  /// Steht die Belohnung schon da? Sie erscheint erst, wenn die Rakete
+  /// abgehoben ist, damit das Kind die Folge seines Sparens sieht.
+  bool _belohnungSichtbar = false;
+
   SoundService? get _sound => ServiceScope.maybeOf(context)?.sound;
+
+  @override
+  void initState() {
+    super.initState();
+    _abheben = AnimationController(
+      vsync: this,
+      duration: SparschweinRennenScreen.abhebeDauer,
+    )..addStatusListener(_beimAbheben);
+    _abhebenKurve = CurvedAnimation(parent: _abheben, curve: Curves.easeIn);
+  }
 
   @override
   void didChangeDependencies() {
@@ -173,14 +213,16 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
     _blitzTimer?.cancel();
     _spiel.removeListener(_beimSpiel);
     _spiel.dispose();
+    _abhebenKurve.dispose();
+    _abheben.dispose();
     super.dispose();
   }
 
   /// Reagiert auf den Spielzustand: Kosmos Satz bei einem Misserfolg und beim
-  /// Erfolg, der Erfolg im Spielstand. Beim Erreichen des Ziels spricht
-  /// allein Kosmos Leiste den Erfolgssatz – Blase und Sprachausgabe sagen
-  /// denselben Satz, die Belohnung darüber schweigt (genau ein Satz); beim
-  /// Fahren sagen die Knöpfe selbst.
+  /// Erfolg, der Erfolg im Spielstand, beim Ziel das Abheben der Rakete.
+  /// Beim Erreichen des Ziels spricht allein Kosmos Leiste den Erfolgssatz –
+  /// Blase und Sprachausgabe sagen denselben Satz, die Belohnung darüber
+  /// schweigt (genau ein Satz); beim Fahren sagen die Knöpfe selbst.
   void _beimSpiel() {
     if (!mounted) return;
     switch (_spiel.phase) {
@@ -189,6 +231,7 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
       case RennenPhase.geschafft:
         _sag(KosmoTexte.rennenGeschafft);
         _belohnen();
+        _abheben.forward();
       case RennenPhase.nochmal:
         _sag(
           _spiel.ende == RennenEnde.zeitUm
@@ -198,6 +241,13 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
       case RennenPhase.fahren:
         break;
     }
+  }
+
+  /// Die Rakete ist abgehoben (der Controller ist durchgelaufen): Jetzt
+  /// erscheint die Belohnung.
+  void _beimAbheben(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !mounted) return;
+    setState(() => _belohnungSichtbar = true);
   }
 
   void _sag(String text) {
@@ -271,8 +321,8 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
   /// „Nochmal“ – aus der Nochmal-Phase (Knopf im Spielfeld) und aus der
   /// Belohnung („Nochmal“-Knopf des Overlays): eine frische Fahrt bei
   /// Station 1 mit leerem Schwein, kleiner Rakete und voller Uhr; die
-  /// Sitzungs-Merker der Oberfläche stehen wieder am Anfang, Kosmo erklärt
-  /// das Rennen erneut.
+  /// Sitzungs-Merker der Oberfläche stehen wieder am Anfang (die Rakete
+  /// steht sofort wieder über dem Schwein), Kosmo erklärt das Rennen erneut.
   void _nochmal() {
     _sound?.play(SoundEffekt.klick);
     if (_spiel.phase != RennenPhase.nochmal &&
@@ -281,8 +331,10 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
     }
     _blitzTimer?.cancel();
     _belohnt = false;
+    _abheben.reset();
     setState(() {
       _blitz = false;
+      _belohnungSichtbar = false;
       _fahrt++;
     });
     _spiel.nochmal();
@@ -312,7 +364,9 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
         kosmoText: _kosmoText,
         kosmoEreignisNr: _kosmoEreignis,
         demo: _demo(),
-        overlay: _spiel.phase == RennenPhase.geschafft
+        // Die Belohnung erscheint erst, wenn die Rakete abgehoben ist
+        // (`_beimAbheben`) – bis dahin sieht das Kind sie steigen.
+        overlay: _belohnungSichtbar && _spiel.phase == RennenPhase.geschafft
             ? BelohnungsOverlay(
                 sterne: _spiel.sterne,
                 xpGewinn: SparschweinRennenScreen.belohnungXp,
@@ -520,10 +574,13 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
 
   /// Das Sparschwein mit der Rakete des Kindes: Sie wächst mit jedem
   /// gesparten Euro ([RennenZustand.raketeMassstab], 350 ms) in einem festen
-  /// Slot, sodass sie auch groß in der Karte bleibt; darunter das Gesparte
-  /// als Münz-Reihe ([PreisSchild], ab Stufe 3 mit Ziffer). Der Schlüssel
-  /// `rennen_rakete` sitzt auf der Rakete selbst (innerhalb der
-  /// Skalierungs-Stufe), damit ihre Größe auf dem Bildschirm gemessen wird.
+  /// Slot, sodass sie auch groß in der Karte bleibt; beim Ziel hebt sie aus
+  /// dem Slot ab ([SparschweinRennenScreen.abhebeWeg]; der Slot schneidet sie
+  /// oben ab – sie fliegt heraus, ohne die Ziel-Karte zu übermalen). Darunter das
+  /// Gesparte als Münz-Reihe ([PreisSchild], ab Stufe 3 mit Ziffer). Der
+  /// Schlüssel `rennen_rakete` sitzt auf der Rakete selbst (innerhalb der
+  /// Skalierungs-Stufe), damit ihre Größe auf dem Bildschirm gemessen wird;
+  /// das Abheben verschiebt sie nur, ihre Größe bleibt messbar.
   Widget _schweinKarte() => PreisSchild(
     key: const Key('rennen_gespart'),
     preis: _spiel.gespartCent,
@@ -532,20 +589,31 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
     kind: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: SparschweinRennenScreen.raketeSlotHoehe,
-          child: Center(
-            child: AnimatedScale(
-              scale: _spiel.raketeMassstab,
-              duration: SparschweinRennenScreen.wachsDauer,
-              curve: AppMotion.kurve,
-              child: RaketenAnsicht(
-                key: const Key('rennen_rakete'),
-                teile: RaketenRegeln.teile(
-                  ZustandScope.maybeOf(context),
-                ).toSet(),
-                hoehe: SparschweinRennenScreen.raketeHoehe,
-                schluesselPraefix: 'rennen_rakete',
+        ClipRect(
+          child: SizedBox(
+            height: SparschweinRennenScreen.raketeSlotHoehe,
+            child: Center(
+              child: AnimatedBuilder(
+                animation: _abhebenKurve,
+                builder: (context, kind) => Transform.translate(
+                  offset: Offset(
+                    0,
+                    -_abhebenKurve.value * SparschweinRennenScreen.abhebeWeg,
+                  ),
+                  child: kind!,
+                ),
+                child: AnimatedScale(
+                  scale: _spiel.raketeMassstab,
+                  duration: SparschweinRennenScreen.wachsDauer,
+                  curve: AppMotion.kurve,
+                  child: RaketenAnsicht(
+                    key: const Key('rennen_rakete'),
+                    teile: RaketenRegeln.teile(ZustandScope.maybeOf(context))
+                        .toSet(),
+                    hoehe: SparschweinRennenScreen.raketeHoehe,
+                    schluesselPraefix: 'rennen_rakete',
+                  ),
+                ),
               ),
             ),
           ),
@@ -621,9 +689,11 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen> {
     ],
   };
 
+  /// Der Platz der Knöpfe bleibt in jeder Phase gleich hoch – auch in der
+  /// Geschafft-Phase, in der es keine gibt: Das Spielfeld springt nicht,
+  /// während die Rakete abhebt und die Belohnung noch nicht da ist.
   Widget _entscheidung() {
     final knoepfe = _knoepfe();
-    if (knoepfe.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       key: const Key('rennen_knoepfe'),
       height: AppTouch.ziehObjekt,
