@@ -42,6 +42,7 @@ class MinigameRahmen extends StatelessWidget {
     this.phaseKompakt,
     this.kosmoEreignisNr,
     this.overlay,
+    this.zurueckLabel = 'Zurück zum Ort',
   });
 
   /// Key des Screens (z. B. `spiel_screen_geldstadt_sortieren`).
@@ -85,6 +86,12 @@ class MinigameRahmen extends StatelessWidget {
   /// Modales Overlay (z. B. die Belohnungs-Feier am Ende).
   final Widget? overlay;
 
+  /// Semantisches Label des Zurück-Kreises. Standard „Zurück zum Ort“; ein
+  /// Spiel, das direkt aus der Übersicht geöffnet wird (Orte der neuen
+  /// Welten, Issue „Sechs neue Welten mit 18 Minispielen“), sagt „Zurück zur
+  /// Spielwelt“.
+  final String zurueckLabel;
+
   @override
   Widget build(BuildContext context) {
     return SpielGeruest(
@@ -95,6 +102,7 @@ class MinigameRahmen extends StatelessWidget {
         aufgabentext: aufgabentext,
         phase: phase,
         zurueck: zurueck,
+        zurueckLabel: zurueckLabel,
       ),
       inhalt: Center(child: spielfeld),
       fusszeile: SpielGeruestFusszeile(
@@ -168,12 +176,14 @@ class _MinigameKopf extends StatelessWidget {
     required this.phase,
     required this.zurueck,
     this.aufgabentext,
+    this.zurueckLabel = 'Zurück zum Ort',
   });
 
   final String titel;
   final String? aufgabentext;
   final Widget phase;
   final VoidCallback zurueck;
+  final String zurueckLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +257,7 @@ class _MinigameKopf extends StatelessWidget {
             // linke Pfeil statt des Hauses (Issue „Haus-Symbol bedeutet mal
             // Start, mal einen Schritt zurück“).
             symbol: Symbol.pfeilLinks,
-            semantischesLabel: 'Zurück zum Ort',
+            semantischesLabel: zurueckLabel,
             onTap: zurueck,
           ),
           const SizedBox(width: AppSpacing.s12),

@@ -123,8 +123,19 @@ class _WorldScreenState extends State<WorldScreen> {
     Navigator.of(context).pushNamed(MrRoutes.elternSperre);
   }
 
+  /// Öffnet den [ort] – oder, falls er noch zu ist (sein Minispiel kommt mit
+  /// einem späteren Paket, Issue „Sechs neue Welten mit 18 Minispielen“, AP1),
+  /// sagt Kosmo kindgerecht, dass hier noch zu ist, und die Welt bleibt.
   void _ortOeffnen(BuildContext context, Place ort) {
     widget.sound?.play(SoundEffekt.klick);
+    if (ort.nochZu) {
+      setState(() {
+        _kosmoAnzeige++;
+        _hinweisWelt = null;
+        _kosmoText = KosmoTexte.ortNochZu;
+      });
+      return;
+    }
     Navigator.of(context).pushNamed(MrRoutes.ort(ort.id));
   }
 
@@ -470,6 +481,8 @@ class _WeltKompaktInhalt extends StatelessWidget {
     piktogramm: ort.pictogram,
     akzentfarbe: AppColors.bereich(i),
     fortschritt: FortschrittRegeln.fuerOrt(stand, welt, ort.id),
+    gesperrt: ort.nochZu,
+    gesperrtHinweis: ort.nochZu ? KosmoTexte.ortNochZu : null,
     onTap: () => oeffnen(ort),
   );
 
@@ -797,6 +810,10 @@ class _KachelBereich extends StatelessWidget {
                 piktogramm: ort.pictogram,
                 akzentfarbe: AppColors.bereich(i),
                 fortschritt: FortschrittRegeln.fuerOrt(stand, welt, ort.id),
+                // Noch zu (AP1): Kachel mit Schloss, Kosmo sagt beim Tipp,
+                // dass hier noch zu ist (siehe [_ortOeffnen]).
+                gesperrt: ort.nochZu,
+                gesperrtHinweis: ort.nochZu ? KosmoTexte.ortNochZu : null,
                 onTap: () => oeffnen(ort),
               ),
             // Die Rakete hinter den Ortskarten (AP6): Bei den drei Orten

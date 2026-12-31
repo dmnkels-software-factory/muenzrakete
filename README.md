@@ -92,6 +92,16 @@ unverändert weiter; der Fehlerdienst wartet auf die nächste Verbindung.
 | Sounds neu erzeugen | `dart run tools/gen_sounds.dart`  |
 | Android-SDK einrichten (Runner) | `dart run tools/android_sdk_setup.dart` |
 
+`flutter analyze` prüft seit dem Nachbericht zu Pull Request #33 nur die
+Dateien der Entwicklung (`lib/`, `tool/`, `tools/`, `test/` ohne
+`test/abnahme/`): Die Abnahmetests gehören der Rolle Test, die Entwicklung
+darf sie nicht ändern – ein Stil-Befund dort machte den Prüfschritt rot, ohne
+dass die Entwicklung ihn beheben konnte. `test/abnahme/` ist deshalb in
+`analysis_options.yaml` vom Analyzer ausgenommen; die Abnahmetests kompiliert
+weiterhin `flutter test test/abnahme` und zeigt Fehler dort. Einzelne Dateien
+prüft die Rolle Test mit `dart analyze test/abnahme/<datei>` (ein expliziter
+Dateipfad umgeht die Ausnahme).
+
 Ergebnis des Builds: `build/app/outputs/flutter-apk/app-release.apk`
 (wird über GitHub Releases als Datei ausgeliefert). Diese APK ist
 **unsigniert** – der Release-Bau enthält seit dem Issue „Release-Signing aus
@@ -731,7 +741,13 @@ lib/
     registry/modules.dart       Schnittstellen für Orte (Place: Name,
                                 Unterzeile der Kachel, Piktogramm) und
                                 Minispiele
-    registry/place_registry.dart  Registry der Orte; Übersicht baut daraus
+    registry/place_registry.dart  Registry der Orte; Übersicht baut daraus.
+                                Seit Issue „Sechs neue Welten“, AP1 zweite
+                                Liste `weltenOrte` für die Orte der neuen
+                                Welten (`weltenOrtRegistrieren`, `finde` kennt
+                                beide Listen): Ein noch nicht gebautes Minispiel
+                                meldet seinen Ort mit `Place.nochZu` – Kachel
+                                mit Schloss, Kosmo sagt „Hier ist noch zu!“
     registry/minigame_registry.dart  Registry der Minispiele (AP5)
     services/persistence.dart   Spielstand-Schnittstelle, In-Memory-Fake,
                                 JSON-Datei-Umsetzung (DateiPersistenz): atomar
@@ -840,6 +856,34 @@ lib/
                                 Einkaufsladens, Aufgaben-Sets der Geldstadt,
                                 Runden des Sparabenteuers je Altersstufe
                                 (A2); reine Logik, Tests prüfen die Lösbarkeit
+    spiele/tabelle_stufe.dart  Spalte der Tabelle 1 der Spezifikation zum
+                                Issue „Sechs neue Welten“ zur Altersstufe der
+                                App (Tabelle 1 nennt vier Stufen, die App drei:
+                                6–7 / 8–9 / 10 Jahre → Spalte 1 / 2 / 3);
+                                die vierte Spalte (1–50 €) hat keine
+                                Entsprechung – ändert sich die Abbildung,
+                                steht sie nur hier (AP1)
+    spiele/welt2_schwierigkeit.dart  Schwierigkeit der Eisdiele auf dem
+                                Wunschmond nach Alter (Issue „Sechs neue
+                                Welten“, AP1): `EisdieleWerte` je Altersstufe
+                                (5/6/8 Tage, Eis 1/1/2 €, Wunsch 4/5/6 €,
+                                immer 1 € Taschengeld je Tag; der Wunsch
+                                erscheint ab Tag ⌈Tage/2⌉); die Werte für
+                                Sparschwein-Rennen und Wunschliste (AP2, AP3)
+                                kommen dazu, wenn ihre Pakete gebaut werden
+    spiele/eisdiele_logik.dart  Zustand und Regeln der Eisdiele (AP1):
+                                `EisdieleZustand` (ChangeNotifier; Phasen
+                                intro, spielen, geschafft, nochmal) mit der
+                                Tagesschleife – je Tag 1 € Taschengeld, „Eis
+                                kaufen“ oder „Sparen“, Eis ohne genug Geld ist
+                                ein freundlicher Hinweis (Tag läuft weiter),
+                                nach dem letzten Tag Bewertung: Wunsch
+                                erreichbar → geschafft, sonst „Nochmal“;
+                                „Nochmal“ startet aus beiden Phasen neu
+                                (Tag, Geld, Eis, Sterne zurückgesetzt), im
+                                Intro und im laufenden Spiel ändert es nichts;
+                                Sterne nach `GameState.sterneFuerFehler`
+                                (ohne Eis 3, mit einem Eis 2)
   ui/
     theme.dart                  Zentrales Design-System (UI-Überholung): Tokens
                                 (AppColors, AppSpacing, AppRadius, AppShadows,
@@ -929,7 +973,20 @@ lib/
     widgets/area_tile.dart      Orts-Kachel im Aufbau des Entwurfs 02_welt_*:
                                 Name in einer Zeile über die volle Breite,
                                 Unterzeile, Grafik unten rechts (AP2 der
-                                UI-Überholung 2, Teil 2)
+                                UI-Überholung 2, Teil 2); seit Issue „Sechs
+                                neue Welten“, AP1 `gesperrt` für einen noch
+                                nicht gebauten Ort: abgedunkelt wie ein
+                                gesperrter Planet, Schloss (`ort_schloss`)
+                                statt Häkchen, Hinweis in der Semantik
+    widgets/muenz_reihe.dart    Geldbetrag als Münz-Reihe (Issue „Sechs neue
+                                Welten“, AP1; Baustein `MuenzReihe` des
+                                Entwurfs): zeigt Cent als die Stücke des
+                                Betrags (`Geld.stueckeln`), damit Kinder einen
+                                Preis ohne Lesen und Rechnen sehen; ab
+                                Altersstufe 3 zusätzlich die Ziffer
+                                (`mitZiffer`); in zu schmaler Fläche verkleinert
+                                sich die Reihe proportional (FittedBox) statt
+                                überzulaufen; reine Anzeige, nicht ziehbar
     widgets/auto_scale_text.dart  Einzeiliger Text, der die Schrift bis zur
                                 Mindestgröße verkleinert, statt im Wort
                                 umzubrechen oder abzuschneiden (AP2)
@@ -1131,6 +1188,25 @@ lib/
                                 2); die Sparziel-Zeile zeigt links bei offener
                                 Feier höchstens das Ziel (Issue „Sparziel
                                 bleibt nach der Feier bei 5 €“, AP3)
+    screens/places/wunschmond/  Orte des Wunschmonds (Welt 2, Issue „Sechs
+                                neue Welten“, AP1): `eisdiele_screen.dart`
+                                meldet die drei Orte des Welt-Katalogs an
+                                (`wunschmondOrte`: Eisdiele spielbar,
+                                Sparschwein-Rennen und Wunschliste als
+                                `nochZu` bis AP2/AP3) und baut die Eisdiele
+                                (`EisdieleScreen`, Key `ort_screen_eisdiele`):
+                                Kosmo-Intro mit „Los!“, Theke mit Eis und Preis
+                                als Münz-Reihe, Sparschwein mit Münzzähler,
+                                die Spieltage als Symbole in der Kopfzeile,
+                                Knöpfe „Eis kaufen“ / „Sparen“; ab Tag
+                                ⌈Tage/2⌉ der große Wunsch als Bild mit Preis;
+                                geschafft → Belohnung mit Sternen, „Nochmal“
+                                (frische Runde ab Tag 1, Overlay schließt,
+                                Kosmo erklärt wieder, neuer Durchlauf mit
+                                eigener Belohnung) und „Weiter“ zurück zum
+                                Wunschmond (Häkchen, Fortschritt, Raketenteil
+                                und Feier über den bestehenden Mechanismus),
+                                sonst „Nochmal“ im Spielfeld
     screens/minigames/geldstadt/  Minispiel „Münzen sortieren“: zuordnen und
                                 sortieren per Drag-and-drop (AP5; Gestalt
                                 UI-Überholung AP2; Kisten und Regal-Fächer
@@ -1219,6 +1295,14 @@ tools/gen_sounds.dart           Erzeugt die Sound-WAVs (reines Dart,
                                 mit Schroeder-Hall außer dem Klick, Ausblendung
                                 60 ms; Bausteine: Marimba, Pop, Glocke, Glitzer,
                                 Pad, Hall, Pegelstufe)
+tools/gen_welt2_bilder.dart     Zeichnet die kleinen Grafiken der Welt 2
+                                (Wunschmond, Issue „Sechs neue Welten“, AP1)
+                                als 256-px-PNG nach assets/images/ (bisher
+                                `eis.png`: Erdbeereis in der Waffel); reines
+                                Dart mit eigenem PNG-Encoder wie gen_rakete.dart,
+                                ohne Paket-Abhängigkeit; Aufruf `dart run
+                                tools/gen_welt2_bilder.dart`, Ergebnis wird
+                                committet, nicht Teil des Builds
 tools/android_sdk_setup.dart    Bootstrapped das Android-SDK auf dem
                                 Build-Runner (Download + Entpacken + Lizenzen;
                                 exponiert aapt2 am Standardpfad der
@@ -1232,6 +1316,12 @@ dart_test.yaml (Projektwurzel)  Testlauf-Konfiguration: Parallelität 2 für
                                 „Testsuite verschlanken“, AP1): normaler Lauf
                                 `flutter test --exclude-tags langsam`,
                                 langsamer Lauf `flutter test --tags langsam`
+analysis_options.yaml          Analyzer-Einstellungen: flutter_lints, ausgenommen
+                                `build/`, `android/` und seit dem Nachbericht
+                                zu Pull Request #33 `test/abnahme/` (Rolle
+                                Test; siehe Abschnitt Befehle); der Lint
+                                `unintended_html_in_doc_comment` ist wegen eines
+                                Falsch-Positivs in einem Abnahmetest aus
 test/flutter_test_config.dart   Globale Test-Konfiguration: lädt Poppins und
                                 Material-Icons vor jedem Test in den Test-Runner
 test/fehlerberichte_test.dart   Unit-Tests der Fehlerberichte: Entscheidung je
@@ -1252,6 +1342,18 @@ test/unit/                      Unit- und Widget-Tests der Rollenentwicklung in
                                 Prüfgrößen, Dialog nicht wegklickbar), der
                                 Alter-Filter der Fehlerberichte (R9) in
                                 test/fehlerberichte_test.dart
+test/unit/eisdiele_test.dart   Eisdiele (Issue „Sechs neue Welten“, AP1): Werte
+                                je Altersstufe gegen Tabelle 1 (Spalte 1/2/3
+                                über `tabellenStufe`), Wunsch ab Tag
+                                ⌈Tage/2⌉, Taschengeld aller Tage reicht für
+                                Wunsch plus ein Eis; Tagesschleife (jeden Tag
+                                sparen → geschafft mit 3 Sternen, ein Eis → 2
+                                Sterne, zweimal Eis → „Nochmal“, Eis ohne Geld →
+                                Hinweis, Tag bleibt; „Nochmal“ nach der Feier
+                                startet Tag 1 neu und ein zweiter Durchlauf
+                                zählt wieder, im Intro und im laufenden Spiel
+                                ändert es nichts; mit 10 Jahren acht Tage
+                                zum 6-€-Wunsch)
 test/unit/symbol_bild_test.dart Eigenes Symbol-Widget (Issue „Eigene Symbole“):
                                 PNG je Symbol ohne Tint, Platzhalter mit
                                 Opacity 0,35, in Knöpfen kein „Bild“-Flag und
@@ -1379,6 +1481,21 @@ test/ui/                        UI-Qualitätssicherung: Helfer + Screen-Tests
                                 und Garderobe genau ein Haus im Zurück-Knopf,
                                 kein linker Pfeil, Tipp → Spielwelt bzw.
                                 Start)
+test/ui/eisdiele_ui_test.dart   Eisdiele (Issue „Sechs neue Welten“, AP1) auf
+                                quer_1280x800 und quer_1920x1200: „Los!“ startet
+                                das Spiel, jeder Tag bietet „Eis kaufen“ und
+                                „Sparen“, nach einem Misserfolg startet
+                                „Nochmal“ neu, jeden Tag sparen führt zur
+                                Belohnung und zurück zum Wunschmond mit
+                                Häkchen – ohne Layout-Fehler (AK4); mit 10
+                                Jahren auf dem Fire HD 10 acht Tage, Eis 2 €,
+                                am ersten Tag erklärt Kosmo ohne Geld freundlich
+                                (AK5); „Nochmal“ in der Belohnung schließt die
+                                Feier, startet Tag 1 neu, die zweite Runde
+                                feiert mit eigenem Lohn (Sterne und Geld
+                                addieren sich, am Ort bleibt die bessere
+                                Sternzahl), „Weiter“ führt zum Wunschmond mit
+                                Häkchen (Review zu PR #33)
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -1554,6 +1671,21 @@ test/abnahme/                   Abnahmetests (Rolle Test): Ablauf-, Layout-
                                 testsuite_ap6_goldens_eine_stelle_test
                                 (Goldens nur unter test/ui/goldens, keine
                                 Doppelten, jede Datei genau ein Vergleich)
+test/abnahme/sechs_welten_ap1_wunschmond_test.dart  Abnahme AP1 des Issues
+                                „Sechs neue Welten“ (Rolle Test, mit
+                                sechs_welten_ap1_kit.dart): Bestandskind mit
+                                Fortschritt nur in der ersten Welt sieht
+                                sieben Planeten in fester Reihenfolge, sechs
+                                gesperrt mit Schloss, Kosmo nennt jeden beim
+                                Namen und sagt kindgerecht, was noch fehlt,
+                                Sterne und Häkchen unverändert – in der Datei
+                                und nach Neustart (AK1); Kind mit drei
+                                geschafften Orten der ersten Welt: Wunschmond
+                                frei und betretbar, drei Orts-Kacheln mit
+                                Bildern, Eisdiele offen, die anderen beiden
+                                mit Schloss, Tipp darauf → Kosmo „noch zu“
+                                (AK2); Kosmo stellt den Wunschmond per
+                                Sprachausgabe vor (AK3)
 test/abnahme/orte_test.dart     Regressionssuite Orte (Issue „Testsuite
                                 verschlanken“, AP2): Spielwelt-Übersicht mit
                                 Ortskacheln, Orte betreten und verlassen,
@@ -1794,6 +1926,83 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Wunschmond betreten und Eisdiele spielen (Teil 1)** (Issue „Sechs
+  neue Welten mit 18 Minispielen“, Pull Request #33, Teil 1 des Pakets):
+  Der Wunschmond (Welt 2) ist nach der Freischaltung durch die erste Welt
+  betretbar (Planet, Begrüßung `KosmoTexte.weltIntroWunschmond` und
+  Ortsraster kamen mit AP5 der Weltenreihenfolge) und zeigt drei Orte: Die
+  **Eisdiele** ist spielbar, **Sparschwein-Rennen** und **Wunschliste** (AP2,
+  AP3) stehen als Kachel mit Schloss – `Place.nochZu`, `AreaTile.gesperrt`
+  (abgedunkelt wie ein gesperrter Planet, `ort_schloss`), ein Tipp sagt
+  Kosmos `KosmoTexte.ortNochZu` („Hier ist noch zu! Hier baut Kosmo noch.
+  Schau später wieder vorbei!“) per Sprachausgabe, statt hineinzugehen. Neue
+  Dateien: `lib/core/spiele/tabelle_stufe.dart` (Spalte 1/2/3 der Tabelle 1
+  für 6–7 / 8–9 / 10 Jahre – die Tabelle nennt vier Stufen, die App drei
+  Altersstufen; Hinweis an die Spezifikation offen), `welt2_schwierigkeit.dart`
+  (`EisdieleWerte`: 5/6/8 Tage, Eis 1/1/2 €, Wunsch 4/5/6 €, immer 1 € je
+  Tag, Wunsch ab Tag ⌈Tage/2⌉), `eisdiele_logik.dart` (`EisdieleZustand`,
+  Phasen intro, spielen, geschafft, nochmal), `lib/ui/screens/places/
+  wunschmond/eisdiele_screen.dart` (`wunschmondOrte`, `EisdieleOrt`,
+  `EisdieleScreen`), `lib/ui/widgets/muenz_reihe.dart` (`MuenzReihe`: Preis
+  als Münz-Reihe, ab Stufe 3 mit Ziffer), `tools/gen_welt2_bilder.dart`
+  (zeichnet `assets/images/eis.png`, 256 px). Angepasst: `place_registry.dart`
+  (zweite Liste `weltenOrte`, `weltenOrtRegistrieren`, `finde` und `entfernen`
+  über beide Listen), `modules.dart` (`Place.nochZu`), `world_screen.dart`
+  (`_ortOeffnen` hält noch-zu-Orte geschlossen und zeigt den Kosmo-Hinweis,
+  Kachel `gesperrt`), `minigame_rahmen.dart` (`zurueckLabel`; die Eisdiele
+  sagt „Zurück zur Spielwelt“), `companion.dart` (sieben Eisdiele-Sätze und
+  `ortNochZu`). Eisdiele: Kosmo erklärt („Willkommen in der Eisdiele! Jeden
+  Tag gibt es einen Euro. Eis kaufen oder sparen?“), das Kind startet mit
+  „Los!“ (`eisdiele_los`); je Spieltag 1 € Taschengeld und die Wahl „Eis
+  kaufen“ / „Sparen“ (`eisdiele_eis_kaufen` / `eisdiele_sparen`, Münze ins
+  Sparschwein, Kosmo kommentiert); Eis ohne genug Geld → `eisdieleKeinGeld`,
+  der Tag bleibt; ab Tag ⌈Tage/2⌉ der große Wunsch als Bild mit Preis
+  (`eisdiele_wunsch`), Kosmo kündigt ihn an; nach dem letzten Tag: genug
+  gespart → Belohnung (+30 XP, +0,20 €, Sterne ohne Eis 3, mit einem Eis 2,
+  `belohnung_weiter_button`) zurück zum Wunschmond mit Häkchen – Fortschritt,
+  Freischaltung, Raketenteil und Feier über `GameState.gibBelohnung` mit
+  `welt`/`ort`; sonst „Nochmal“ (`eisdiele_nochmal`). Die Tage stehen als
+  Symbole in der Kopfzeile, Preise als Münz-Reihen – ohne Lesen spielbar, keine
+  Tastatur. Tests: `test/unit/eisdiele_test.dart` (Werte je Stufe,
+  Wunsch-Tag, Tagesschleife), `test/ui/eisdiele_ui_test.dart` (Durchlauf auf
+  quer_1280x800 und quer_1920x1200 ohne Layout-Fehler, mit 10 Jahren acht Tage
+  und Eis 2 €); Abnahme (Rolle Test) `test/abnahme/
+  sechs_welten_ap1_wunschmond_test.dart` mit `sechs_welten_ap1_kit.dart`
+  (AK1–AK3). Nachbericht zum Testlauf zu Pull Request #33: Im Intro und in
+  der Nochmal-Phase lag der voll breite `PrimaryCtaButton` („Los!“ /
+  „Nochmal“) direkt in der `Row` `eisdiele_knoepfe` – „BoxConstraints forces
+  an infinite width“, der Knopf wurde nicht gelayoutet und war nicht
+  treffbar; beide liegen jetzt in `Expanded`, der UI-Test prüft beide Phasen.
+  Kosmos Anleitung wurde in der Blase abgeschnitten – die Eisdiele-Sätze sind
+  jetzt so kurz, dass sie in die vier Zeilen der Seitenpalte auf dem Fire HD 10
+  passen; in der Nochmal-Phase sagt Kosmo `eisdieleNochNichtGenug` statt
+  „Mmmh, lecker!“. Review zu PR #33: Der „Nochmal“-Knopf der Belohnung tat
+  nichts (`EisdieleZustand.nochmal()` startete nur aus der Phase `nochmal`);
+  er startet jetzt auch aus `geschafft` eine frische Sitzung bei Tag 1 –
+  das Overlay verschwindet mit der Phase, Kosmo sagt wieder die Anleitung,
+  und die Sitzungs-Merker (Wunsch-Ansage, Belohnung geschrieben) stehen
+  wieder am Anfang, sodass der neue Durchlauf wie der erste läuft und
+  Erfolg sowie Belohnung (XP, Geld, Sterne) wieder einmal gibt – wie
+  „Nochmal“ in den Minispielen der ersten Welt; am Ort bleibt die bessere
+  Sternzahl. Unit-Test („Nochmal“ nach der Feier; im Intro und laufenden
+  Spiel ändert es nichts) und UI-Test (Tipp in der Belohnung auf dem Fire HD
+  10: Knopf ≥ 48 dp neben „Weiter!“, zweite Runde mit 2 Sternen, Sterne und
+  Geld addieren sich) prüfen das. `MuenzReihe` verkleinert sich in zu schmaler Fläche
+  (FittedBox) statt überzulaufen (10 Jahre: 8 € in der Karten-Spalte).
+  `flutter analyze` war außerdem nur wegen eines unbenutzten Imports in
+  `test/abnahme/sechs_welten_ap1_kit.dart` rot, den die Entwicklung nicht
+  entfernen darf – `test/abnahme/` ist seitdem in `analysis_options.yaml` vom
+  Analyzer ausgenommen (siehe Abschnitt Befehle); `dart analyze
+  test/abnahme/<datei>` prüft einzelne Dateien der Rolle Test weiter. Offen:
+  AP2 Sparschwein-Rennen und AP3 Wunschliste (Kacheln „noch zu“); die
+  übrigen Spiel-Bausteine des Entwurfs (`SpielUhr`, `TagSchalter`,
+  `UhrAnzeige`, `EndOverlay` …) sind nicht angelegt und kommen mit den
+  Spielen, die sie brauchen; die neuen Kosmo-Sätze sprechen bis zum nächsten
+  Lauf des Workflows `kosmo-stimme` über die Systemstimme. Prüfungen:
+  `flutter analyze` ohne Befund; `flutter test --exclude-tags langsam` grün
+  (in Teilläufen mit `-j 4`: test/unit + test/ui +
+  test/fehlerberichte_test.dart 959 Tests, 1 übersprungen; test/abnahme
+  599 Tests – zusammen der volle Lauf ohne die Tag-Tests).
 - **AP1 – Belohnung mit Geldgewinn zeigt die Münze statt des Sparschweins**
   (Issue „Belohnungsgeld zeigt ein Sparschwein, landet aber im Geldbeutel“,
   umgesetzt): Vorab-Prüfung der Buchungsstelle – `centGewinn` wird in

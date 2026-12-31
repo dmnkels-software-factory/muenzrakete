@@ -27,6 +27,13 @@ abstract class Place {
   /// Piktogramm der Ortskarte: auch ohne Lesekenntnisse verständlich.
   Widget get pictogram;
 
+  /// Ist der Ort noch zu? `true` für einen Ort, dessen Minispiel erst mit
+  /// einem späteren Paket kommt (Issue „Sechs neue Welten …“, AP1: die
+  /// Orte des Wunschmonds neben der Eisdiele). Die Übersicht zeigt seine
+  /// Kachel mit Schloss, und Kosmo sagt beim Antippen, dass hier noch zu
+  /// ist – der Ort bleibt sichtbar, ist aber erkennbar noch nicht spielbar.
+  bool get nochZu => false;
+
   /// Baut den Screen des Orts.
   Widget buildScreen(BuildContext context);
 }
