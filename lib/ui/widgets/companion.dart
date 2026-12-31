@@ -218,6 +218,24 @@ class KosmoTexte {
   static const String eisdieleNochNichtGenug =
       'Noch nicht genug für den Wunsch! Versuch es nochmal und kauf weniger Eis.';
 
+  /// Sparschwein-Rennen auf dem Wunschmond (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP2): Kosmo erklärt das Rennen (Vorlage des Konzept-
+  /// Entwurfs: „Spar so viel du kannst! Jeder Euro lässt deine Rakete
+  /// wachsen.“), begleitet die Stationen und bewertet das Ende – kurz genug
+  /// für die vier Zeilen der Seitenpalte auf dem Fire HD 10, ohne Vorwurf.
+  static const String rennenAnleitung =
+      'Willkommen zum Rennen! Spar deine Münzen – jeder Euro lässt deine Rakete wachsen.';
+  static const String rennenGespart =
+      'Gut gespart! Die Münze ist im Schwein, deine Rakete ist gewachsen.';
+  static const String rennenAusgegeben =
+      'Die Münze ist ausgegeben. Deine Rakete bleibt, wie sie ist.';
+  static const String rennenGeschafft =
+      'Juhu! Dein Sparschwein ist voll, die Rakete hebt ab!';
+  static const String rennenZeitUm =
+      'Die Zeit ist um! Versuch es nochmal und spar ein bisschen schneller.';
+  static const String rennenNichtGenug =
+      'Noch nicht genug im Schwein! Versuch es nochmal und gib weniger aus.';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

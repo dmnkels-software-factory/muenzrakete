@@ -7,11 +7,21 @@ import 'symbol_bild.dart';
 
 /// Geldbetrag als Münz-Reihe (Issue „Sechs neue Welten mit 18 Minispielen“,
 /// Entwurf Abschnitt 2 – Baustein `MuenzReihe`): Zeigt [cent] als die Geldstücke
-/// des Betrags ([Geld.stueckeln], große Werte zuerst), damit Kinder einen Preis
-/// **ohne Lesen und ohne Rechnen** sehen – ein Euro ist eine Münze, zwei Euro
-/// zwei. Ab Altersstufe 3 steht daneben zusätzlich die Ziffer ([mitZiffer]),
-/// für die älteren Kinder. Ein Betrag von 0 zeigt einen leeren Stern als
-/// Platzhalter („noch nichts“), damit die Reihe ihre Höhe behält.
+/// des Betrags, damit Kinder einen Preis **ohne Lesen und ohne Rechnen** sehen.
+/// Die Stückelung hängt von der Altersstufe ab (Tabelle 1):
+///
+/// - **Stufen 1–2** ([einEuroStuecke]): Jeder ganze Euro ist ein eigenes
+///   1-€-Stück ([Geld.stueckelnZaehlbar]) – ein Euro ist eine Münze, zwei Euro
+///   zwei; Ziel, Preis und Gespartes bestehen aus gleich großen Stücken und
+///   lassen sich zählen (Review zu PR #35: Ein 2-€-Stück am Ziel sah aus wie
+///   die 1 € an der Station).
+/// - **ab Stufe 3** (Standard): die größte Münze zuerst ([Geld.stueckeln],
+///   2 € als ein Stück) und daneben zusätzlich die Ziffer ([mitZiffer]) für
+///   die älteren Kinder.
+///
+/// 50 ct bleibt in beiden Fällen die halbe Münze. Ein Betrag von 0 zeigt einen
+/// leeren Stern als Platzhalter („noch nichts“), damit die Reihe ihre Höhe
+/// behält.
 ///
 /// Die Stücke sind reine Anzeige (nicht ziehbar, ≥ [groesse]); die Höhe der
 /// Reihe ist [groesse], die Breite folgt der Anzahl der Stücke. Ist die Fläche
@@ -25,6 +35,7 @@ class MuenzReihe extends StatelessWidget {
     this.groesse = 40,
     this.mitZiffer = false,
     this.zifferStil,
+    this.einEuroStuecke = false,
   });
 
   /// Betrag in Cent (0 oder positiv).
@@ -40,6 +51,14 @@ class MuenzReihe extends StatelessWidget {
   /// Textstil der Ziffer; `null` → [AppText.titel].
   final TextStyle? zifferStil;
 
+  /// Stückelung der Stufen 1–2 (Tabelle 1; `tabellenStufe < 3`): `true` →
+  /// jeder ganze Euro ist ein eigenes 1-€-Stück ([Geld.stueckelnZaehlbar],
+  /// Ziel 2 € als zwei Münzen), damit das Kind Ziel, Preis und Gespartes zählen
+  /// kann; `false` (Standard) → die größte Münze zuerst ([Geld.stueckeln],
+  /// 2 € als ein Stück) – die Stückelung ab Stufe 3, wo die Ziffer
+  /// ([mitZiffer]) daneben steht.
+  final bool einEuroStuecke;
+
   /// Der Betrag kurz als Text: ganze Euro als „2 €“, sonst mit Komma
   /// („1,50 €“) – über [Geld.anzeigen], nur ohne“,00“.
   static String kurz(int cent) {
@@ -48,9 +67,14 @@ class MuenzReihe extends StatelessWidget {
     return Geld.anzeigen(cent);
   }
 
+  /// Die Geldstücke, die die Reihe für [cent] zeigt – je nach [einEuroStuecke]
+  /// die zählbare oder die Standard-Stückelung (große Werte zuerst).
+  List<int> get stuecke =>
+      einEuroStuecke ? Geld.stueckelnZaehlbar(cent) : Geld.stueckeln(cent);
+
   @override
   Widget build(BuildContext context) {
-    final stuecke = Geld.stueckeln(cent);
+    final stuecke = this.stuecke;
     final Widget reihe = stuecke.isEmpty
         ? SymbolBild(
             Symbol.sternLeer,

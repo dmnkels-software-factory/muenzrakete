@@ -106,7 +106,8 @@ void main() {
       Geld.stueckeln(400),
       reason:
           'Die Reihe zeigt die Stücke des Betrags wie MuenzReihe sie '
-          'wählt (4 € = zwei 2-€-Stücke) – zählbar ohne Rechnen.',
+          'wählt – Standard (ab Stufe 3): größte Münze zuerst, 4 € als zwei '
+          '2-€-Stücke; ohne Ziffer, weil mitZiffer hier nicht gesetzt ist.',
     );
     expect(
       muenzen.fold(0, (summe, m) => summe + m.cent),
@@ -133,6 +134,64 @@ void main() {
       bild.bottom <= reihe.top,
       isTrue,
       reason: 'Das Bild steht über der Münz-Reihe ($bild über $reihe).',
+    );
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'Kein Layout-Fehler (kein Überlauf).',
+    );
+  });
+
+  testWidgets('PreisSchild reicht einEuroStuecke an die Münz-Reihe durch: '
+      '4 € in Stufe 1 als vier 1-€-Stücke, Summe 4 €, ohne Ziffer (Review '
+      'PR #35)', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: const Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 300,
+              height: 260,
+              child: PreisSchild(
+                key: Key('wunsch'),
+                kind: SymbolBild(Symbol.geschenk, groesse: 112),
+                preis: 400,
+                einEuroStuecke: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final karte = find.byKey(const Key('wunsch'));
+    final muenzen = muenzenIn(karte, tester);
+    expect(
+      muenzen.map((m) => m.cent).toList(),
+      [100, 100, 100, 100],
+      reason:
+          'Mit einEuroStuecke (Stufen 1–2) zeigt die Karte jeden Euro als '
+          'eigenes 1-€-Stück – zählbar ohne Wertzahl zu lesen.',
+    );
+    expect(
+      muenzen.fold(0, (summe, m) => summe + m.cent),
+      400,
+      reason: 'Die Stücke ergeben zusammen unverändert den Preis.',
+    );
+    expect(
+      find.byKey(const Key('muenz_4')),
+      findsNothing,
+      reason: 'Kein fünftes Stück.',
+    );
+    expect(
+      find.descendant(
+        of: karte,
+        matching: find.byKey(const Key('muenz_reihe_ziffer')),
+      ),
+      findsNothing,
+      reason: 'Ohne mitZiffer steht keine Ziffer da.',
     );
     expect(
       tester.takeException(),

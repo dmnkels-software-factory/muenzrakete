@@ -7,11 +7,12 @@ import 'muenz_reihe.dart';
 /// Abschnitt 2 – Baustein `PreisSchild`): Eine Glas-Karte mit einem Bild
 /// (Piktogramm der Ware oder des Wunschs) und darunter dem Preis als
 /// [MuenzReihe] – ohne Lesen und ohne Rechnen ablesbar; ab Altersstufe 3 steht
-/// daneben zusätzlich die Ziffer ([mitZiffer]). Ohne [preis] (oder mit 0)
-/// steht unten der Platzhalter „noch nichts“ (leerer Stern), damit die Karte
-/// dieselbe Höhe behält wie ihre Nachbarn – so ist z. B. der noch verborgene
-/// große Wunsch in der Eisdiele als Platzhalter erkennbar, ohne zu verraten,
-/// was er ist.
+/// daneben zusätzlich die Ziffer ([mitZiffer]), in den Stufen 1–2 ist jeder
+/// ganze Euro ein eigenes 1-€-Stück ([einEuroStuecke]). Ohne [preis] (oder mit
+/// 0) steht unten der Platzhalter „noch nichts“ (leerer Stern), damit die
+/// Karte dieselbe Höhe behält wie ihre Nachbarn – so ist z. B. der noch
+/// verborgene große Wunsch in der Eisdiele als Platzhalter erkennbar, ohne zu
+/// verraten, was er ist.
 ///
 /// Reine Anzeige, kein Touch-Ziel. Die Karte füllt die Breite ihres Eltern
 /// (in einer Reihe: [Expanded]); ihr Bild steht mit [Flexible] in der Mitte,
@@ -26,6 +27,7 @@ class PreisSchild extends StatelessWidget {
     required this.kind,
     this.preis,
     this.mitZiffer = false,
+    this.einEuroStuecke = false,
   });
 
   /// Bild oder Piktogramm (flexibel in der Höhe, vollständig eingesetzt).
@@ -36,6 +38,11 @@ class PreisSchild extends StatelessWidget {
 
   /// Zeigt den Preis zusätzlich als Ziffer (ab Altersstufe 3).
   final bool mitZiffer;
+
+  /// Stückelung der Stufen 1–2 (Tabelle 1; `tabellenStufe < 3`): jeder ganze
+  /// Euro als eigenes 1-€-Stück, damit das Kind den Preis zählen kann –
+  /// durchgereicht an [MuenzReihe.einEuroStuecke].
+  final bool einEuroStuecke;
 
   /// Schlüssel der Münz-Reihe des Preises (für Tests und Layout-Prüfungen).
   static const Key muenzReihe = Key('preis_schild_muenzen');
@@ -59,7 +66,12 @@ class PreisSchild extends StatelessWidget {
           children: [
             Flexible(child: kind),
             const SizedBox(height: AppSpacing.s8),
-            MuenzReihe(key: muenzReihe, cent: preis ?? 0, mitZiffer: mitZiffer),
+            MuenzReihe(
+              key: muenzReihe,
+              cent: preis ?? 0,
+              mitZiffer: mitZiffer,
+              einEuroStuecke: einEuroStuecke,
+            ),
           ],
         ),
       ),

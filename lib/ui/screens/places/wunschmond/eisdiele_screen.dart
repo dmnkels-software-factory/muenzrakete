@@ -15,17 +15,19 @@ import '../../../routes.dart';
 import '../../../theme.dart';
 import '../../../widgets/coin.dart';
 import '../../../widgets/companion.dart';
+import '../../../widgets/entscheid_knopf.dart';
 import '../../../widgets/minigame_rahmen.dart';
 import '../../../widgets/preis_schild.dart';
 import '../../../widgets/primary_cta_button.dart';
 import '../../../widgets/reward.dart';
 import '../../../widgets/sparschwein.dart';
 import '../../../widgets/symbol_bild.dart';
+import 'sparschwein_rennen_screen.dart';
 
 /// Die drei Orte des Wunschmonds (Welt 2; Issue „Sechs neue Welten mit 18
-/// Minispielen“, AP1) in der Reihenfolge des Welt-Katalogs: die Eisdiele ist
-/// spielbar, Sparschwein-Rennen und Wunschliste kommen mit AP2 und AP3 –
-/// ihre Kacheln stehen schon da, erkennbar noch zu ([Place.nochZu]).
+/// Minispielen“, AP1 und AP2) in der Reihenfolge des Welt-Katalogs: Eisdiele
+/// und Sparschwein-Rennen sind spielbar, die Wunschliste kommt mit AP3 –
+/// ihre Kachel steht schon da, erkennbar noch zu ([Place.nochZu]).
 const List<Place> wunschmondOrte = [
   EisdieleOrt(),
   SparschweinRennenOrt(),
@@ -61,38 +63,6 @@ class EisdieleOrt extends Place {
 
   @override
   Widget buildScreen(BuildContext context) => const EisdieleScreen();
-}
-
-/// Ort „Sparschwein-Rennen“ (AP2): schon sichtbar, noch zu.
-class SparschweinRennenOrt extends Place {
-  const SparschweinRennenOrt();
-
-  @override
-  String get id => 'sparschweinRennen';
-
-  @override
-  String get name => 'Sparschwein-Rennen';
-
-  @override
-  String get unterzeile => 'Rakete wächst mit';
-
-  @override
-  bool get nochZu => true;
-
-  /// Schwein mit Rakete – ohne Lesen erkennbar um was es geht.
-  @override
-  Widget get pictogram => const Row(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      SymbolBild(Symbol.rakete, groesse: 56),
-      SizedBox(width: AppSpacing.s4),
-      Sparschwein(size: 110, mitMuenze: false),
-    ],
-  );
-
-  @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Ort „Wunschliste“ (AP3): schon sichtbar, noch zu.
@@ -134,8 +104,10 @@ class WunschlisteOrt extends Place {
 /// den bestehenden Mechanismus); sonst bietet Kosmo „Nochmal“ an. In beiden
 /// Fällen startet „Nochmal“ eine frische Sitzung bei Tag 1 – in der Belohnung
 /// über den „Nochmal“-Knopf des Overlays. Alle Erklärungen spricht Kosmo
-/// ([KosmoTexte.eisdiele…]); Beträge stehen nur als Münz-Reihen da, ab der
-/// dritten Stufe zusätzlich als Ziffer.
+/// ([KosmoTexte.eisdiele…]); Beträge stehen nur als Münz-Reihen da: In den
+/// Stufen 1–2 ist jeder ganze Euro ein eigenes 1-€-Stück (Eis, Wunsch und
+/// Gespartes als gleich große Münzen – zählbar), ab der dritten Stufe die
+/// größte Münze zusätzlich als Ziffer.
 ///
 /// Aufbau im [MinigameRahmen]: Kopfzeile mit Zurück-Kreis (zur Spielwelt)
 /// und der Tages-Reihe als Fortschritts-Chip; Spielfeld mit Eis-Theke,
@@ -166,6 +138,13 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
   /// Zahlen ab der dritten Stufe neben den Münz-Reihen (Spezifikation).
   late final bool _mitZiffer;
 
+  /// Stückelung der Stufen 1–2 (Tabelle 1, „gezählt, nicht gerechnet“): Jeder
+  /// ganze Euro ist ein eigenes 1-€-Stück – Eis, Wunsch und Gespartes als
+  /// gleich große Münzen –, damit das Kind Preise und Schwein zählen kann
+  /// (Review zu PR #35). Ab Stufe 3 (`_mitZiffer`) die größte Münze mit
+  /// Ziffer.
+  late final bool _einEuroStuecke;
+
   bool _gestartet = false;
 
   /// Kosmos aktueller Satz und die Nummer des letzten Ereignisses (jede
@@ -190,6 +169,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
         ZustandScope.maybeOf(context)?.schwierigkeit ??
         schwierigkeitsProfil(null);
     _mitZiffer = tabellenStufe(profil.stufe) >= 3;
+    _einEuroStuecke = tabellenStufe(profil.stufe) < 3;
     _spiel = EisdieleZustand(werte: EisdieleRegeln.fuer(profil.stufe))
       ..addListener(_beimSpiel);
   }
@@ -405,6 +385,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
           ),
           preis: _spiel.werte.eisCent,
           mitZiffer: _mitZiffer,
+          einEuroStuecke: _einEuroStuecke,
         ),
       ),
       const SizedBox(width: AppSpacing.s12),
@@ -415,6 +396,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
                 kind: const SymbolBild(Symbol.geschenk, groesse: 112),
                 preis: _spiel.werte.wunschCent,
                 mitZiffer: _mitZiffer,
+                einEuroStuecke: _einEuroStuecke,
               )
             : const PreisSchild(
                 key: Key('eisdiele_wunsch_platzhalter'),
@@ -434,6 +416,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
           ),
           preis: _spiel.gespartCent,
           mitZiffer: _mitZiffer,
+          einEuroStuecke: _einEuroStuecke,
         ),
       ),
     ],
@@ -462,7 +445,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
     ],
     EisdielePhase.spielen => [
       Expanded(
-        child: _EntscheidKnopf(
+        child: EntscheidKnopf(
           key: const Key('eisdiele_eis_kaufen'),
           label: 'Eis kaufen',
           bild: Image.asset(
@@ -476,7 +459,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
       ),
       const SizedBox(width: AppSpacing.s16),
       Expanded(
-        child: _EntscheidKnopf(
+        child: EntscheidKnopf(
           key: const Key('eisdiele_sparen'),
           label: 'Sparen',
           bild: const Sparschwein(size: 72, mitMuenze: false),
@@ -506,62 +489,6 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
       key: const Key('eisdiele_knoepfe'),
       height: AppTouch.ziehObjekt,
       child: Row(children: knopfe),
-    );
-  }
-}
-
-/// Großer Entscheidungs-Knopf mit Bild und Wort (ohne Lesen verständlich),
-/// mindestens [AppTouch.ziehObjekt] hoch – die Hälfte der Spielfeldbreite.
-class _EntscheidKnopf extends StatelessWidget {
-  const _EntscheidKnopf({
-    super.key,
-    required this.label,
-    required this.bild,
-    required this.onTap,
-  });
-
-  final String label;
-  final Widget bild;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: AppColors.aktion,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.button)),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: const BorderRadius.all(
-            Radius.circular(AppRadius.button),
-          ),
-          child: SizedBox(
-            height: AppTouch.ziehObjekt,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(child: bild),
-                  const SizedBox(width: AppSpacing.s12),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.fliessFett.copyWith(
-                        color: AppColors.aktionText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
