@@ -335,8 +335,12 @@ void main() {
     },
   );
 
+  // Seit AP3 („Wunschliste mit Sparziel“) sind alle drei Orte des Wunschmonds
+  // spielbar: Die Prüfung „Wunschliste noch zu (Schloss, Kosmo-Hinweis)“ des
+  // AP1-Stands entfällt; geprüft wird, dass alle drei offen sind und sich
+  // öffnen – ohne Lesen erkennbar bleibt jedes der drei Kachel-Bilder.
   testWidgets(
-    'AK2: Kind, das alle drei Orte der ersten Welt mindestens einmal geschafft hat (Spielstand auf dem Gerät), öffnet die Übersicht auf dem Fire HD 10: Der Wunschmond ist freigeschaltet (kein Schloss) und betretbar – tippt das Kind ihn an, zeigt er drei Orte als große Kacheln mit Bildern (Eisdiele, Sparschwein-Rennen, Wunschliste), jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; die Eisdiele und das Sparschwein-Rennen sind offen (kein Schloss, nicht abgedunkelt) und öffnen sich auf einen Tipp, die Wunschliste ist ohne Lesen als noch zu erkennbar (abgedunkelt mit Schloss), und ihr Tipp führt nicht hinein, sondern Kosmo sagt kindgerecht, dass hier noch zu ist; die fünf Planeten hinter dem Wunschmond bleiben gesperrt',
+    'AK2: Kind, das alle drei Orte der ersten Welt mindestens einmal geschafft hat (Spielstand auf dem Gerät), öffnet die Übersicht auf dem Fire HD 10: Der Wunschmond ist freigeschaltet (kein Schloss) und betretbar – tippt das Kind ihn an, zeigt er drei Orte als große Kacheln mit Bildern (Eisdiele, Sparschwein-Rennen, Wunschliste), jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; alle drei Orte sind offen (kein Schloss, nicht abgedunkelt) und öffnen sich auf einen Tipp; die fünf Planeten hinter dem Wunschmond bleiben gesperrt',
     (tester) async {
       final lauf = Ap5Lauf.starten(tester);
       final waechter = LayoutWaechter();
@@ -431,7 +435,9 @@ void main() {
       // Pakets (höchstens 12 werden gezeigt) sichtbar sind.
       await lauf.fotografieren('ap1-0-3-wunschmond-betreten-drei-orte');
 
-      // 3. Ohne Lesen erkennbar, was offen und was noch zu ist.
+      // 3. Ohne Lesen erkennbar, was offen ist: alle drei Orte – die Eisdiele,
+      //    das Sparschwein-Rennen (seit AP2) und die Wunschliste (seit AP3) –
+      //    ohne Schloss und nicht abgedunkelt.
       double abdunklung(String ort) => tester
           .widget<Opacity>(
             find.descendant(
@@ -440,9 +446,7 @@ void main() {
             ).first,
           )
           .opacity;
-      // Offen sind die Eisdiele und – seit AP2 – das Sparschwein-Rennen; nur
-      // die Wunschliste (AP3) ist noch zu.
-      for (final ort in const ['eisdiele', 'sparschweinRennen']) {
+      for (final ort in wunschmondOrte) {
         expect(
           find.descendant(
             of: lauf.ortKachel(ort),
@@ -453,65 +457,9 @@ void main() {
         );
         expect(abdunklung(ort), 1.0, reason: '$wo: „$ort“ ist nicht abgedunkelt.');
       }
-      for (final ort in const ['wunschliste']) {
-        expect(
-          find.descendant(
-            of: lauf.ortKachel(ort),
-            matching: find.byKey(const Key('ort_schloss')),
-          ),
-          findsOneWidget,
-          reason: '$wo: „$ort“ trägt ein Schloss – ohne Lesen als noch zu '
-              'erkennbar.',
-        );
-        expect(
-          abdunklung(ort),
-          lessThan(0.8),
-          reason: '$wo: „$ort“ ist abgedunkelt (erkennbar gesperrt).',
-        );
-      }
 
-      // 4. Ein Tipp auf einen noch zugeordneten Ort führt nicht hinein;
-      //    Kosmo sagt kindgerecht, dass hier noch zu ist.
-      final zuvor = lauf.gesprochen.length;
-      await lauf.tippen('ort_karte_wunschliste');
-      final hinweis = lauf.blasenText();
-      expect(
-        lauf.gesprochen.length,
-        zuvor + 1,
-        reason: '$wo: Kosmo antwortet auf den Tipp mit einem Satz.',
-      );
-      expect(
-        lauf.zuletztGesprochen(),
-        hinweis,
-        reason: '$wo: Kosmo sagt per Sprachausgabe, was in der Blase steht.',
-      );
-      expect(
-        hinweis.toLowerCase(),
-        contains('noch'),
-        reason: '$wo: Kosmo sagt kindgerecht, dass dieser Ort noch nicht '
-            'spielbar ist (Satz: „$hinweis“).',
-      );
-      expect(
-        hinweisIstSauber(hinweis),
-        isTrue,
-        reason: '$wo: Der Hinweis ist ohne Vorwurf (Satz: „$hinweis“).',
-      );
-      lauf.pruefeBlaseVollstaendig(wo);
-      expect(
-        spielScreens(),
-        findsNothing,
-        reason: '$wo: Der Tipp hat kein Spiel geöffnet.',
-      );
-      for (final ort in wunschmondOrte) {
-        expect(
-          lauf.ortKachel(ort),
-          findsOneWidget,
-          reason: '$wo: Nach dem Tipp stehen die drei Orte weiter da ($ort).',
-        );
-      }
-
-      // 5. Die Eisdiele und das Sparschwein-Rennen öffnen sich; der
-      //    Zurück-Pfeil führt jeweils zurück zu den drei Orten.
+      // 4. Die drei Spiele öffnen sich; der Zurück-Pfeil führt jeweils zurück
+      //    zu den drei Orten.
       await lauf.eisdieleOeffnen(wo: wo);
       await lauf.tippen('spiel_zurueck_button');
       expect(
@@ -525,6 +473,19 @@ void main() {
         findsOneWidget,
         reason: '$wo: Ein Tipp auf das Sparschwein-Rennen öffnet das Spiel '
             '(seit AP2 spielbar).',
+      );
+      await lauf.tippen('spiel_zurueck_button');
+      expect(
+        find.text('Wunschmond'),
+        findsOneWidget,
+        reason: '$wo: Nach dem Rennen steht das Kind weiter auf dem Wunschmond.',
+      );
+      await lauf.tippen('ort_karte_wunschliste');
+      expect(
+        find.byKey(const Key('ort_screen_wunschliste')),
+        findsOneWidget,
+        reason: '$wo: Ein Tipp auf die Wunschliste öffnet das Spiel '
+            '(seit AP3 spielbar).',
       );
       await lauf.tippen('spiel_zurueck_button');
       expect(
