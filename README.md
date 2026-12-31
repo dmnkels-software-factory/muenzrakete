@@ -1016,7 +1016,10 @@ lib/
                                 520 dp): `aufrecht` (Tablets, Kosmo 12 dp über
                                 der Karte im `ergebnis-dialog`) und `kompakt`
                                 (Phone-Quer, Zweispalter max. 560 dp mit Rakete
-                                links vollständig auf der Karte)
+                                links vollständig auf der Karte); Geld-Chip
+                                `belohnung_geld` zeigt die Münze des HUD wie
+                                `CoinChip` (28/40 dp) statt des Sparschweins
+                                (Issue „Belohnungsgeld zeigt ein Sparschwein …“)
     widgets/minigame_karte.dart Auswahl-Karte eines Minispiels im Ort (AP5;
                                 Gestalt UI-Überholung AP2: Vorschaubild, Name,
                                 Play-Symbol, ≥ 96 dp hoch; seit dem Issue
@@ -1791,6 +1794,41 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Belohnung mit Geldgewinn zeigt die Münze statt des Sparschweins**
+  (Issue „Belohnungsgeld zeigt ein Sparschwein, landet aber im Geldbeutel“,
+  umgesetzt): Vorab-Prüfung der Buchungsstelle – `centGewinn` wird in
+  `GameState.gibBelohnung` ausschließlich als Taschengeld gebucht
+  (`taschengeldCent += centGewinn`); ins Sparschwein wandert nur das Spielgeld
+  einer Sparabenteuer-Runde (`insSparschweinLegen(zielCent)`, ein anderer
+  Betrag), nie der Geldgewinn – damit gilt AK1 (Münze), AK2 ist gegenstandslos.
+  `lib/ui/widgets/reward.dart` (einzige Produktivdatei): Der Geld-Chip
+  `belohnung_geld` zeigt jetzt dieselbe Münze wie `CoinChip` im HUD
+  (`assets/images/muenze_symbol.png`, gespiegelt als privates `_MuenzBild`,
+  da die Referenz in `coin_chip.dart` inline ist) statt `Symbol.sparschwein` –
+  gleiche Position, gleiche Größe (28 dp kompakt, 40 dp aufrecht), ohne
+  Semantik wie zuvor das Symbol. Nicht geändert: `hud.dart`, `coin_chip.dart`,
+  `theme.dart`, Buchungslogik, Pakete, Material-Icons, Assets. Tests: neuer
+  Abnahmetest `test/abnahme/belohnung_geld_muenze_ap1_test.dart` (Rohtest,
+  vor der Änderung rot: „Expected ‚assets/images/muenze_symbol.png‘, Actual
+  ‚assets/images/symbole/sparschwein.png‘“) – prüft die Buchung als Taschengeld
+  und dass `belohnung_geld` dieselbe Bildquelle wie `hud_geld` zeigt (28 dp in
+  844×390 kompakt, 40 dp in 1920×1200 aufrecht) und kein `Symbol.sparschwein`
+  enthält; dazu derselbe Vergleich als Widget-Test in
+  `test/unit/widgets_test.dart` (Gruppe „Ergebnis-Dialog“). Goldens neu
+  erzeugt (`flutter test --update-goldens test/ui/goldens_test.dart` und
+  `flutter test --update-goldens test/langsam`) und gesichtet: genau fünf
+  Dateien `test/ui/goldens/belohnung_quer_{1920x1200,1280x800,844x390,926x428,
+  736x414}.png` zeigen jetzt die Münze neben dem Betrag, alles andere
+  unverändert; keine weiteren Golden-Änderungen. `flutter analyze` ohne Befund;
+  `flutter test --exclude-tags langsam` grün (in Teilläufen mit `-j 4`:
+  `test/unit` + `test/ui` + `test/fehlerberichte_test.dart` 944 Tests,
+  1 übersprungen; `test/abnahme` in vier Gruppen 76 + 140 + 72 + 300 Tests);
+  `flutter test --tags langsam` grün (45 Tests). Die zwei Abnahmetests
+  `test/abnahme/symbole_ap46_semantik_test.dart` und
+  `test/abnahme/symbole_ap46_layout_test.dart` schreiben noch das alte
+  Verhalten fest (`Symbol.sparschwein: 1` auf dem Belohnungsscreen) und sind
+  als überholt gemeldet – die Rolle Test passt sie an; ohne sie ist jeder
+  Lauf grün.
 - **AP2 – Vollbild nach Hintergrundwechsel wiederherstellen, SafeArea und
   Goldens absichern** (Issue „Statusleiste und Benachrichtigungen bleiben im
   Spiel sichtbar“, umgesetzt): `lib/app.dart` – der State der Wurzel mischt
