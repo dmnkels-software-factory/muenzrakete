@@ -23,9 +23,12 @@ import 'welten_ap5_kit.dart';
 /// der echten Datei-Persistenz in einem echten Temporärverzeichnis als
 /// „Gerätespeicher“. Gelesen wird nur, was auf dem Bildschirm steht: die
 /// Münze an der Station, das Gesparte im Schwein und der Zielbetrag als
-/// Münzen, die Größe der Rakete, die Restsekunden der Uhr, Kosmos Sätze über
-/// die Sprachausgabe. Die Maße (Renndauer, Stationen, Münze und Ziel je
-/// Altersstufe) kommen aus Tabelle 1 der Spezifikation ([rennenWerteJeStufe]).
+/// Münzen – Stück für Stück (bis Stufe 2 zählbare 1-€-Stücke ohne Ziffer, ab
+/// Stufe 3 die Stücke mit Ziffer; Tabelle 1: „gezählt, nicht gerechnet“) –,
+/// die Größe der Rakete, die Restsekunden der Uhr, die wirklich vergehende
+/// Renndauer, Kosmos Sätze über die Sprachausgabe. Die Maße (Renndauer,
+/// Stationen, Münze und Ziel je Altersstufe) kommen aus Tabelle 1 der
+/// Spezifikation ([rennenWerteJeStufe]).
 ///
 /// Tabelle 1 nennt vier Stufen, die App hat drei Altersstufen (6–7, 8–9,
 /// 10 Jahre): Geprüft werden die Spalten 1–3 auf diese Stufen – die vierte
@@ -222,7 +225,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK1: Kind (7 Jahre) auf dem Wunschmond: Die Kachel des Sparschwein-Rennens ist offen (kein Schloss), ein Tipp öffnet das Rennen; Kosmo erklärt es per Sprachausgabe (Sparen, Rakete wächst), „Los!“ startet bei Station 1 mit einer 1-€-Münze, leerem Schwein, Ziel 2 € und der Uhr auf 30; nach „Sparen“ liegt 1 € im Schwein und die Rakete ist sichtbar gewachsen, nach dem zweiten „Sparen“ 2 € und nochmals gewachsen → Belohnung mit 3 Sternen, Kosmo spricht den Erfolg; „Nochmal“ in der Belohnung startet eine frische Fahrt (leeres Schwein, kleine Rakete, Uhr wieder voll), zweimal „Sparen“ → zweite Belohnung; „Weiter“ führt zurück zum Wunschmond, die Kachel trägt Häkchen und 3 Sterne, das HUD zählt beide Erfolge, der Fortschritt steht in der Datei und überlebt einen Neustart (Brauchwas bleibt gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, Sparen und Ausgeben sehen verschieden aus',
+    'AK1: Kind (7 Jahre) auf dem Wunschmond: Die Kachel des Sparschwein-Rennens ist offen (kein Schloss), ein Tipp öffnet das Rennen; Kosmo erklärt es per Sprachausgabe (Sparen, Rakete wächst), „Los!“ startet bei Station 1 mit einer 1-€-Münze, leerem Schwein, Ziel 2 € als zwei zählbare 1-€-Stücke (ohne Ziffer) und der Uhr auf 30; nach „Sparen“ liegt eine Münze im Schwein (zählbar gegen die zwei am Stern) und die Rakete ist sichtbar gewachsen, nach dem zweiten „Sparen“ zwei Münzen im Schwein – so viele wie am Stern – und nochmals gewachsen → Belohnung mit 3 Sternen, Kosmo spricht den Erfolg; „Nochmal“ in der Belohnung startet eine frische Fahrt (leeres Schwein, kleine Rakete, Uhr wieder voll), zweimal „Sparen“ → zweite Belohnung; „Weiter“ führt zurück zum Wunschmond, die Kachel trägt Häkchen und 3 Sterne, das HUD zählt beide Erfolge, der Fortschritt steht in der Datei und überlebt einen Neustart (Brauchwas bleibt gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, Sparen und Ausgeben sehen verschieden aus',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = rennenWerteJeStufe[0];
@@ -298,6 +301,9 @@ void main() {
         isNotNull,
         reason: '$wo: Die Rakete des Kindes ist zu sehen.',
       );
+      // Was das Kind an Münzen sieht: an der Station ein 1-€-Stück, am Stern
+      // zwei, im Schwein nichts – ohne Ziffer, nur zum Zählen.
+      lauf.pruefeRennenMuenzen(stufe, gespartStationen: 0, wo: '$wo (Station 1)');
       lauf.pruefeRennenOhneLesen(wo: '$wo (Station 1)');
       pruefeLayout(tester, '$wo (Station 1)');
       await lauf.fotografieren('ap2-2-rennen-los-station1');
@@ -310,6 +316,7 @@ void main() {
         reason: '$wo: Das Ziel (2 €) ist noch nicht erreicht – Station 2 ist dran.',
       );
       expect(anzeige.belohnung, isFalse, reason: '$wo: Noch keine Belohnung.');
+      lauf.pruefeRennenMuenzen(stufe, gespartStationen: 1, wo: '$wo (Station 2)');
       lauf.pruefeRennenOhneLesen(wo: '$wo (Station 2)');
       pruefeLayout(tester, '$wo (Station 2)');
       await lauf.fotografieren('ap2-3-rennen-rakete-gewachsen');
@@ -323,6 +330,15 @@ void main() {
         anzeige.gespartCent,
         davor.gespartCent + stufe.stationCent,
         reason: '$wo: Mit dem zweiten Euro liegt das Ziel (2 €) im Schwein.',
+      );
+      // Das Schwein zeigt so viele Münzen wie der Stern – ohne Zählenkönnen
+      // von Zahlen erkennt das Kind: geschafft.
+      lauf.pruefeGespartImSchwein(stufe, gespartStationen: 2, wo: '$wo, Station 2');
+      expect(
+        lauf.muenzStueckeIn(find.byKey(const Key('rennen_gespart'))).length,
+        lauf.muenzStueckeIn(find.byKey(const Key('rennen_ziel'))).length,
+        reason: '$wo: Im Schwein liegen so viele Münzen wie am Stern – das Ziel '
+            'ist erreicht, für das Kind zählbar.',
       );
       pruefeRaketeGewachsen(davor.rakete, anzeige.rakete, wo: '$wo, Station 2');
       pruefeBelohnung(tester, lauf, sterne: 3, zuvorGesprochen: zuvor, wo: wo);
@@ -356,6 +372,7 @@ void main() {
         lessThan(davor.rakete!.width),
         reason: '$wo2: Die Rakete ist wieder klein – nichts gespart.',
       );
+      lauf.pruefeRennenMuenzen(stufe, gespartStationen: 0, wo: wo2);
       lauf.pruefeRennenOhneLesen(wo: wo2);
       pruefeLayout(tester, '$wo2 (Station 1)');
 
@@ -520,6 +537,8 @@ void main() {
         isNull,
         reason: '$wo: Nichts ist in den Spielstand geschrieben worden.',
       );
+      // Das Kind sieht es auch ohne Kosmo: eine Münze im Schwein, zwei am Stern.
+      lauf.pruefeGespartImSchwein(stufe, gespartStationen: 1, wo: '$wo (Nochmal)');
       lauf.pruefeRennenOhneLesen(wo: '$wo (Nochmal)');
       pruefeLayout(tester, '$wo (Nochmal)');
 
@@ -660,11 +679,117 @@ void main() {
   // „Sparen“ bis zum Ziel (⌈Ziel / Münze⌉ Stationen) → Belohnung mit
   // 3 Sternen → „Weiter“ zur Kachel mit Häkchen.
   const alterJeStufe = [7, 9, 10];
+
+  // AK2: Die Renndauer richtet sich nach dem Alter – nicht nur die Zahl auf
+  // der Uhr, sondern die wirklich vergehende Zeit: Für 9 und 10 Jahre läuft
+  // das Rennen nach 30 s (dem Limit der 7-Jährigen) noch und endet erst nach
+  // 40 bzw. 50 s.
+  for (final (i, stufe) in rennenWerteJeStufe.indexed.skip(1)) {
+    final alter = alterJeStufe[i];
+    testWidgets(
+      'AK2: Kind ($alter Jahre) tippt nach „Los!“ nichts: Nach 30 s (dem Limit der 7-Jährigen) läuft das Rennen noch – die Uhr zeigt ${stufe.zeitLimitSek - 30}, Sparen und Ausgeben stehen da; erst nach ${stufe.zeitLimitSek} s ist die Zeit um – Kosmo sagt es kindgerecht per Sprachausgabe, „Nochmal“ steht da, keine Belohnung, nichts im Spielstand; in jeder Phase sind alle Touch-Ziele ≥ 48 dp und nichts überlappt',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        final lauf = await rennenOeffnen(tester, waechter, alter);
+        final wo = 'Rennen, $alter Jahre, Zeit läuft ab';
+        await lauf.tippen('rennen_los');
+        var anzeige = lauf.rennenAnzeige();
+        expect(
+          anzeige.uhrSekunden,
+          isNotNull,
+          reason: '$wo: Nach „Los!“ zeigt die Uhr die Restsekunden.',
+        );
+        final start = anzeige.uhrSekunden!;
+        expect(
+          start,
+          anyOf(greaterThanOrEqualTo(stufe.zeitLimitSek - 2), equals(stufe.zeitLimitSek)),
+          reason: '$wo: Die Uhr beginnt bei der Renndauer ${stufe.zeitLimitSek} s '
+              '(Stand $start).',
+        );
+
+        // 1. 30 s sind um (das Limit der 7-Jährigen): das Rennen läuft weiter.
+        final bis30 = Duration(seconds: start - stufe.zeitLimitSek + 30);
+        await tester.pump(bis30);
+        await tester.pumpAndSettle();
+        anzeige = lauf.rennenAnzeige();
+        expect(
+          anzeige.entscheidung,
+          isTrue,
+          reason: '$wo: Nach 30 s läuft das Rennen noch – die Renndauer ist '
+              'länger als bei den 7-Jährigen.',
+        );
+        expect(anzeige.nochmal, isFalse, reason: '$wo: Nach 30 s gibt es kein „Nochmal“.');
+        expect(anzeige.belohnung, isFalse, reason: '$wo: Keine Belohnung.');
+        expect(
+          anzeige.uhrSekunden,
+          anyOf(
+            stufe.zeitLimitSek - 31,
+            stufe.zeitLimitSek - 30,
+            stufe.zeitLimitSek - 29,
+          ),
+          reason: '$wo: Nach 30 s zeigt die Uhr noch ${stufe.zeitLimitSek - 30} s '
+              '(Stand ${anzeige.uhrSekunden}).',
+        );
+        lauf.pruefeRennenOhneLesen(wo: '$wo (nach 30 s)');
+        pruefeLayout(tester, '$wo (nach 30 s)');
+
+        // 2. Bis eine Sekunde vor Schluss: immer noch da.
+        await tester.pump(Duration(seconds: stufe.zeitLimitSek - 31));
+        await tester.pumpAndSettle();
+        anzeige = lauf.rennenAnzeige();
+        expect(
+          anzeige.entscheidung,
+          isTrue,
+          reason: '$wo: Eine Sekunde vor Ablauf der Renndauer läuft das Rennen noch.',
+        );
+        expect(anzeige.nochmal, isFalse, reason: '$wo: Noch kein „Nochmal“.');
+
+        // 3. Die letzte Sekunde: Zeit um → „Nochmal“, Kosmo sagt es.
+        final zuvor = lauf.gesprochen.length;
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        anzeige = lauf.rennenAnzeige();
+        expect(
+          anzeige.nochmal,
+          isTrue,
+          reason: '$wo: Nach ${stufe.zeitLimitSek} s ist die Zeit um – „Nochmal“ steht da.',
+        );
+        expect(
+          anzeige.entscheidung,
+          isFalse,
+          reason: '$wo: Nach Ablauf der Zeit gibt es keine Entscheidung mehr.',
+        );
+        expect(anzeige.belohnung, isFalse, reason: '$wo: Keine Belohnung.');
+        lauf.pruefeKosmoSpricht(zuvor, wo: '$wo (Zeit um)');
+        final satz = lauf.zuletztGesprochen();
+        expect(
+          satz.toLowerCase(),
+          contains('zeit'),
+          reason: '$wo: Kosmo sagt, dass die Zeit um ist („$satz“).',
+        );
+        expect(
+          hinweisIstSauber(satz),
+          isTrue,
+          reason: '$wo: Kosmos Satz ist ohne Vorwurf („$satz“).',
+        );
+        expect(
+          lauf.dateiRennen(),
+          isNull,
+          reason: '$wo: Nichts ist in den Spielstand geschrieben worden.',
+        );
+        lauf.pruefeRennenOhneLesen(wo: '$wo (Zeit um)');
+        pruefeLayout(tester, '$wo (Zeit um)');
+        waechter.pruefen();
+        expect(lauf.netz.versuche, 0, reason: 'Alles läuft komplett offline.');
+      },
+    );
+  }
+
   for (final (i, stufe) in rennenWerteJeStufe.indexed) {
     final alter = alterJeStufe[i];
     final sparStationen = (stufe.zielCent / stufe.stationCent).ceil();
     testWidgets(
-      'AK2/AK3: Kind ($alter Jahre) im Rennen: Die Uhr beginnt bei ${stufe.zeitLimitSek} s, die Münze an der Station ist ${stufe.stationCent ~/ 100} €, das Ziel ${stufe.zielCent ~/ 100} €; das Kind tippt überall „Ausgeben“ – nach ${stufe.stationen} Stationen (nicht eher) bietet Kosmo „Nochmal“ an; nach „Nochmal“ spart es $sparStationen-mal (je ${stufe.stationCent ~/ 100} €, die Rakete wächst mit jedem Euro) → ${stufe.zielCent ~/ 100} € → Belohnung mit 3 Sternen; „Weiter“ führt zur Kachel mit Häkchen und 3 Sternen; in jeder Phase sind alle Touch-Ziele ≥ 48 dp und nichts überlappt',
+      'AK2/AK3: Kind ($alter Jahre) im Rennen: Die Uhr beginnt bei ${stufe.zeitLimitSek} s, die Münze an der Station ist ${stufe.stationCent ~/ 100} € als Stücke ${stufe.stationStuecke}, das Ziel ${stufe.zielCent ~/ 100} € als Stücke ${stufe.zielStuecke} (${stufe.mitZiffer ? 'mit' : 'ohne'} Ziffer); das Kind tippt überall „Ausgeben“ – nach ${stufe.stationen} Stationen (nicht eher) bietet Kosmo „Nochmal“ an; nach „Nochmal“ spart es $sparStationen-mal (je ${stufe.stationCent ~/ 100} €, die Rakete wächst mit jedem Euro, das Schwein zählt die Stücke mit) → ${stufe.zielCent ~/ 100} € → Belohnung mit 3 Sternen; „Weiter“ führt zur Kachel mit Häkchen und 3 Sternen; in jeder Phase sind alle Touch-Ziele ≥ 48 dp und nichts überlappt',
       (tester) async {
         final waechter = LayoutWaechter();
         final lauf = await rennenOeffnen(tester, waechter, alter);
@@ -690,6 +815,9 @@ void main() {
           reason: '$wo: Das Ziel ist ${stufe.zielCent ~/ 100} €.',
         );
         expect(anzeige.gespartCent, 0, reason: '$wo: Das Schwein ist leer.');
+        // Die Stücke der Stufe, wie das Kind sie sieht: bis Stufe 2 zählbare
+        // 1-€-Stücke ohne Ziffer, ab Stufe 3 die 2-€-Stücke mit Ziffer daneben.
+        lauf.pruefeRennenMuenzen(stufe, gespartStationen: 0, wo: '$wo (Station 1)');
         lauf.pruefeRennenOhneLesen(wo: '$wo (Station 1)');
         pruefeLayout(tester, '$wo (Station 1)');
         if (i == 2) {
@@ -762,6 +890,11 @@ void main() {
                   '(${stufe.zielCent ~/ 100} €) noch nicht erreicht.',
             );
             expect(anzeige.entscheidung, isTrue, reason: '$wo: Die nächste Station ist dran.');
+            lauf.pruefeRennenMuenzen(
+              stufe,
+              gespartStationen: station,
+              wo: '$wo (Sparen, Station ${station + 1})',
+            );
             pruefeLayout(tester, '$wo (Sparen, Station ${station + 1})');
           } else {
             zuvorErfolg = zuvorSparen;
@@ -772,6 +905,14 @@ void main() {
           stufe.zielCent,
           reason: '$wo: Mit $sparStationen × ${stufe.stationCent ~/ 100} € liegt das Ziel '
               'im Schwein.',
+        );
+        // So viele Münzen im Schwein wie am Stern: zählbar erreicht.
+        lauf.pruefeGespartImSchwein(stufe, gespartStationen: sparStationen, wo: wo);
+        expect(
+          lauf.muenzStueckeIn(find.byKey(const Key('rennen_gespart'))).length,
+          lauf.muenzStueckeIn(find.byKey(const Key('rennen_ziel'))).length,
+          reason: '$wo: Im Schwein liegen so viele Münzen wie am Stern – das Ziel '
+              'ist erreicht, für das Kind zählbar.',
         );
         pruefeBelohnung(tester, lauf, sterne: 3, zuvorGesprochen: zuvorErfolg, wo: wo);
         await weiterZurKachel(lauf, sterne: 3, hudSterneDavor: hudSterneDavor, wo: wo);
