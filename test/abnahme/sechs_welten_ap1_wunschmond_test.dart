@@ -114,6 +114,14 @@ void main() {
     return fortschritt.keys.map((k) => k.toString()).toSet();
   }
 
+  /// Die Spiel-Screens der Orte (`ort_screen_<ort>`), die gerade stehen –
+  /// einer, wenn ein Minispiel offen ist, keiner auf dem Welt-Screen.
+  Finder spielScreens() => find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key as ValueKey<String>).value.startsWith('ort_screen_'),
+  );
+
   testWidgets(
     'AK1: Bestandskind mit einem Spielstand, der nur Fortschritt in der ersten Welt enthält (Geldstadt mit 3 und Einkaufsladen mit 2 Sternen geschafft, Bank offen, 7 Sterne, 130 XP, 3,40 €), öffnet die aktualisierte App auf dem Fire HD 10: Die Übersicht zeigt sieben Planeten nebeneinander in fester Reihenfolge – ganz links die bisherige Welt mit Geldstadt, Einkaufsladen und Bank, dann Wunschmond, Brauchwas, Schnäppchen-Stern, Fleißstern, Zinsinsel, Herzstern; die sechs neuen sind sichtbar und gesperrt (Schloss), und Kosmo sagt beim Antippen kindgerecht jeden beim Namen und was noch fehlt (hier noch einen Ort); die 7 Sterne im HUD und die Häkchen an Geldstadt und Einkaufsladen sind unverändert – auch in der Datei auf dem Gerät und nach einem Neustart',
     (tester) async {
@@ -328,7 +336,7 @@ void main() {
   );
 
   testWidgets(
-    'AK2: Kind, das alle drei Orte der ersten Welt mindestens einmal geschafft hat (Spielstand auf dem Gerät), öffnet die Übersicht auf dem Fire HD 10: Der Wunschmond ist freigeschaltet (kein Schloss) und betretbar – tippt das Kind ihn an, zeigt er drei Orte als große Kacheln mit Bildern (Eisdiele, Sparschwein-Rennen, Wunschliste), jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; die Eisdiele ist offen, die beiden anderen sind ohne Lesen als noch zu erkennbar (abgedunkelt mit Schloss), und ihr Tipp führt nicht hinein, sondern Kosmo sagt kindgerecht, dass hier noch zu ist; die fünf Planeten hinter dem Wunschmond bleiben gesperrt',
+    'AK2: Kind, das alle drei Orte der ersten Welt mindestens einmal geschafft hat (Spielstand auf dem Gerät), öffnet die Übersicht auf dem Fire HD 10: Der Wunschmond ist freigeschaltet (kein Schloss) und betretbar – tippt das Kind ihn an, zeigt er drei Orte als große Kacheln mit Bildern (Eisdiele, Sparschwein-Rennen, Wunschliste), jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; die Eisdiele und das Sparschwein-Rennen sind offen (kein Schloss, nicht abgedunkelt) und öffnen sich auf einen Tipp, die Wunschliste ist ohne Lesen als noch zu erkennbar (abgedunkelt mit Schloss), und ihr Tipp führt nicht hinein, sondern Kosmo sagt kindgerecht, dass hier noch zu ist; die fünf Planeten hinter dem Wunschmond bleiben gesperrt',
     (tester) async {
       final lauf = Ap5Lauf.starten(tester);
       final waechter = LayoutWaechter();
@@ -432,16 +440,20 @@ void main() {
             ).first,
           )
           .opacity;
-      expect(
-        find.descendant(
-          of: lauf.ortKachel('eisdiele'),
-          matching: find.byKey(const Key('ort_schloss')),
-        ),
-        findsNothing,
-        reason: '$wo: Die Eisdiele ist offen – kein Schloss.',
-      );
-      expect(abdunklung('eisdiele'), 1.0, reason: '$wo: Die Eisdiele ist nicht abgedunkelt.');
-      for (final ort in const ['sparschweinRennen', 'wunschliste']) {
+      // Offen sind die Eisdiele und – seit AP2 – das Sparschwein-Rennen; nur
+      // die Wunschliste (AP3) ist noch zu.
+      for (final ort in const ['eisdiele', 'sparschweinRennen']) {
+        expect(
+          find.descendant(
+            of: lauf.ortKachel(ort),
+            matching: find.byKey(const Key('ort_schloss')),
+          ),
+          findsNothing,
+          reason: '$wo: „$ort“ ist offen – kein Schloss.',
+        );
+        expect(abdunklung(ort), 1.0, reason: '$wo: „$ort“ ist nicht abgedunkelt.');
+      }
+      for (final ort in const ['wunschliste']) {
         expect(
           find.descendant(
             of: lauf.ortKachel(ort),
@@ -461,7 +473,7 @@ void main() {
       // 4. Ein Tipp auf einen noch zugeordneten Ort führt nicht hinein;
       //    Kosmo sagt kindgerecht, dass hier noch zu ist.
       final zuvor = lauf.gesprochen.length;
-      await lauf.tippen('ort_karte_sparschweinRennen');
+      await lauf.tippen('ort_karte_wunschliste');
       final hinweis = lauf.blasenText();
       expect(
         lauf.gesprochen.length,
@@ -486,7 +498,7 @@ void main() {
       );
       lauf.pruefeBlaseVollstaendig(wo);
       expect(
-        find.byKey(const Key('ort_screen_sparschweinRennen')),
+        spielScreens(),
         findsNothing,
         reason: '$wo: Der Tipp hat kein Spiel geöffnet.',
       );
@@ -498,9 +510,22 @@ void main() {
         );
       }
 
-      // 5. Die Eisdiele öffnet sich; der Zurück-Pfeil führt zurück zu den
-      //    drei Orten.
+      // 5. Die Eisdiele und das Sparschwein-Rennen öffnen sich; der
+      //    Zurück-Pfeil führt jeweils zurück zu den drei Orten.
       await lauf.eisdieleOeffnen(wo: wo);
+      await lauf.tippen('spiel_zurueck_button');
+      expect(
+        find.text('Wunschmond'),
+        findsOneWidget,
+        reason: '$wo: Nach der Eisdiele steht das Kind weiter auf dem Wunschmond.',
+      );
+      await lauf.tippen('ort_karte_sparschweinRennen');
+      expect(
+        find.byKey(const Key('ort_screen_sparschweinRennen')),
+        findsOneWidget,
+        reason: '$wo: Ein Tipp auf das Sparschwein-Rennen öffnet das Spiel '
+            '(seit AP2 spielbar).',
+      );
       await lauf.tippen('spiel_zurueck_button');
       expect(
         find.byKey(const Key('welt_zurueck_button')),
@@ -516,6 +541,11 @@ void main() {
         lauf.ortKachel('eisdiele'),
         findsOneWidget,
         reason: '$wo: Die drei Orte sind weiter zu sehen.',
+      );
+      expect(
+        spielScreens(),
+        findsNothing,
+        reason: '$wo: Kein Minispiel ist mehr offen.',
       );
       waechter.pruefen();
       expect(lauf.netz.versuche, 0, reason: 'Alles läuft komplett offline.');
