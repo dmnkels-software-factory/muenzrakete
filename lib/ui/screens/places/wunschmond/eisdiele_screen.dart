@@ -139,7 +139,8 @@ class WunschlisteOrt extends Place {
 /// und der Tages-Reihe als Fortschritts-Chip; Spielfeld mit Eis-Theke,
 /// Wunsch und Sparschwein über den beiden Entscheidungs-Knöpfen; Kosmo in
 /// der reservierten Fläche mit der Bild-Demo (Euro → Schwein / Euro → Eis).
-/// Touch-Ziele: Knöpfe 64 dp hoch über die halbe Breite, Zurück-Kreis 56 dp.
+/// Touch-Ziele: Knöpfe 64 dp hoch – „Eis kaufen“ / „Sparen“ über die halbe,
+/// „Los!“ / „Nochmal“ über die volle Breite –, Zurück-Kreis 56 dp.
 class EisdieleScreen extends StatefulWidget {
   const EisdieleScreen({super.key});
 
@@ -248,7 +249,9 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
 
   /// Eis kaufen: Ohne genug Geld erklärt Kosmo es, der Tag läuft weiter;
   /// mit Geld klingelt die Münze und Kosmo sagt, dass das Geld weg ist – es
-  /// sei denn, der Wunsch ist gerade erschienen (dann bleibt dessen Ansage).
+  /// sei denn, der Wunsch ist gerade erschienen (dann bleibt dessen Ansage)
+  /// oder der letzte Tag ist vorbei (dann bewertet Kosmo den Ausgang über
+  /// [_beimSpiel]: „Nochmal“ oder die Belohnung).
   void _eisKaufen() {
     final wunschDavor = _wunschAngesagt;
     final ergebnis = _spiel.eisKaufen();
@@ -259,6 +262,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
     }
     if (ergebnis != EisdieleErgebnis.ok) return;
     _sound?.play(SoundEffekt.muenze);
+    if (_spiel.phase != EisdielePhase.spielen) return;
     if (_wunschAngesagt && !wunschDavor) return;
     _sag(KosmoTexte.eisdieleEisGekauft);
   }
@@ -267,6 +271,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
     final wunschDavor = _wunschAngesagt;
     if (_spiel.sparen() != EisdieleErgebnis.ok) return;
     _sound?.play(SoundEffekt.muenze);
+    if (_spiel.phase != EisdielePhase.spielen) return;
     if (_wunschAngesagt && !wunschDavor) return;
     _sag(KosmoTexte.eisdieleGespart);
   }
@@ -366,10 +371,7 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
     final phase = _spiel.phase;
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        _theke(),
-        _entscheidung(phase),
-      ],
+      children: [_theke(), _entscheidung(phase)],
     );
   }
 
@@ -411,9 +413,10 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
           key: const Key('eisdiele_gespart'),
           kind: Sparschwein(
             size: 170,
-            fuellstand: (_spiel.gespartCent /
-                    (_spiel.werte.tage * EisdieleWerte.taschengeldCent))
-                .clamp(0.0, 1.0),
+            fuellstand:
+                (_spiel.gespartCent /
+                        (_spiel.werte.tage * EisdieleWerte.taschengeldCent))
+                    .clamp(0.0, 1.0),
           ),
           preis: _spiel.gespartCent,
           mitZiffer: _mitZiffer,
@@ -424,14 +427,23 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
 
   /// Die Knöpfe der Phase: „Los!“ im Intro, „Eis kaufen“ / „Sparen“ im
   /// Spiel, „Nochmal“ nach einem Misserfolg.
+  ///
+  /// Alle sind Kinder der `Row` `eisdiele_knoepfe`: Ein voll breiter
+  /// [PrimaryCtaButton] ist ein `SizedBox(width: double.infinity)` und braucht
+  /// deshalb eine Breitengrenze – in der Reihe heißt das [Expanded] (Nachbericht
+  /// zu PR #33: Ohne sie wurde der „Los!“-Knopf nicht gelayoutet). Alle Knöpfe
+  /// sind [AppTouch.ziehObjekt] hoch und füllen die Knopf-Zeile vollständig.
   List<Widget> _knopfe(EisdielePhase phase) => switch (phase) {
     EisdielePhase.intro => [
-      PrimaryCtaButton(
-        key: const Key('eisdiele_los'),
-        label: 'Los!',
-        symbol: Symbol.play,
-        vollerBreite: true,
-        onTap: _los,
+      Expanded(
+        child: PrimaryCtaButton(
+          key: const Key('eisdiele_los'),
+          label: 'Los!',
+          symbol: Symbol.play,
+          vollerBreite: true,
+          hoehe: AppTouch.ziehObjekt,
+          onTap: _los,
+        ),
       ),
     ],
     EisdielePhase.spielen => [
@@ -460,12 +472,15 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
     ],
     EisdielePhase.geschafft => const [],
     EisdielePhase.nochmal => [
-      PrimaryCtaButton(
-        key: const Key('eisdiele_nochmal'),
-        label: 'Nochmal',
-        symbol: Symbol.nochmal,
-        vollerBreite: true,
-        onTap: _nochmal,
+      Expanded(
+        child: PrimaryCtaButton(
+          key: const Key('eisdiele_nochmal'),
+          label: 'Nochmal',
+          symbol: Symbol.nochmal,
+          vollerBreite: true,
+          hoehe: AppTouch.ziehObjekt,
+          onTap: _nochmal,
+        ),
       ),
     ],
   };
@@ -544,9 +559,7 @@ class _EntscheidKnopf extends StatelessWidget {
       label: label,
       child: Material(
         color: AppColors.aktion,
-        borderRadius: const BorderRadius.all(
-          Radius.circular(AppRadius.button),
-        ),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.button)),
         child: InkWell(
           onTap: onTap,
           borderRadius: const BorderRadius.all(

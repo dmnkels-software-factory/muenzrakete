@@ -14,7 +14,10 @@ import 'symbol_bild.dart';
 /// Platzhalter („noch nichts“), damit die Reihe ihre Höhe behält.
 ///
 /// Die Stücke sind reine Anzeige (nicht ziehbar, ≥ [groesse]); die Höhe der
-/// Reihe ist [groesse], die Breite folgt der Anzahl der Stücke.
+/// Reihe ist [groesse], die Breite folgt der Anzahl der Stücke. Ist die Fläche
+/// schmaler als die Reihe (z. B. drei Stücke plus Ziffer in einer Karten-Spalte
+/// der Eisdiele, 10 Jahre: 8 €), verkleinert sich die Reihe proportional
+/// ([FittedBox], `scaleDown`) statt überzulaufen – die Stücke bleiben zählbar.
 class MuenzReihe extends StatelessWidget {
   const MuenzReihe({
     super.key,
@@ -49,24 +52,39 @@ class MuenzReihe extends StatelessWidget {
   Widget build(BuildContext context) {
     final stuecke = Geld.stueckeln(cent);
     final Widget reihe = stuecke.isEmpty
-        ? SymbolBild(Symbol.sternLeer, key: const Key('muenz_reihe_leer'), groesse: groesse * 0.75)
+        ? SymbolBild(
+            Symbol.sternLeer,
+            key: const Key('muenz_reihe_leer'),
+            groesse: groesse * 0.75,
+          )
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final (i, stueck) in stuecke.indexed) ...[
                 if (i > 0) const SizedBox(width: AppSpacing.s4),
-                GeldStueckWidget(key: Key('muenz_$i'), cent: stueck, groesse: groesse),
+                GeldStueckWidget(
+                  key: Key('muenz_$i'),
+                  cent: stueck,
+                  groesse: groesse,
+                ),
               ],
             ],
           );
-    if (!mitZiffer) return reihe;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        reihe,
-        const SizedBox(width: AppSpacing.s8),
-        Text(key: const Key('muenz_reihe_ziffer'), kurz(cent), style: zifferStil ?? AppText.titel),
-      ],
-    );
+    final Widget inhalt = !mitZiffer
+        ? reihe
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              reihe,
+              const SizedBox(width: AppSpacing.s8),
+              Text(
+                key: const Key('muenz_reihe_ziffer'),
+                kurz(cent),
+                style: zifferStil ?? AppText.titel,
+              ),
+            ],
+          );
+    // Schmalere Fläche als die Reihe breit ist: verkleinern statt überlaufen.
+    return FittedBox(fit: BoxFit.scaleDown, child: inhalt);
   }
 }

@@ -199,9 +199,12 @@ class KosmoTexte {
 
   /// Eisdiele auf dem Wunschmond (Issue „Sechs neue Welten mit 18
   /// Minispielen“, AP1): Kosmo erklärt das Spiel, begleitet die Tage und
-  /// bewertet das Ende – jeder Satz ohne Vorwurf.
+  /// bewertet das Ende – jeder Satz ohne Vorwurf. Die Sätze sind kurz genug
+  /// für die vier Zeilen der Seitenpalte auf dem Fire HD 10 (Nachbericht zu
+  /// PR #33: die längere Anleitung wurde in der Blase gekürzt); den großen
+  /// Wunsch kündigt Kosmo an, sobald er erscheint ([KosmoTexte.eisdieleWunschDa]).
   static const String eisdieleAnleitung =
-      'Willkommen in der Eisdiele! Jeden Tag bekommst du einen Euro. Kaufst du ein Eis oder sparst du für deinen großen Wunsch?';
+      'Willkommen in der Eisdiele! Jeden Tag gibt es einen Euro. Eis kaufen oder sparen?';
   static const String eisdieleWunschDa =
       'Schau, dein großer Wunsch ist da! Spar weiter, dann kannst du ihn dir kaufen.';
   static const String eisdieleEisGekauft =

@@ -62,7 +62,7 @@ class EisdieleZustand extends ChangeNotifier {
   /// Gespartes Spielgeld in Cent.
   int _gespartCent = 0;
 
-  /// Gekaufte Eier dieser Sitzung.
+  /// Gekaufte Eis dieser Sitzung.
   int _eisGegessen = 0;
 
   /// Sterne des erfolgreichen Durchlaufs (0, solange nicht geschafft).
@@ -76,7 +76,7 @@ class EisdieleZustand extends ChangeNotifier {
   /// Gespartes Spielgeld in Cent.
   int get gespartCent => _gespartCent;
 
-  /// Gekaufte Eier dieser Sitzung.
+  /// Gekaufte Eis dieser Sitzung.
   int get eisGegessen => _eisGegessen;
 
   /// Sterne des Durchlaufs (1–3 nach `geschafft`, sonst 0).
