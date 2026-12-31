@@ -236,6 +236,28 @@ class KosmoTexte {
   static const String rennenNichtGenug =
       'Noch nicht genug im Schwein! Versuch es nochmal und gib weniger aus.';
 
+  /// Wunschliste auf dem Wunschmond (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP3): Kosmo erklärt das Sortieren (Vorlage des Konzept-
+  /// Entwurfs: „Sortiere die Wünsche: erst der billigste! Such dir dann ein
+  /// Sparziel aus.“), begleitet das Legen und die Wahl – jeder Satz kurz
+  /// genug für die vier Zeilen der Seitenpalte auf dem Fire HD 10, ohne
+  /// Vorwurf. Die Tage bis zum Wunsch nennt Kosmo mit Zahl
+  /// ([wunschlisteGespart]); die Zahl der Tage steht für ältere Kinder auch
+  /// als Ziffer neben den Tages-Symbolen.
+  static const String wunschlisteAnleitung =
+      'Willkommen zur Wunschliste! Zieh die Wünsche in die Reihe: erst der billigste!';
+  static const String wunschlisteRichtig =
+      'Stimmt! Das ist der billigste Wunsch. Jetzt der nächste!';
+  static const String wunschlisteFalsch =
+      'Fast! Dieser Wunsch ist nicht der billigste. Such den mit den wenigsten Münzen!';
+  static const String wunschlisteSortiert =
+      'Super sortiert! Jetzt tippe den Wunsch an, auf den du sparen willst!';
+
+  /// Das Sparziel steht: [tage] Tage sparen, dann gehört der Wunsch dem Kind.
+  static String wunschlisteGespart(int tage) => tage == 1
+      ? 'Juhu! Für deinen Wunsch sparst du nur einen Tag. Dann gehört er dir!'
+      : 'Juhu! Für deinen Wunsch sparst du $tage Tage. Dann gehört er dir!';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

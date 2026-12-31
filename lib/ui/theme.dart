@@ -222,6 +222,20 @@ class AppText {
     fontFamily: fontFamily,
   );
 
+  /// Zahl ab der dritten Altersstufe (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, Entwurf Abschnitt 5 – Typografie: „Zahlen (ab Stufe 3)
+  /// 40–56 sp“): Preis- und Tages-Ziffern neben den Münz-Reihen, damit
+  /// ältere Kinder den Betrag auf einen Blick lesen (Sichtprüfung zu PR #37:
+  /// 20 sp waren zu klein). 40 sp fett wie [display], eigener Token, damit
+  /// die Ziffern nicht an eine Überschrift gekoppelt sind.
+  static const TextStyle zahl = TextStyle(
+    fontSize: 40,
+    height: hoehe,
+    fontWeight: FontWeight.w800,
+    color: AppColors.text,
+    fontFamily: fontFamily,
+  );
+
   static const TextStyle fliess = TextStyle(
     fontSize: 18,
     height: hoehe,

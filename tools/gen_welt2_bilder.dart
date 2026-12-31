@@ -5,7 +5,8 @@
 //
 // Zeichnet die kleinen Grafiken der Welt 2 (Wunschmond, Issue „Sechs neue
 // Welten mit 18 Minispielen“) als PNG nach assets/images/ – die Eisdiele
-// (AP1: eis.png) und das Sparschwein-Rennen (AP2: blitz.png) – wie
+// (AP1: eis.png), das Sparschwein-Rennen (AP2: blitz.png) und die
+// Wunschliste (AP3: sonne.png, herz.png, ballon.png, teddy.png) – wie
 // tools/gen_rakete.dart mit eigenem PNG-Encoder (CRC32 + zlib aus dart:io),
 // ohne Paket-Abhängigkeit. In der App wird nichts im Code gezeichnet
 // (Issue „Eigene Symbole statt Material-Icons und keine Zeichnungen im
@@ -201,6 +202,151 @@ Float32List _blitz() {
 
 const _blitzGold = Farbe(255, 200, 61);
 
+// ---------- Bilder der Wunschliste (AP3) ----------
+
+const _sonnenGelb = Farbe(255, 205, 60);
+const _sonnenOrange = Farbe(235, 140, 30);
+const _herzPink = Farbe(255, 105, 150);
+const _herzDunkel = Farbe(160, 30, 80);
+const _ballonRot = Farbe(255, 95, 95);
+const _ballonDunkel = Farbe(190, 40, 60);
+const _teddyBraun = Farbe(176, 116, 62);
+const _teddyDunkel = Farbe(90, 50, 25);
+const _teddyHell = Farbe(228, 190, 135);
+
+/// Ein leeres Bild und eine `form`-Funktion, die [farbe] mit der Deckung
+/// `deckung(x, y)` über jeden Bildpunkt malt – das Muster der beiden
+/// Funktionen oben.
+(Float32List, void Function(double Function(double, double), Farbe))
+_leinwand() {
+  final bild = Float32List(kante * kante * 4);
+  void form(double Function(double x, double y) deckung, Farbe farbe) {
+    for (var y = 0; y < kante; y++) {
+      for (var x = 0; x < kante; x++) {
+        _ueber(bild, (y * kante + x) * 4, farbe, deckung(x + 0.5, y + 0.5));
+      }
+    }
+  }
+  return (bild, form);
+}
+
+/// Zeichnet einen Bildpunkt-Kreis mit [radius] um ([cx], [cy]).
+double Function(double, double) _kreisForm(double cx, double cy, double r) =>
+    (x, y) => _kreis(x, y, cx, cy, r);
+
+/// Zeichnet die Sonne der Wunschliste (AP3): ein Tages-Symbol – „so viele
+/// Sonne, so viele Tage bis zum Wunsch“ (Entwurf: „Tages-Symbole“). Gelbe
+/// Scheibe mit acht Strahlen, erst in Orange als Kontur, dann gefüllt.
+Float32List _sonne() {
+  final (bild, form) = _leinwand();
+  const cx = 128.0, cy = 128.0;
+  // Strahlen: spitze Dreiecke von der Scheibe nach außen.
+  for (var i = 0; i < 8; i++) {
+    final a = i * math.pi / 4;
+    final dx = math.cos(a), dy = math.sin(a);
+    final px = -dy, py = dx;
+    (double, double) p(double r, double s) => (cx + dx * r + px * s, cy + dy * r + py * s);
+    form((x, y) => _dreieck(x, y, p(60, -16), p(60, 16), p(118, 0)), _sonnenOrange);
+  }
+  form(_kreisForm(cx, cy, 70), _sonnenOrange);
+  for (var i = 0; i < 8; i++) {
+    final a = i * math.pi / 4;
+    final dx = math.cos(a), dy = math.sin(a);
+    final px = -dy, py = dx;
+    (double, double) p(double r, double s) => (cx + dx * r + px * s, cy + dy * r + py * s);
+    form((x, y) => _dreieck(x, y, p(62, -10), p(62, 10), p(112, 0)), _sonnenGelb);
+  }
+  form(_kreisForm(cx, cy, 64), _sonnenGelb);
+  // Glanz oben links.
+  form(_kreisForm(cx - 24, cy - 26, 12), Farbe(255, 255, 255, 0.6));
+  return bild;
+}
+
+/// Zeichnet das Herz der Wunschliste (AP3): markiert den Wunsch, den das
+/// Kind als Sparziel antippt (Entwurf: „Sparziel antippen (Herz-Symbol)“).
+/// Zwei Kreise und ein Dreieck – erst größer in Dunkelpink als Kontur, dann
+/// in Pink gefüllt.
+Float32List _herz() {
+  final (bild, form) = _leinwand();
+  const kontur = 7.0;
+  const mitte = (128.0, 128.0);
+  (double, double) weit((double, double) q) {
+    final dx = q.$1 - mitte.$1, dy = q.$2 - mitte.$2;
+    final laenge = math.sqrt(dx * dx + dy * dy);
+    return (q.$1 + dx / laenge * kontur, q.$2 + dy / laenge * kontur);
+  }
+  const unten = ((34.0, 112.0), (222.0, 112.0), (128.0, 236.0));
+  // Kontur.
+  form(_kreisForm(86, 100, 54 + kontur), _herzDunkel);
+  form(_kreisForm(170, 100, 54 + kontur), _herzDunkel);
+  form((x, y) => _dreieck(x, y, weit(unten.$1), weit(unten.$2), weit(unten.$3)), _herzDunkel);
+  // Füllung.
+  form(_kreisForm(86, 100, 54), _herzPink);
+  form(_kreisForm(170, 100, 54), _herzPink);
+  form((x, y) => _dreieck(x, y, unten.$1, unten.$2, unten.$3), _herzPink);
+  // Die Naht zwischen den Kreisen und dem Dreieck verschwindet: die
+  // Füllung des Dreiecks reicht bis in die Kreise (gleiche Farbe).
+  form(_kreisForm(128, 118, 42), _herzPink);
+  // Glanz.
+  form(_kreisForm(72, 78, 12), Farbe(255, 255, 255, 0.6));
+  return bild;
+}
+
+/// Zeichnet den Luftballon (Wunsch auf der Liste der Wunschliste, AP3): rote
+/// Kugel mit Knoten und gebogener Schnur.
+Float32List _ballon() {
+  final (bild, form) = _leinwand();
+  // Schnur als Punkte einer sanften Kurve.
+  for (var i = 0; i <= 40; i++) {
+    final t = i / 40;
+    final x = 128 + 14 * math.sin(t * 2 * math.pi);
+    final y = 182 + 62 * t;
+    form(_kreisForm(x, y, 2.5), _ballonDunkel);
+  }
+  // Knoten.
+  form((x, y) => _dreieck(x, y, (128, 160), (116, 186), (140, 186)), _ballonDunkel);
+  // Kugel: Kontur, Füllung, Glanz.
+  form(_kreisForm(128, 100, 76), _ballonDunkel);
+  form(_kreisForm(128, 100, 70), _ballonRot);
+  form(_kreisForm(102, 72, 16), Farbe(255, 255, 255, 0.55));
+  return bild;
+}
+
+/// Zeichnet den Teddybär (Wunsch auf der Liste der Wunschliste, AP3): braune
+/// Kugeln für Kopf, Ohren, Körper, Arme und Beine, helle Schnauze, dunkle
+/// Augen und Nase – erst jede Form größer in Dunkelbraun als Kontur.
+Float32List _teddy() {
+  final (bild, form) = _leinwand();
+  const kontur = 6.0;
+  // (cx, cy, r) in Zeichenreihenfolge: Körper zuerst, Kopf zuletzt.
+  const formen = [
+    (78.0, 222.0, 26.0), // Bein links
+    (178.0, 222.0, 26.0), // Bein rechts
+    (60.0, 160.0, 24.0), // Arm links
+    (196.0, 160.0, 24.0), // Arm rechts
+    (128.0, 182.0, 60.0), // Körper
+    (84.0, 58.0, 22.0), // Ohr links
+    (172.0, 58.0, 22.0), // Ohr rechts
+    (128.0, 102.0, 56.0), // Kopf
+  ];
+  for (final (cx, cy, r) in formen) {
+    form(_kreisForm(cx, cy, r + kontur), _teddyDunkel);
+  }
+  for (final (cx, cy, r) in formen) {
+    form(_kreisForm(cx, cy, r), _teddyBraun);
+  }
+  // Ohren innen heller, Schnauze, Nase, Augen.
+  form(_kreisForm(84, 58, 12), _teddyHell);
+  form(_kreisForm(172, 58, 12), _teddyHell);
+  form(_kreisForm(128, 122, 26), _teddyHell);
+  form(_kreisForm(128, 112, 9), _teddyDunkel);
+  form(_kreisForm(108, 90, 6), _teddyDunkel);
+  form(_kreisForm(148, 90, 6), _teddyDunkel);
+  // Bauchfleck.
+  form(_kreisForm(128, 190, 30), _teddyHell);
+  return bild;
+}
+
 // ---------- PNG-Encoder (wie tools/gen_rakete.dart) ----------
 
 final Uint32List _crcTabelle = _crcTabelleBauen();
@@ -270,6 +416,10 @@ void main() {
   final dateien = <String, Float32List>{
     'eis.png': _eis(),
     'blitz.png': _blitz(),
+    'sonne.png': _sonne(),
+    'herz.png': _herz(),
+    'ballon.png': _ballon(),
+    'teddy.png': _teddy(),
   };
   final ziel = Directory('assets/images')..createSync(recursive: true);
   for (final eintrag in dateien.entries) {

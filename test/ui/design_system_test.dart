@@ -78,6 +78,11 @@ void main() {
       expect(AppText.hinweis.fontSize, 14,
           reason: 'Hinweis-Größe ist rein begleitend (nur für Erwachsene).');
       expect(AppText.display.height, AppText.hoehe);
+      expect(AppText.zahl.fontSize, inInclusiveRange(40, 56),
+          reason: 'Zahlen ab Stufe 3 stehen im Entwurfsbereich 40–56 sp '
+              '(Issue „Sechs neue Welten“, Abschnitt 5 Typografie).');
+      expect(AppText.zahl.height, AppText.hoehe,
+          reason: 'Auch die Zahl nutzt die Zeilenhöhe der Skala.');
     });
   });
 
