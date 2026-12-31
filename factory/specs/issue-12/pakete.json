@@ -1,0 +1,253 @@
+[
+  {
+    "id": "AP1",
+    "name": "Wunschmond betreten und Eisdiele spielen",
+    "ziel": "Der Wunschmond ist nach Freischaltung betretbar, Kosmo stellt ihn vor, und in der Eisdiele kauft oder spart das Kind mit seinem täglichen Taschengeld.",
+    "kriterien": [
+      "Mit einem bestehenden Spielstand, der nur Fortschritt in der ersten Welt enthält, zeigt die Übersicht die sieben Planeten in fester Reihenfolge (bestehende Welt, Wunschmond, Brauchwas, Schnäppchen-Stern, Fleißstern, Zinsinsel, Herzstern); gesperrte Planeten sind sichtbar, erkennbar gesperrt und nennen kindgerecht, was noch fehlt; Sterne und Fortschritt der ersten Welt bleiben unverändert erhalten. [test]",
+      "Sind alle Orte der ersten Welt mindestens einmal geschafft, wird der Wunschmond freigeschaltet und ist betretbar; er zeigt drei Orte ohne Lesen erkennbar. [test]",
+      "Kosmo stellt den Wunschmond per Sprachausgabe vor. [test]",
+      "In der Eisdiele gibt es jeden Tag 1 € Taschengeld: Eis kaufen oder sparen; nach einigen Runden wartet der große Wunsch; das Spiel ist ohne Lesen spielbar. [test]",
+      "Rundenzahl und Preise der Eisdiele richten sich nach der Altersstufe (Tabelle 1); alle neuen Bildschirme dieses Pakets haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Sparschwein-Rennen",
+    "ziel": "Im Sparschwein-Rennen wächst die Rakete des Kindes mit jedem gesparten Euro bis zum Ziel.",
+    "kriterien": [
+      "Im Sparschwein-Rennen wächst die Rakete des Kindes mit jedem gesparten Euro; das Rennen ist ohne Lesen spielbar. [test]",
+      "Sparbetrag und Renndauer richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  },
+  {
+    "id": "AP3",
+    "name": "Wunschliste mit Sparziel",
+    "ziel": "Das Kind sortiert Wünsche nach Preis, wählt ein Sparziel und sieht die Tage bis zum Ziel.",
+    "kriterien": [
+      "In der Wunschliste sortiert das Kind Wünsche nach Preis, wählt ein Sparziel und sieht die Tage bis zum Ziel; das Spiel ist ohne Lesen spielbar. [test]",
+      "Anzahl und Preisbereich der Wünsche richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]",
+      "Sind alle drei Orte des Wunschmonds mindestens einmal geschafft, zählt das für Sterne, Fortschrittsring, Raketenteil und Feier, und der Brauchwas wird freigeschaltet. [test]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  },
+  {
+    "id": "AP4",
+    "name": "Brauchwas betreten und Rucksack packen",
+    "ziel": "Brauchwas ist betretbar, Kosmo stellt ihn vor, und beim Rucksack packen wählt das Kind nur, was es wirklich braucht.",
+    "kriterien": [
+      "Brauchwas ist nach Freischaltung betretbar und zeigt drei Orte ohne Lesen erkennbar. [test]",
+      "Kosmo stellt Brauchwas per Sprachausgabe vor. [test]",
+      "Beim Rucksack packen wählt das Kind für einen Ausflug aus, was es wirklich braucht, ohne Lesen. [test]",
+      "Die Anzahl der Auswahlmöglichkeiten richtet sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP3"
+    ]
+  },
+  {
+    "id": "AP5",
+    "name": "Einkaufswagen mit begrenztem Geld",
+    "ziel": "Das Kind kauft mit begrenztem Geld erst das Nötige ein und plant um, wenn das Geld nicht reicht.",
+    "kriterien": [
+      "Im Einkaufswagen kauft das Kind mit begrenztem Geld erst das Nötige ein; reicht das Geld nicht, plant es um; das Spiel ist ohne Lesen spielbar. [test]",
+      "Budget und Artikelanzahl richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP4"
+    ]
+  },
+  {
+    "id": "AP6",
+    "name": "Kosmo hat Hunger",
+    "ziel": "Das Kind entscheidet zwischen Brot und Bonbon und erlebt die Folge für Kosmo.",
+    "kriterien": [
+      "Bei Kosmo hat Hunger entscheidet das Kind zwischen Brot und Bonbon und erlebt die Folge für Kosmo, ohne Lesen. [test]",
+      "Auswahl und Folgen richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]",
+      "Sind alle drei Orte von Brauchwas mindestens einmal geschafft, zählt das für Sterne, Fortschrittsring, Raketenteil und Feier, und der Schnäppchen-Stern wird freigeschaltet. [test]"
+    ],
+    "braucht": [
+      "AP4"
+    ]
+  },
+  {
+    "id": "AP7",
+    "name": "Schnäppchen-Stern betreten und zwei Läden vergleichen",
+    "ziel": "Der Schnäppchen-Stern ist betretbar, Kosmo stellt ihn vor, und das Kind findet per Bildern den günstigeren von zwei Läden.",
+    "kriterien": [
+      "Der Schnäppchen-Stern ist nach Freischaltung betretbar und zeigt drei Orte ohne Lesen erkennbar. [test]",
+      "Kosmo stellt den Schnäppchen-Stern per Sprachausgabe vor. [test]",
+      "Das Kind vergleicht zwei Läden mit gleicher Ware und findet per Bildern heraus, wo es günstiger ist; das Spiel ist ohne Lesen spielbar. [test]",
+      "Preise und Preisunterschiede richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP6"
+    ]
+  },
+  {
+    "id": "AP8",
+    "name": "Große oder kleine Packung",
+    "ziel": "Das Kind vergleicht Packungsgrößen nur mit Bildern und wählt die günstigere.",
+    "kriterien": [
+      "Das Kind vergleicht große und kleine Packung nur mit Bildern (ohne Rechnen) und wählt die günstigere; das Spiel ist ohne Lesen spielbar. [test]",
+      "Die Anzahl der Vergleiche richtet sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP7"
+    ]
+  },
+  {
+    "id": "AP9",
+    "name": "Angebots-Detektiv",
+    "ziel": "Das Kind erkennt per Bildern, ob ein Sonderangebot wirklich billiger ist.",
+    "kriterien": [
+      "Der Angebots-Detektiv zeigt ein Sonderangebot; das Kind erkennt per Bildern, ob es wirklich billiger ist; das Spiel ist ohne Lesen spielbar. [test]",
+      "Die Anzahl der Fälle richtet sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]",
+      "Sind alle drei Orte des Schnäppchen-Sterns mindestens einmal geschafft, zählt das für Sterne, Fortschrittsring, Raketenteil und Feier, und der Fleißstern wird freigeschaltet. [test]"
+    ],
+    "braucht": [
+      "AP7"
+    ]
+  },
+  {
+    "id": "AP10",
+    "name": "Fleißstern betreten und Jobs spielen",
+    "ziel": "Der Fleißstern ist betretbar, Kosmo stellt ihn vor, und die drei Jobs bringen Lohn.",
+    "kriterien": [
+      "Der Fleißstern ist nach Freischaltung betretbar und zeigt drei Orte ohne Lesen erkennbar. [test]",
+      "Kosmo stellt den Fleißstern per Sprachausgabe vor. [test]",
+      "Blumen gießen, Roboter putzen und Pakete sortieren sind Geschicklichkeitsspiele ohne Lesen und bringen Lohn. [test]",
+      "Tempo und Lohn richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP9"
+    ]
+  },
+  {
+    "id": "AP11",
+    "name": "Mehr Arbeit, mehr Lohn, einfache Uhr",
+    "ziel": "Mehr Arbeit bringt mehr Lohn, kostet aber Zeit; eine einfache Uhr zeigt die vergangene Zeit.",
+    "kriterien": [
+      "Mehr Arbeit bringt mehr Lohn, kostet aber Zeit; eine einfache Uhr zeigt die vergangene Zeit; der Ablauf ist ohne Lesen spielbar. [test]",
+      "Zeitdruck und Lohn richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP10"
+    ]
+  },
+  {
+    "id": "AP12",
+    "name": "Limonadenstand",
+    "ziel": "Das Kind kauft im Limonadenstand ein, legt einen Preis fest und verkauft mit erkennbarem Gewinn oder Verlust.",
+    "kriterien": [
+      "Im Limonadenstand kauft das Kind ein, legt einen Preis fest und verkauft; Gewinn oder Verlust sind ohne Lesen erkennbar. [test]",
+      "Beträge richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]",
+      "Sind alle drei Orte des Fleißsterns mindestens einmal geschafft, zählt das für Sterne, Fortschrittsring, Raketenteil und Feier, und die Zinsinsel wird freigeschaltet. [test]"
+    ],
+    "braucht": [
+      "AP10"
+    ]
+  },
+  {
+    "id": "AP13",
+    "name": "Zinsinsel betreten und Bäumchen-Bank",
+    "ziel": "Die Zinsinsel ist betretbar, Kosmo stellt sie vor, und in der Bäumchen-Bank wächst angelegtes Geld an.",
+    "kriterien": [
+      "Die Zinsinsel ist nach Freischaltung betretbar und zeigt drei Orte ohne Lesen erkennbar. [test]",
+      "Kosmo stellt die Zinsinsel per Sprachausgabe vor. [test]",
+      "In der Bäumchen-Bank legt das Kind Geld an; nach einigen Spieltagen wachsen Früchte als Zinsen; das Spiel ist ohne Lesen spielbar. [test]",
+      "Betrag und Spardauer richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP12"
+    ]
+  },
+  {
+    "id": "AP14",
+    "name": "Leihen kostet etwas",
+    "ziel": "Das Kind leiht von Kosmo 5 €, muss 6 € zurückgeben und erkennt, dass Leihen kostet.",
+    "kriterien": [
+      "Das Kind leiht von Kosmo 5 € und muss 6 € zurückgeben; ohne Lesen erkennt es, dass Leihen kostet. [test]",
+      "Die Beträge richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP13"
+    ]
+  },
+  {
+    "id": "AP15",
+    "name": "Erst sparen oder gleich leihen",
+    "ziel": "Das Kind entscheidet zwischen Sparen und Leihen und erlebt beide Folgen.",
+    "kriterien": [
+      "Das Kind entscheidet ohne Lesen, ob es erst spart oder gleich leiht, und erlebt beide Folgen. [test]",
+      "Wartezeit und Mehrpreis richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]",
+      "Sind alle drei Orte der Zinsinsel mindestens einmal geschafft, zählt das für Sterne, Fortschrittsring, Raketenteil und Feier, und der Herzstern wird freigeschaltet. [test]"
+    ],
+    "braucht": [
+      "AP13"
+    ]
+  },
+  {
+    "id": "AP16",
+    "name": "Herzstern betreten und Geschenk aussuchen",
+    "ziel": "Der Herzstern ist betretbar, Kosmo stellt ihn vor, und das Kind sucht ein Geschenk im Budget aus.",
+    "kriterien": [
+      "Der Herzstern ist nach Freischaltung betretbar und zeigt drei Orte ohne Lesen erkennbar. [test]",
+      "Kosmo stellt den Herzstern per Sprachausgabe vor. [test]",
+      "Das Kind sucht ein Geschenk für einen Freund innerhalb des Budgets aus; zu Teures wird erkennbar abgelehnt; das Spiel ist ohne Lesen spielbar. [test]",
+      "Budget und Auswahl richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP15"
+    ]
+  },
+  {
+    "id": "AP17",
+    "name": "Spenden-Topf",
+    "ziel": "Das Kind spendet einen Teil seines Geldes für Tiere und bekommt eine Belohnung in der Welt.",
+    "kriterien": [
+      "Im Spenden-Topf spendet das Kind einen Teil seines Geldes für Tiere und bekommt eine Belohnung in der Welt: Pro Spende gesellt sich ein Tier sichtbar in den Herzstern, Kosmo dankt per Sprachausgabe; der Ablauf ist ohne Lesen spielbar. [test]",
+      "Der Spendenbetrag richtet sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]"
+    ],
+    "braucht": [
+      "AP16"
+    ]
+  },
+  {
+    "id": "AP18",
+    "name": "Gemeinsames Ziel mit Kosmo",
+    "ziel": "Kind und Kosmo sparen gemeinsam auf ein Ziel und erreichen es.",
+    "kriterien": [
+      "Kind und Kosmo sparen gemeinsam auf ein Ziel und erreichen es ohne Lesen. [test]",
+      "Zielbetrag und Dauer richten sich nach der Altersstufe (Tabelle 1). [test]",
+      "Die in diesem Paket neuen Bildschirme haben Touch-Ziele ≥ 48 dp und keine Überlappungen. [test]",
+      "Sind alle drei Orte des Herzsterns mindestens einmal geschafft, zählt das für Sterne, Fortschrittsring, Raketenteil und Feier. [test]",
+      "Alle 18 neuen Minispiele laufen auf Fire HD 10 / Lenovo Tab M10 Plus flüssig und funktionieren komplett ohne Internetverbindung. [manuell]"
+    ],
+    "braucht": [
+      "AP16"
+    ]
+  }
+]
