@@ -63,7 +63,10 @@ class EisdieleOrt extends Place {
   Widget buildScreen(BuildContext context) => const EisdieleScreen();
 }
 
-/// Ort „Sparschwein-Rennen“ (AP2): schon sichtbar, noch zu.
+/// Ort „Sparschwein-Rennen“ (AP2): schon sichtbar, noch zu – die Werte und
+/// die Logik des Rennens liegen fertig vor (`lib/core/spiele/
+/// sparschwein_rennen_logik.dart`), der Bildschirm kommt mit dem Rest des
+/// Pakets.
 class SparschweinRennenOrt extends Place {
   const SparschweinRennenOrt();
 

@@ -4,7 +4,8 @@
 // tool: gen_welt2_bilder.dart
 //
 // Zeichnet die kleinen Grafiken der Welt 2 (Wunschmond, Issue „Sechs neue
-// Welten mit 18 Minispielen“) als PNG nach assets/images/ – wie
+// Welten mit 18 Minispielen“) als PNG nach assets/images/ – die Eisdiele
+// (AP1: eis.png) und das Sparschwein-Rennen (AP2: blitz.png) – wie
 // tools/gen_rakete.dart mit eigenem PNG-Encoder (CRC32 + zlib aus dart:io),
 // ohne Paket-Abhängigkeit. In der App wird nichts im Code gezeichnet
 // (Issue „Eigene Symbole statt Material-Icons und keine Zeichnungen im
@@ -158,6 +159,48 @@ Float32List _eis() {
   return bild;
 }
 
+/// Zeichnet den kleinen Blitz des Sparschwein-Rennens (AP2): Rückmeldung,
+/// wenn das Kind eine Münze ausgibt („Münze weg, kleines Blitz-Symbol“,
+/// Entwurf Abschnitt 4). Zwei sich überlappende Dreiecke in Gold mit
+/// dunkler Kontur – erst beide Konturen, dann beide Füllungen, damit im
+/// Inneren keine Konturlinie durchscheint.
+Float32List _blitz() {
+  final bild = Float32List(kante * kante * 4);
+  void form(double Function(double x, double y) deckung, Farbe farbe) {
+    for (var y = 0; y < kante; y++) {
+      for (var x = 0; x < kante; x++) {
+        _ueber(bild, (y * kante + x) * 4, farbe, deckung(x + 0.5, y + 0.5));
+      }
+    }
+  }
+
+  // Oberer Strich (oben rechts nach links unten) und unterer Strich (oben
+  // rechts nach unten links), überlappt in der Mitte.
+  const oben = ((152.0, 20.0), (64.0, 150.0), (160.0, 150.0));
+  const unten = ((96.0, 236.0), (110.0, 110.0), (196.0, 110.0));
+  for (final (a, b, c) in [oben, unten]) {
+    form((x, y) => _dreieck(x, y, a, b, c), _kontur);
+  }
+  // Füllung: Ecken 5 px zum Mittelpunkt hin, sodass die Konture als Rand
+  // stehen bleibt.
+  (double, double) innen((double, double) q, (double, double) m) {
+    final dx = q.$1 - m.$1, dy = q.$2 - m.$2;
+    final laenge = math.sqrt(dx * dx + dy * dy);
+    return (q.$1 - dx / laenge * 5, q.$2 - dy / laenge * 5);
+  }
+
+  for (final (a, b, c) in [oben, unten]) {
+    final m = ((a.$1 + b.$1 + c.$1) / 3, (a.$2 + b.$2 + c.$2) / 3);
+    form(
+      (x, y) => _dreieck(x, y, innen(a, m), innen(b, m), innen(c, m)),
+      _blitzGold,
+    );
+  }
+  return bild;
+}
+
+const _blitzGold = Farbe(255, 200, 61);
+
 // ---------- PNG-Encoder (wie tools/gen_rakete.dart) ----------
 
 final Uint32List _crcTabelle = _crcTabelleBauen();
@@ -226,6 +269,7 @@ Uint8List _png(int breite, int hoehe, Float32List rgba) {
 void main() {
   final dateien = <String, Float32List>{
     'eis.png': _eis(),
+    'blitz.png': _blitz(),
   };
   final ziel = Directory('assets/images')..createSync(recursive: true);
   for (final eintrag in dateien.entries) {

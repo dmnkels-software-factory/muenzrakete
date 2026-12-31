@@ -868,9 +868,23 @@ lib/
                                 Welten“, AP1): `EisdieleWerte` je Altersstufe
                                 (5/6/8 Tage, Eis 1/1/2 €, Wunsch 4/5/6 €,
                                 immer 1 € Taschengeld je Tag; der Wunsch
-                                erscheint ab Tag ⌈Tage/2⌉); die Werte für
-                                Sparschwein-Rennen und Wunschliste (AP2, AP3)
-                                kommen dazu, wenn ihre Pakete gebaut werden
+                                erscheint ab Tag ⌈Tage/2⌉); dazu die Werte des
+                                Sparschwein-Rennens (AP2a): `RennenWerte` je
+                                Altersstufe (30/40/50 s, 3/4/5 Stationen,
+                                1/1/2 € je Station, Ziel 2/3/4 €) und
+                                `RennenWerte.raketeMassstab` (Rakete wächst um
+                                15 % je gespartem Euro); die Wunschliste-Werte
+                                (AP3) kommen dazu, wenn das Paket gebaut wird
+    spiele/sparschwein_rennen_logik.dart  Zustand und Regeln des
+                                Sparschwein-Rennens (AP2a): `RennenZustand`
+                                (ChangeNotifier; Phasen intro, fahren,
+                                geschafft, nochmal) – sparen lässt das
+                                Schwein wachsen und die Rakete, ausgeben nur
+                                die Münze verschwinden; das Ziel beendet das
+                                Rennen (Sterne über die Zahl der Ausgaben),
+                                Zeitablauf (`zeitAbgelaufen`, gemeldet von
+                                der Uhr des Screens) oder die letzte Station
+                                ohne Ziel führen zu „Nochmal“; ohne Timer
     spiele/eisdiele_logik.dart  Zustand und Regeln der Eisdiele (AP1):
                                 `EisdieleZustand` (ChangeNotifier; Phasen
                                 intro, spielen, geschafft, nochmal) mit der
@@ -1311,9 +1325,11 @@ tools/gen_sounds.dart           Erzeugt die Sound-WAVs (reines Dart,
                                 60 ms; Bausteine: Marimba, Pop, Glocke, Glitzer,
                                 Pad, Hall, Pegelstufe)
 tools/gen_welt2_bilder.dart     Zeichnet die kleinen Grafiken der Welt 2
-                                (Wunschmond, Issue „Sechs neue Welten“, AP1)
-                                als 256-px-PNG nach assets/images/ (bisher
-                                `eis.png`: Erdbeereis in der Waffel); reines
+                                (Wunschmond, Issue „Sechs neue Welten“, AP1
+                                und AP2a) als 256-px-PNG nach assets/images/
+                                (`eis.png`: Erdbeereis in der Waffel;
+                                `blitz.png`: goldener Blitz, Rückmeldung
+                                „Ausgeben“ im Sparschwein-Rennen); reines
                                 Dart mit eigenem PNG-Encoder wie gen_rakete.dart,
                                 ohne Paket-Abhängigkeit; Aufruf `dart run
                                 tools/gen_welt2_bilder.dart`, Ergebnis wird
@@ -1371,6 +1387,17 @@ test/unit/eisdiele_test.dart   Eisdiele (Issue „Sechs neue Welten“, AP1): We
                                 zum 6-€-Wunsch; in der Nochmal-Phase bleibt
                                 der Wunsch sichtbar – mit Preis, nicht
                                 bezahlbar –, erst „Nochmal“ beendet die Runde)
+test/unit/sparschwein_rennen_test.dart  Sparschwein-Rennen (Issue „Sechs
+                                neue Welten“, AP2a): Werte je Altersstufe gegen
+                                Tabelle 1 (30/40/50 s, 3/4/5 Stationen,
+                                1/1/2 € je Station, Ziel 2/3/4 €), Geld aller
+                                Stationen reicht fürs Ziel auch mit einem
+                                Ausgeben, Maßstab der Rakete je Euro; Logik
+                                (Ziel beendet das Rennen mit 3/2/1 Sternen,
+                                Zeitablauf und letzte Station ohne Ziel →
+                                „Nochmal“, frische Fahrt in jeder Phase, mit
+                                9 und 10 Jahren die Stufenwerte im Spiel,
+                                assert der Werte)
 test/unit/preis_schild_test.dart Preis-Schild (Issue „Sechs neue Welten“, AP1,
                                 Teil 2): Bild über der Münz-Reihe des Preises
                                 (Stücke wie `MuenzReihe`, Summe = Preis), ohne
@@ -1955,6 +1982,42 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP2a – Sparschwein-Rennen: Werte je Altersstufe und Spiellogik** (Issue
+  „Sechs neue Welten mit 18 Minispielen“, Teil 1 des Pakets AP2; der
+  Bildschirm des Rennens mit Rakete, Strecke und Uhr folgt im nächsten Lauf,
+  die Kachel „Sparschwein-Rennen“ bleibt bis dahin „noch zu“):
+  `RennenWerte` und `RennenRegeln` in `lib/core/spiele/
+  welt2_schwierigkeit.dart` tragen Zeile „Sparschwein-Rennen“ der Tabelle 1
+  (Spalten 1–3 auf 6–7 / 8–9 / 10 Jahre): 30 / 40 / 50 s Renndauer, 3 / 4 / 5
+  Stationen, 1 € / 1 € / 2 € je Station, Ziel 2 € / 3 € / 4 €; die Rakete
+  wächst um 15 % je gespartem Euro (`RennenWerte.raketeMassstab`, reine
+  Funktion). `lib/core/spiele/sparschwein_rennen_logik.dart` hält die Regeln
+  als `RennenZustand` (ChangeNotifier, Phasen intro, fahren, geschafft,
+  nochmal): Nach „Los!“ steht das Kind an Station 1; **sparen** legt die Münze
+  ins Schwein und lässt die Rakete wachsen, **ausgeben** lässt die Münze
+  verschwinden, ohne Abzug; mit jeder Entscheidung fliegt die Rakete zur
+  nächsten Station. Das Ziel beendet das Rennen sofort (Sterne nach
+  `GameState.sterneFuerFehler` über die Zahl der Ausgaben: keine 3, ein bis
+  zwei 2, sonst 1); läuft die Zeit ab (`zeitAbgelaufen`, von der Uhr des
+  Screens gemeldet – die Logik hat keinen eigenen Timer) oder ist die letzte
+  Station ohne Ziel vorbei, folgt „Nochmal“ (`ende`: `zeitUm` oder
+  `zielVerfehlt`), das eine frische Fahrt startet – auch nach der Feier.
+  Dazu die Kosmo-Sätze des Rennens in `KosmoTexte` (`rennenAnleitung`,
+  `rennenGespart`, `rennenAusgegeben`, `rennenGeschafft`, `rennenZeitUm`,
+  `rennenNichtGenug`; wie die Eisdiele-Sätze bisher ohne Sprachdatei, sie
+  laufen über die Systemstimme) und das Symbol `assets/images/blitz.png`
+  (Rückmeldung „Ausgeben“, gezeichnet von `tools/gen_welt2_bilder.dart`, das
+  `eis.png` byte-identisch neu erzeugt) – beides wird vom Bildschirm im
+  nächsten Lauf verwendet. Tests: `test/unit/sparschwein_rennen_test.dart`
+  (18 Tests: Werte je Stufe gegen Tabelle 1, Geld aller Stationen reicht fürs
+  Ziel auch mit einem Ausgeben, Maßstab je Euro, Tagesschleife des Rennens
+  mit allen Enden für 7, 9 und 10 Jahre, „Nochmal“ in jeder Phase, assert
+  der Werte). Keine neuen Abhängigkeiten. Prüfungen: `flutter analyze` ohne
+  Befund; `flutter test test/unit/sparschwein_rennen_test.dart` grün.
+  Offen (AP2b): Bildschirm `SparschweinRennenScreen` im `MinigameRahmen`
+  mit Strecke, wachsender Rakete, Spiel-Uhr als Renndauer, Knöpfen „Sparen“ /
+  „Ausgeben“, Belohnung und Fortschritt über `GameState.gibBelohnung` sowie
+  die UI-Tests dazu (AK1 und AK3 des Pakets).
 - **AP1 – Wunschmond betreten und Eisdiele spielen (Teil 2: Wunsch bleibt in
   der Nochmal-Phase sichtbar, Baustein `PreisSchild`)** (Issue „Sechs neue
   Welten mit 18 Minispielen“, Rest des Pakets nach Pull Request #33): Hinweis
