@@ -1767,6 +1767,37 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Wechselgeld neutral begleiten, Belohnung sauber abschließen** (Issue
+  „Einkaufen: Kosmo-Texte passen nicht zur Situation“, umgesetzt):
+  `KosmoTexte.einkaufsladenWechselgeld` in `lib/ui/widgets/companion.dart`
+  lautet jetzt „Jetzt bekommst du Geld zurück! Zieh es dir aus der Schublade.“
+  – neutral statt „Du hast zu viel bezahlt!“, zeichengleich mit dem Eintrag im
+  generierten Index (`lib/core/services/kosmo_audio_index.g.dart`), damit die
+  bereits vorhandene Sprachdatei
+  `assets/audio/kosmo/einkaufsladenWechselgeldNeu.mp3` passt; nichts ist neu
+  aufgenommen, `tool/kosmo_stimme/erzeuge.py` wurde nicht ausgeführt, Index
+  und Datei sind unverändert. `_anleitung` in
+  `lib/ui/screens/minigames/einkaufsladen/einkaufsladen_bezahlen.dart` hat
+  einen Fall `_Phase.fertig`: Ist `_zurueck` nicht leer (Liste,
+  `isNotEmpty`), bleibt der Wechselgeld-Text stehen, sonst der
+  unveränderte Bezahl-Text – hinter dem Belohnungs-Fenster fällt Kosmo nicht
+  mehr auf „Zieh Münzen auf die Kasse“ zurück, und bei passender Zahlung
+  steht unverändert der Bezahl-Text. Nicht geändert: Layout, Theme-Werte,
+  Pakete, Material-Icons, der Phasen-Chip der Kopfzeile, die anderen
+  Minispiele. Tests: keine neuen Unit-Tests nötig (Entwurf);
+  `test/unit/services_test.dart` („jeder Kosmo-Satz hat eine Sprachdatei“)
+  und die Laden-Tests in `test/unit/minispiele_test.dart` laufen unverändert
+  grün. Goldens: `belohnung_quer_1920x1200.png` (`test/ui/goldens_test.dart`)
+  und `belohnung_quer_1280x800.png` (`test/langsam/goldens_langsam_test.dart`)
+  mit `--update-goldens` neu erzeugt – die Belohnung wird dort über den
+  echten Ablauf mit Wechselgeld geöffnet, hinter der Karte stand bisher der
+  Bezahl-Text; beide Bilder angesehen (neuer Satz in drei Zeilen lesbar,
+  nichts abgeschnitten, sonst unverändert); alle übrigen Goldens
+  unverändert. `flutter analyze` ohne Befund; `flutter test --exclude-tags
+  langsam` (in Teilläufen über alle Testdateien) und `flutter test --tags
+  langsam` grün. Der Abnahmetest für die
+  drei Kriterien (neutraler Text, Text hinter der Belohnung mit und ohne
+  Wechselgeld) in `test/abnahme/` liegt bei der Rolle Test.
 - **AP3 – Bank-Anzeige zeigt nie mehr als das Ziel** (Issue „Sparziel bleibt
   nach der Feier bei 5 €, Anzeige z. B. ‚11,40 € / 5,00 €‘“, umgesetzt):
   `_BankSzeneState` in `lib/ui/screens/places/bank/bank.dart` rechnet für die
