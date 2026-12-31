@@ -400,13 +400,16 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
   /// deshalb eine Breitengrenze – in der Reihe heißt das [Expanded] (Nachbericht
   /// zu PR #33: Ohne sie wurde der „Los!“-Knopf nicht gelayoutet). Alle Knöpfe
   /// sind [AppTouch.ziehObjekt] hoch und füllen die Knopf-Zeile vollständig.
+  /// Der Pfeil von „Los!“ ist der Koralle-Pfeil für den weißen CTA-Knopf
+  /// ([Symbol.pfeilRechtsAktion]) – das weiße Play-Symbol wäre auf ihm
+  /// unsichtbar (Sichtprüfung zu PR #37).
   List<Widget> _knopfe(EisdielePhase phase) => switch (phase) {
     EisdielePhase.intro => [
       Expanded(
         child: PrimaryCtaButton(
           key: const Key('eisdiele_los'),
           label: 'Los!',
-          symbol: Symbol.play,
+          symbol: Symbol.pfeilRechtsAktion,
           vollerBreite: true,
           hoehe: AppTouch.ziehObjekt,
           onTap: _los,

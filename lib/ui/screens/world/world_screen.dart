@@ -186,7 +186,14 @@ class _WorldScreenState extends State<WorldScreen> {
   /// neue Raketenteil fliegt ein; sie endet von selbst, ihr Ende meldet der
   /// Spielstand als gefeiert. Beide nacheinander – nie zwei Lobesworte
   /// durcheinander.
-  Widget? _overlay(GameState? stand, double kopfzeileUnten) {
+  ///
+  /// Die Feier zum Abschluss einer Welt baut dieser Screen erst, wenn die
+  /// Spielwelt vorn liegt ([vorn] – Review zu PR #37): Sie endet von selbst
+  /// und lobt per Sprachausgabe; unter einem Ort oder Minispiel liefe sie
+  /// dort unbemerkt ab, Fanfare und Lob schnitten dem Minispiel das Wort ab,
+  /// und nach „Weiter“ wäre sie schon vorbei. Die Flag wartet im Spielstand;
+  /// mit der Rückkehr baut dieser Screen neu auf und feiert dann.
+  Widget? _overlay(GameState? stand, double kopfzeileUnten, {required bool vorn}) {
     if (stand == null) return null;
     if (stand.levelAufstiegAusstehend) {
       return LevelUpFeier(
@@ -196,20 +203,24 @@ class _WorldScreenState extends State<WorldScreen> {
       );
     }
     final welt = stand.weltFeierAusstehend;
-    if (welt == null) return null;
+    if (welt == null || !vorn) return null;
     return WeltFeier(welt: welt, beimFertig: () => stand.weltGefeiert(welt));
   }
 
   @override
   Widget build(BuildContext context) {
     final stand = ZustandScope.maybeOf(context);
+    // Liegt die Spielwelt vorn (kein Ort, Minispiel oder Dialog darüber)?
+    // Die Abfrage hängt diesen Screen an die Route: Mit der Rückkehr baut
+    // er neu auf.
+    final vorn = ModalRoute.isCurrentOf(context) ?? true;
     // Kosmos Gesperrt-Hinweis nur aktualisieren, wenn die Spielwelt vorne
     // liegt und bedienbar ist: Unter einem Ort, Minispiel oder Dialog
     // (Route nicht aktuell) oder hinter der Level-Feier oder der Feier zum
     // Abschluss einer Welt (AP6) wartet der neue Satz, damit Kosmo nicht dem
     // Lob im Minispiel oder der Feier dazwischenredet – mit der Rückkehr
     // bzw. nach der Feier baut dieser Screen neu auf und liest ihn dann vor.
-    if ((ModalRoute.isCurrentOf(context) ?? true) &&
+    if (vorn &&
         !(stand?.levelAufstiegAusstehend ?? false) &&
         stand?.weltFeierAusstehend == null) {
       _hinweisAktualisieren(stand);
@@ -232,7 +243,7 @@ class _WorldScreenState extends State<WorldScreen> {
       // das reguläre SpielGeruest-Layout ohne Scrollen.
       tabletPadding: EdgeInsets.zero,
       tabletLuecke: 0,
-      overlay: _overlay(stand, kopfzeileUnten),
+      overlay: _overlay(stand, kopfzeileUnten, vorn: vorn),
       kopf: _Kopfzeile(
         sound: widget.sound,
         character: character,

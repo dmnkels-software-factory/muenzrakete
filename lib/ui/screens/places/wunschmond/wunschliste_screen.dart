@@ -711,7 +711,10 @@ class _WunschlisteScreenState extends State<WunschlisteScreen>
   }
 
   /// Die Knopf-Zeile: „Los!“ im Intro; ihr Platz bleibt in jeder Phase gleich
-  /// hoch, damit das Spielfeld nicht springt.
+  /// hoch, damit das Spielfeld nicht springt. Der Knopf ist weiß – sein Pfeil
+  /// ist der Koralle-Pfeil für den weißen CTA-Knopf ([Symbol.pfeilRechtsAktion],
+  /// wie „Juhu!“ in der Bank): Das weiße Play-Symbol wäre auf ihm unsichtbar
+  /// (Sichtprüfung zu PR #37 – Symbole brauchen Kontrast ≥ 3:1).
   Widget _knoepfe() => SizedBox(
     key: const Key('wunschliste_knoepfe'),
     width: WunschlisteScreen.feldBreite,
@@ -720,7 +723,7 @@ class _WunschlisteScreenState extends State<WunschlisteScreen>
         ? PrimaryCtaButton(
             key: const Key('wunschliste_los'),
             label: 'Los!',
-            symbol: Symbol.play,
+            symbol: Symbol.pfeilRechtsAktion,
             vollerBreite: true,
             hoehe: AppTouch.ziehObjekt,
             onTap: _los,

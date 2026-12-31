@@ -219,6 +219,17 @@ void main() {
         // Intro: „Los!“ ist gelayoutet und treffbar, Kosmo erklärt vollständig
         // und per Sprachausgabe; keine Entscheidung, keine Uhr, kein Schwein.
         pruefeKnopf(tester, los, '$wo, Intro');
+        expect(
+          find.descendant(
+            of: los,
+            matching: find.byWidgetPredicate(
+              (w) => w is SymbolBild && w.symbol == Symbol.pfeilRechtsAktion,
+            ),
+          ),
+          findsOneWidget,
+          reason: '$wo, Intro: „Los!“ trägt den Koralle-Pfeil für den weißen '
+              'Knopf – das weiße Play-Symbol wäre unsichtbar (PR #37).',
+        );
         pruefeBlase(tester, '$wo, Intro');
         expect(
           find.text(KosmoTexte.rennenAnleitung),

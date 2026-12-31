@@ -17,6 +17,7 @@ import 'package:muenzrakete/ui/screens/places/wunschmond/wunschliste_screen.dart
 import 'package:muenzrakete/ui/theme.dart';
 import 'package:muenzrakete/ui/widgets/coin.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
+import 'package:muenzrakete/ui/widgets/primary_cta_button.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
 
 import '../helfer/pruefgroessen.dart';
@@ -664,6 +665,10 @@ void main() {
 
       await tippen(tester, los);
       final reihenfolge = reihenfolgeAufDemTisch(tester);
+      final zielCent = muenzenCentIn(
+        tester,
+        find.byKey(Key('wunschliste_karte_${reihenfolge.first}')),
+      );
       await allesLegen(tester, reihenfolge);
       await tippen(tester, find.byKey(Key('wunschliste_ziel_${reihenfolge.first}')));
       expect(belohnung, findsOneWidget, reason: '$wo: Belohnung.');
@@ -677,27 +682,50 @@ void main() {
       expect(RaketenRegeln.teile(stand), contains(RaketenRegeln.teilFuer(WeltId.wunschmond)),
           reason: '$wo: Das Raketenteil des Wunschmonds gehört zur Rakete.');
 
-      // „Weiter“ → Wunschmond → zurück zur Übersicht: Die Feier des
-      // Wunschmonds läuft dort (sie kann schon zu Ende sein, wenn die
-      // Übersicht unter dem Spiel stand: dann ist der Brauchwas schon frei);
-      // steht sie noch, beendet ein Tipp sie. Danach trägt der Brauchwas
-      // kein Schloss mehr.
-      await tippen(tester, find.byKey(const Key('belohnung_weiter_button')));
-      await tippen(tester, find.byKey(const Key('welt_zurueck_button')));
+      // Die Feier des Wunschmonds wartet, solange das Spiel vorn liegt
+      // (Review zu PR #37): kein Feier-Overlay unter der Belohnung und kein
+      // Feier-Lob – auf dem Gerät schnitte es dem Minispiel das Wort ab, und
+      // die Feier wäre nach „Weiter“ schon vorbei. Kosmo sagt hier nur den
+      // Satz des Spiels.
       final feier = find.byKey(const Key('welt_feier'));
       final gesperrt = find.byKey(const Key('planet_gesperrt_brauchwas'));
-      for (var versuch = 0;
-          versuch < 100 && feier.evaluate().isEmpty && gesperrt.evaluate().isNotEmpty;
-          versuch++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      if (feier.evaluate().isNotEmpty) {
-        expect(sprache.aufrufe.any((s) => s.contains('Wunschmond komplett')), isTrue,
-            reason: '$wo: Kosmo feiert den Wunschmond per Sprachausgabe.');
-        await tester.tap(feier);
-        await tester.pumpAndSettle(const Duration(milliseconds: 400));
-      }
-      expect(feier, findsNothing, reason: '$wo: Die Feier ist beendet (von selbst oder nach dem Tipp).');
+      final spielSatz = KosmoTexte.wunschlisteGespart(zielCent ~/ 100);
+      final feierLob = KosmoTexte.weltGefeiert(
+        WeltId.wunschmond,
+        RaketenRegeln.teilFuer(WeltId.wunschmond),
+      );
+      expect(feier, findsNothing,
+          reason: '$wo: Unter dem Spiel steht keine Feier.');
+      expect(sprache.hatGesprochen(feierLob), isFalse,
+          reason: '$wo: Unter dem Spiel spricht Kosmo kein Feier-Lob.');
+      expect(sprache.aufrufe.last, spielSatz,
+          reason: '$wo: Kosmo sagt den Satz des Spiels – ungestört.');
+
+      // „Weiter“ → zurück in der Übersicht: Erst jetzt erscheint die Feier
+      // und Kosmo lobt – nach dem Satz des Spiels. Nur so weit pumpen, bis
+      // der Ort vom Bildschirm gewichen ist: Ein `pumpAndSettle` liefe
+      // durch die Feier hindurch (4 s) und beendete sie.
+      await tester.tap(find.byKey(const Key('belohnung_weiter_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('ort_screen_wunschliste')), findsNothing,
+          reason: '$wo: „Weiter“ hat das Spiel verlassen.');
+      expect(find.byKey(const Key('welt_zurueck_button')), findsOneWidget,
+          reason: '$wo: Das Kind steht in der Übersicht.');
+      expect(feier, findsOneWidget,
+          reason: '$wo: Die Feier des Wunschmonds erscheint in der vorderen Übersicht.');
+      expect(find.text(KosmoTexte.weltLob(WeltId.wunschmond)), findsOneWidget,
+          reason: '$wo: Sie feiert den Wunschmond.');
+      expect(sprache.hatGesprochen(feierLob), isTrue,
+          reason: '$wo: Kosmo feiert den Wunschmond per Sprachausgabe.');
+      expect(sprache.aufrufe.indexOf(feierLob), greaterThan(sprache.aufrufe.indexOf(spielSatz)),
+          reason: '$wo: Das Feier-Lob kommt nach dem Satz des Spiels.');
+
+      // Ein Tipp auf die Feier beendet sie; der Abschluss ist gefeiert, der
+      // Brauchwas trägt kein Schloss mehr, der Schnäppchen-Stern bleibt zu.
+      await tester.tap(feier);
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(feier, findsNothing, reason: '$wo: Die Feier ist beendet.');
       expect(stand.weltenUngefeiert, isNot(contains(WeltId.wunschmond)),
           reason: '$wo: Die Feier ist als gefeiert vermerkt.');
       expect(FreischaltungsRegeln.istFreigeschaltet(stand, WeltId.brauchwas), isTrue,
@@ -706,6 +734,22 @@ void main() {
           reason: '$wo: Der Schnäppchen-Stern dahinter bleibt gesperrt.');
       expect(gesperrt, findsNothing, reason: '$wo: Der Brauchwas trägt kein Schloss mehr.');
       waechter.pruefen();
+    },
+  );
+
+  testWidgets(
+    'Der „Los!“-Knopf der Wunschliste trägt den Koralle-Pfeil für den weißen '
+    'CTA-Knopf – nicht das weiße Play-Symbol, das auf ihm unsichtbar wäre '
+    '(Sichtprüfung zu PR #37, Entwurf: Symbole mit Kontrast ≥ 3:1)',
+    (tester) async {
+      alsAufloesung(tester, querKlein.groesse);
+      await wunschlisteOeffnen(tester);
+      final knopf = tester.widget<PrimaryCtaButton>(los);
+      expect(knopf.symbol, Symbol.pfeilRechtsAktion,
+          reason: 'Der Pfeil neben „Los!“ ist der Koralle-Pfeil (wie „Juhu!“ in der Bank) – '
+              'das weiße Play-Symbol gehört auf die dunkle Minispiel-Karte.');
+      expect(knopf.symbol, isNot(Symbol.play),
+          reason: 'Weiß auf Weiß wäre für Kinder ohne Lesen unsichtbar.');
     },
   );
 }

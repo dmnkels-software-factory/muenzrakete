@@ -714,6 +714,85 @@ void main() {
     );
 
     testWidgets(
+      'Die Feier zum Abschluss einer Welt erscheint erst, wenn die Spielwelt '
+      'vorn liegt: Unter einem Ort läuft sie nicht ab und Kosmo lobt nicht – '
+      'erst nach der Rückkehr feiert die Übersicht (Review zu PR #37)',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, aufloesungNormal.groesse);
+        final (stand: stand, sprache: sprache, persistenz: _) = await weltOeffnen(
+          tester,
+          vorbereiten: zweiOrteVorbelegt,
+        );
+        final lob = KosmoTexte.weltGefeiert(WeltId.welt1, Raketenteil.fluegel);
+
+        // Das Kind öffnet einen Ort der Übersicht – der Ort liegt darüber.
+        await tester.tap(find.byKey(const Key('ort_karte_${Welt1Orte.bank}')));
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(
+          find.byKey(const Key('ort_zurueck_button')),
+          findsOneWidget,
+          reason: 'Der Ort liegt über der Übersicht.',
+        );
+        expect(
+          find.byKey(const Key('welt_zurueck_button')).hitTestable(),
+          findsNothing,
+          reason: 'Die Übersicht ist verdeckt.',
+        );
+
+        // Der dritte Ort wird geschafft (die Belohnung meldet ihn, wie ein
+        // Minispiel es tut): Die Feier wartet im Spielstand – kein Overlay
+        // unter dem Ort, kein Lob, das dem Minispiel ins Wort fiele.
+        await dritterOrt(stand);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          stand.weltFeierAusstehend,
+          WeltId.welt1,
+          reason: 'Der Abschluss der Welt ist zur Feier vorgemerkt.',
+        );
+        expect(feier, findsNothing, reason: 'Unter dem Ort steht keine Feier.');
+        expect(
+          sprache.hatGesprochen(lob),
+          isFalse,
+          reason: 'Kosmo lobt nicht, solange der Ort vorn liegt.',
+        );
+        // Auch nach der Dauer der Feier (4 s) ist nichts gelaufen: Sie hat
+        // nicht unter dem Ort unbemerkt begonnen.
+        await tester.pump(const Duration(seconds: 5));
+        expect(feier, findsNothing, reason: 'Unter dem Ort beginnt die Feier nie.');
+        expect(sprache.hatGesprochen(lob), isFalse, reason: 'Immer noch kein Lob.');
+
+        // Zurück in der Übersicht: Erst jetzt erscheint die Feier und Kosmo
+        // lobt. Nur so weit pumpen, bis der Ort gewichen ist – ein
+        // `pumpAndSettle` liefe durch die Feier hindurch und beendete sie.
+        await tester.tap(find.byKey(const Key('ort_zurueck_button')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(
+          find.byKey(const Key('ort_zurueck_button')),
+          findsNothing,
+          reason: 'Der Ort ist weg.',
+        );
+        expect(feier, findsOneWidget, reason: 'Die Feier erscheint in der vorderen Übersicht.');
+        expect(
+          find.text(KosmoTexte.weltLob(WeltId.welt1)),
+          findsOneWidget,
+          reason: 'Sie feiert die abgeschlossene Welt.',
+        );
+        expect(sprache.hatGesprochen(lob), isTrue, reason: 'Kosmo lobt jetzt – ungestört.');
+
+        // Ein Tipp beendet sie; der Abschluss ist gefeiert.
+        await tester.tap(feier);
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        expect(feier, findsNothing, reason: 'Die Feier ist beendet.');
+        expect(stand.weltFeierAusstehend, isNull, reason: 'Gefeiert ist gefeiert.');
+        waechter.pruefen();
+      },
+    );
+
+    testWidgets(
       'Der Ring der Feier steht vom ersten Frame an geschlossen und in der '
       'Planetenfarbe der gefeierten Welt – Welt 1 grün, Wunschmond lila '
       '(AK3; Review zu PR #97)',

@@ -1211,7 +1211,10 @@ lib/
                                 Rahmen, sein Name einmal darunter – `planet_name`), Kachel-Raster der Orte der
                                 ausgewählten Welt (bisherige Welt: Registry),
                                 füllt die Fläche bis zur Kosmo-Leiste (AP2),
-                                Kosmo unten
+                                Kosmo unten; Feiern als modale Overlays (Level-
+                                Feier, Feier zum Abschluss einer Welt `widgets/
+                                welt_feier.dart` – diese erst, wenn die
+                                Spielwelt vorn liegt, nie unter einem Ort)
     screens/places/ort_rahmen.dart  Rahmen der Ort-Screens Geldstadt und
                                 Einkaufsladen (alter Stand; Überholung ist
                                 als Nachtrag offen, nicht Teil der
@@ -2055,6 +2058,31 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP3 – Wunschliste mit Sparziel: Feier wartet auf die Übersicht,
+  Koralle-Pfeil auf „Los!“** (Issue „Sechs neue Welten mit 18 Minispielen“,
+  Nachbesserung zu Pull Request #37): `world_screen.dart` baut die Feier
+  zum Abschluss einer Welt erst, wenn die Spielwelt vorn liegt
+  (`ModalRoute.isCurrentOf`, wie schon der Gesperrt-Hinweis). Bisher lief
+  sie unter dem dritten Ort ab – Fanfare und Kosmos „Juhu! Du hast
+  Wunschmond komplett geschafft!“ schnitten dem Minispiel das Wort ab, und
+  nach „Weiter“ war die 4-s-Feier schon vorbei. Jetzt wartet die Flag im
+  Spielstand, mit der Rückkehr erscheint die Feier in der vorderen
+  Übersicht, Kosmo lobt dort (nach dem Satz des Spiels), die Feier endet
+  von selbst oder per Tipp. Die Level-Feier ist unverändert (sie wartet
+  weiter auf „Weiter!“). Der Pfeil der drei „Los!“-Knöpfe des Wunschmonds
+  (Wunschliste, Eisdiele, Sparschwein-Rennen) ist jetzt
+  `Symbol.pfeilRechtsAktion` – der Koralle-Pfeil für den weißen CTA-Knopf
+  wie bei „Juhu!“ in der Bank; das weiße Play-Symbol war auf dem weißen
+  Knopf unsichtbar (Sichtprüfung ap3-1, Entwurf: Symbole ≥ 3:1). Tests: neu
+  in `test/ui/welt_feier_ui_test.dart` (dritter Ort unter dem Bank-Ort
+  geschafft → keine Feier, kein Lob, auch nach 5 s nicht; zurück in der
+  Übersicht → Feier und Lob, Tipp beendet sie) und in
+  `test/ui/wunschliste_ui_test.dart` (Koralle-Pfeil auf „Los!“; AK4-Ablauf
+  jetzt streng: unter der Belohnung kein `welt_feier` und kein Feier-Lob,
+  letzter Satz ist der des Spiels, nach „Weiter“ Feier in der Übersicht,
+  Lob danach); je eine Prüfung des Pfeils in `test/ui/eisdiele_ui_test.dart`
+  und `test/ui/sparschwein_rennen_ui_test.dart`. Keine neuen Abhängigkeiten.
 
 - **AP3 – Wunschliste mit Sparziel** (Issue „Sechs neue Welten mit 18
   Minispielen“): Die Wunschliste auf dem Wunschmond ist spielbar

@@ -636,14 +636,17 @@ class _SparschweinRennenScreenState extends State<SparschweinRennenScreen>
   /// Alle sind Kinder der `Row` `rennen_knoepfe`: Ein voll breiter
   /// [PrimaryCtaButton] ist ein `SizedBox(width: double.infinity)` und braucht
   /// deshalb eine Breitengrenze – in der Reihe heißt das [Expanded] (wie in
-  /// der Eisdiele). Alle Knöpfe sind [AppTouch.ziehObjekt] hoch.
+  /// der Eisdiele). Alle Knöpfe sind [AppTouch.ziehObjekt] hoch. Der Pfeil von
+  /// „Los!“ ist der Koralle-Pfeil für den weißen CTA-Knopf
+  /// ([Symbol.pfeilRechtsAktion]) – das weiße Play-Symbol wäre auf ihm
+  /// unsichtbar (Sichtprüfung zu PR #37).
   List<Widget> _knoepfe() => switch (_spiel.phase) {
     RennenPhase.intro => [
       Expanded(
         child: PrimaryCtaButton(
           key: const Key('rennen_los'),
           label: 'Los!',
-          symbol: Symbol.play,
+          symbol: Symbol.pfeilRechtsAktion,
           vollerBreite: true,
           hoehe: AppTouch.ziehObjekt,
           onTap: _los,
