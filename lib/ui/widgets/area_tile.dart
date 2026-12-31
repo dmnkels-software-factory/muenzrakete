@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/state/ort_fortschritt.dart';
 import '../theme.dart';
 import 'auto_scale_text.dart';
+import 'planeten_karte.dart' show PlanetenKarte;
 import 'spiel_geruest.dart';
 import 'symbol_bild.dart';
 
@@ -23,6 +24,11 @@ import 'symbol_bild.dart';
 /// Die Kachel ist mindestens 48×48 dp (deutlich größer gewählt), der
 /// Entry-Fade bleibt unter 300 ms und nutzt nur opacity/transform
 /// (deterministische Goldens).
+///
+/// Noch zu (Issue „Sechs neue Welten mit 18 Minispielen“, AP1): Ein Ort, dessen
+/// Minispiel erst mit einem späteren Paket kommt, steht abgedunkelt mit
+/// Schloss statt Häkchen in der Kachel ([gesperrt]) – ohne Lesen erkennbar,
+/// wie bei den gesperrten Planeten; [gesperrtHinweis] geht in die Semantik.
 class AreaTile extends StatelessWidget {
   const AreaTile({
     super.key,
@@ -31,6 +37,8 @@ class AreaTile extends StatelessWidget {
     required this.akzentfarbe,
     this.unterzeile = '',
     this.fortschritt,
+    this.gesperrt = false,
+    this.gesperrtHinweis,
     this.onTap,
   });
 
@@ -52,6 +60,13 @@ class AreaTile extends StatelessWidget {
   /// erreichten Sterne (1–3) ohne Text.
   final OrtFortschritt? fortschritt;
 
+  /// Ist der Ort noch zu (Minispiel folgt später)? Dann zeigt die Kachel
+  /// ein Schloss und bleibt abgedunkelt.
+  final bool gesperrt;
+
+  /// Kosmos Hinweis für die Semantik der gesperrten Kachel.
+  final String? gesperrtHinweis;
+
   /// Aktion beim Antippen.
   final VoidCallback? onTap;
 
@@ -62,7 +77,8 @@ class AreaTile extends StatelessWidget {
       duration: AppMotion.entry,
       curve: AppMotion.kurve,
       builder: (context, t, kind) => Opacity(
-        opacity: t,
+        // Noch zu: abgedunkelt wie ein gesperrter Planet.
+        opacity: t * (gesperrt ? PlanetenKarte.gesperrtOpazitaet : 1),
         child: Transform.translate(
           offset: Offset(0, AppSpacing.s12 * (1 - t)),
           child: kind,
@@ -74,6 +90,8 @@ class AreaTile extends StatelessWidget {
         piktogramm: piktogramm,
         akzentfarbe: akzentfarbe,
         fortschritt: fortschritt,
+        gesperrt: gesperrt,
+        gesperrtHinweis: gesperrtHinweis,
         onTap: onTap,
       ),
     );
@@ -88,6 +106,8 @@ class _DruckKachel extends StatefulWidget {
     required this.piktogramm,
     required this.akzentfarbe,
     this.fortschritt,
+    this.gesperrt = false,
+    this.gesperrtHinweis,
     this.onTap,
   });
 
@@ -96,6 +116,8 @@ class _DruckKachel extends StatefulWidget {
   final Widget piktogramm;
   final Color akzentfarbe;
   final OrtFortschritt? fortschritt;
+  final bool gesperrt;
+  final String? gesperrtHinweis;
   final VoidCallback? onTap;
 
   @override
@@ -113,9 +135,21 @@ class _DruckKachelState extends State<_DruckKachel> {
     final basisLabel = widget.unterzeile.isEmpty
         ? widget.name
         : '${widget.name}, ${widget.unterzeile}';
-    final semantikLabel = geschafft
-        ? '$basisLabel, geschafft, $sterne von ${OrtFortschritt.maxSterne} Sternen'
-        : basisLabel;
+    final semantikLabel = widget.gesperrt
+        ? '$basisLabel: noch zu.'
+              '${widget.gesperrtHinweis == null ? '' : ' ${widget.gesperrtHinweis}'}'
+        : (geschafft
+              ? '$basisLabel, geschafft, $sterne von ${OrtFortschritt.maxSterne} Sternen'
+              : basisLabel);
+    // Noch zu: Schloss oben rechts statt Häkchen (oder allein, wenn noch
+    // nichts geschafft ist).
+    final Widget? schloss = widget.gesperrt
+        ? SymbolBild(
+            Symbol.schloss,
+            key: const Key('ort_schloss'),
+            groesse: kompakt ? 20 : 26,
+          )
+        : null;
 
     final kopfTexte = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,13 +216,13 @@ class _DruckKachelState extends State<_DruckKachel> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (geschafft && !kompakt)
+                        if ((geschafft || schloss != null) && !kompakt)
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(child: kopfTexte),
                               const SizedBox(width: AppSpacing.s8),
-                              _OrtFortschrittBadge(sterne: sterne),
+                              schloss ?? _OrtFortschrittBadge(sterne: sterne),
                             ],
                           )
                         else

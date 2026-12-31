@@ -196,6 +196,30 @@ class KosmoTexte {
   /// so, wie Kosmo es ausspricht ([Raketenteil.anrede]).
   static String raketenteilLob(Raketenteil teil) =>
       'Deine Rakete bekommt ${teil.anrede}!';
+
+  /// Eisdiele auf dem Wunschmond (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP1): Kosmo erklärt das Spiel, begleitet die Tage und
+  /// bewertet das Ende – jeder Satz ohne Vorwurf.
+  static const String eisdieleAnleitung =
+      'Willkommen in der Eisdiele! Jeden Tag bekommst du einen Euro. Kaufst du ein Eis oder sparst du für deinen großen Wunsch?';
+  static const String eisdieleWunschDa =
+      'Schau, dein großer Wunsch ist da! Spar weiter, dann kannst du ihn dir kaufen.';
+  static const String eisdieleEisGekauft =
+      'Mmmh, lecker! Das Eis ist weg – und das Geld dafür auch.';
+  static const String eisdieleGespart =
+      'Gut gespart! Der Euro bleibt im Sparschwein.';
+  static const String eisdieleKeinGeld =
+      'Dafür hast du noch nicht genug Geld. Spar noch ein paar Tage!';
+  static const String eisdieleWunschErfuellt =
+      'Juhu! Du hast genug gespart! Dein großer Wunsch gehört dir!';
+  static const String eisdieleNochNichtGenug =
+      'Noch nicht genug für den Wunsch! Versuch es nochmal und kauf weniger Eis.';
+
+  /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
+  /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
+  /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.
+  static const String ortNochZu =
+      'Hier ist noch zu! Hier baut Kosmo noch. Schau später wieder vorbei!';
 }
 
 /// Zusatz-Hinweis aus dem Spielbereich (Issue „Münze nur angetippt: keine
