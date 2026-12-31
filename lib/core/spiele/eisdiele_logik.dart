@@ -84,10 +84,15 @@ class EisdieleZustand extends ChangeNotifier {
   /// Sterne des Durchlaufs (1–3 nach `geschafft`, sonst 0).
   int get sterne => _sterne;
 
-  /// Ist der große Wunsch schon sichtbar? Ab [EisdieleWerte.wunschAbTag],
-  /// solange gespielt wird (nicht im Intro und nicht nach dem Ende).
+  /// Ist der große Wunsch schon sichtbar? Ab [EisdieleWerte.wunschAbTag] –
+  /// im Spiel und auch in der Nochmal-Phase: Während Kosmo sagt, dass das
+  /// Geld nicht reichte ([EisdielePhase.nochmal], Hinweis des Tests zu
+  /// PR #33), soll das Kind den Wunschpreis mit seinem Sparschwein
+  /// vergleichen können. Nicht im Intro (vor dem ersten Tag) und nicht nach
+  /// dem Erfolg (dort deckt die Belohnung das Spielfeld ab).
   bool get wunschSichtbar =>
-      _phase == EisdielePhase.spielen && _tag >= werte.wunschAbTag;
+      (_phase == EisdielePhase.spielen || _phase == EisdielePhase.nochmal) &&
+      _tag >= werte.wunschAbTag;
 
   /// Reicht das Gesparte für ein Eis?
   bool get eisBezahlbar => _gespartCent >= werte.eisCent;
@@ -129,8 +134,7 @@ class EisdieleZustand extends ChangeNotifier {
   /// ab dem ersten Tag (Tag, Geld, Eis und Sterne zurückgesetzt). Im Intro
   /// und im laufenden Spiel ändert ein Tipp nichts.
   void nochmal() {
-    if (_phase != EisdielePhase.nochmal &&
-        _phase != EisdielePhase.geschafft) {
+    if (_phase != EisdielePhase.nochmal && _phase != EisdielePhase.geschafft) {
       return;
     }
     _tag = 0;

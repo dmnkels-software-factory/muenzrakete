@@ -16,7 +16,7 @@ import '../../../theme.dart';
 import '../../../widgets/coin.dart';
 import '../../../widgets/companion.dart';
 import '../../../widgets/minigame_rahmen.dart';
-import '../../../widgets/muenz_reihe.dart';
+import '../../../widgets/preis_schild.dart';
 import '../../../widgets/primary_cta_button.dart';
 import '../../../widgets/reward.dart';
 import '../../../widgets/sparschwein.dart';
@@ -386,12 +386,16 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
   }
 
   /// Theke mit Eis, großer Wunsch (oder sein Platzhalter) und Sparschwein
-  /// mit dem Gesparten – alles über die Breite verteilt.
+  /// mit dem Gesparten – alles über die Breite verteilt, jede Karte ein
+  /// [PreisSchild] (Bild über Münz-Reihe). Der Wunsch bleibt auch in der
+  /// Nochmal-Phase stehen ([EisdieleZustand.wunschSichtbar]): Während Kosmo
+  /// sagt, dass das Geld nicht reichte, sieht das Kind Wunschpreis und
+  /// Sparschwein nebeneinander.
   Widget _theke() => Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
       Expanded(
-        child: _Karte(
+        child: PreisSchild(
           key: const Key('eisdiele_eis'),
           kind: Image.asset(
             EisdieleScreen.eisBild,
@@ -406,20 +410,20 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
       const SizedBox(width: AppSpacing.s12),
       Expanded(
         child: _spiel.wunschSichtbar
-            ? _Karte(
+            ? PreisSchild(
                 key: const Key('eisdiele_wunsch'),
                 kind: const SymbolBild(Symbol.geschenk, groesse: 112),
                 preis: _spiel.werte.wunschCent,
                 mitZiffer: _mitZiffer,
               )
-            : const _Karte(
+            : const PreisSchild(
                 key: Key('eisdiele_wunsch_platzhalter'),
                 kind: SymbolBild(Symbol.frage, groesse: 96, gedaempft: true),
               ),
       ),
       const SizedBox(width: AppSpacing.s12),
       Expanded(
-        child: _Karte(
+        child: PreisSchild(
           key: const Key('eisdiele_gespart'),
           kind: Sparschwein(
             size: 170,
@@ -502,48 +506,6 @@ class _EisdieleScreenState extends State<EisdieleScreen> {
       key: const Key('eisdiele_knoepfe'),
       height: AppTouch.ziehObjekt,
       child: Row(children: knopfe),
-    );
-  }
-}
-
-/// Glas-Karte der Theke: Bild und darunter der Preis als Münz-Reihe.
-class _Karte extends StatelessWidget {
-  const _Karte({
-    super.key,
-    required this.kind,
-    this.preis,
-    this.mitZiffer = false,
-  });
-
-  final Widget kind;
-
-  /// Preis in Cent; `null` → kein Preis (Platzhalter).
-  final int? preis;
-  final bool mitZiffer;
-
-  static const BoxDecoration _deckel = BoxDecoration(
-    color: AppColors.karte,
-    borderRadius: BorderRadius.all(Radius.circular(AppRadius.karte)),
-    border: Border.fromBorderSide(BorderSide(color: AppColors.glassRand)),
-    boxShadow: AppShadows.karte,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: _deckel,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(child: kind),
-            const SizedBox(height: AppSpacing.s8),
-            MuenzReihe(cent: preis ?? 0, mitZiffer: mitZiffer),
-          ],
-        ),
-      ),
     );
   }
 }

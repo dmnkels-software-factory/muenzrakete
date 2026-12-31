@@ -12,6 +12,7 @@ import 'package:muenzrakete/core/welten/welt1_orte.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/ui/screens/places/wunschmond/eisdiele_screen.dart';
 import 'package:muenzrakete/ui/theme.dart';
+import 'package:muenzrakete/ui/widgets/coin.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
 
@@ -39,6 +40,11 @@ import 'helpers/ui_checks.dart';
 /// dem Erfolg: Die Belohnung verschwindet, Tag 1 startet frisch, Kosmo
 /// erklärt wieder, die zweite Runde feiert erneut mit eigenem Lohn, und
 /// „Weiter“ führt zum Wunschmond mit Häkchen.
+///
+/// Hinweis des Tests zu PR #33: In der Nochmal-Phase fiel die Wunsch-Karte
+/// auf den Platzhalter zurück, während Kosmo „Noch nicht genug für den
+/// Wunsch!“ sagte. Jetzt bleibt der Wunsch dort stehen (Geschenk-Bild mit
+/// dem Preis 4 € als Münzen), erst „Nochmal“ bringt den Platzhalter zurück.
 void main() {
   final los = find.byKey(const Key('eisdiele_los'));
   final eisKaufen = find.byKey(const Key('eisdiele_eis_kaufen'));
@@ -205,12 +211,69 @@ void main() {
           reason: '$wo, Nochmal: Kosmo sagt, dass es nicht gereicht hat.',
         );
 
-        // „Nochmal“ startet frisch bei Tag 1 mit leerem Schwein.
+        // Hinweis des Tests zu PR #33: In der Nochmal-Phase bleibt der große
+        // Wunsch stehen – als Geschenk-Bild mit dem Preis 4 € als Münzen –,
+        // damit das Kind Wunschpreis und Sparschwein (3 €) vergleichen kann,
+        // während Kosmo sagt, dass es nicht gereicht hat.
+        final wunschKarte = find.byKey(const Key('eisdiele_wunsch'));
+        expect(
+          wunschKarte,
+          findsOneWidget,
+          reason: '$wo, Nochmal: Der große Wunsch bleibt stehen.',
+        );
+        expect(
+          find.byKey(const Key('eisdiele_wunsch_platzhalter')),
+          findsNothing,
+          reason: '$wo, Nochmal: Kein Platzhalter mehr.',
+        );
+        expect(
+          find.descendant(
+            of: wunschKarte,
+            matching: find.byWidgetPredicate(
+              (w) => w is SymbolBild && w.symbol == Symbol.geschenk,
+            ),
+          ),
+          findsOneWidget,
+          reason:
+              '$wo, Nochmal: Der Wunsch ist weiter als Geschenk zu erkennen.',
+        );
+        var wunschCent = 0;
+        for (var i = 0; ; i++) {
+          final muenze = find.descendant(
+            of: wunschKarte,
+            matching: find.byKey(Key('muenz_$i')),
+          );
+          if (muenze.evaluate().isEmpty) break;
+          wunschCent += tester.widget<GeldStueckWidget>(muenze).cent;
+        }
+        expect(
+          wunschCent,
+          400,
+          reason:
+              '$wo, Nochmal: Der Wunsch kostet weiter 4 € – die Münzen '
+              'auf der Karte ergeben zusammen 4 €.',
+        );
+        expect(
+          tester.getRect(wunschKarte).overlaps(tester.getRect(nochmal)),
+          isFalse,
+          reason:
+              '$wo, Nochmal: Die Wunsch-Karte und der „Nochmal“-Knopf '
+              'überlappen nicht.',
+        );
+
+        // „Nochmal“ startet frisch bei Tag 1 mit leerem Schwein – der Wunsch
+        // wartet wieder bis Tag 3.
         await tippen(tester, nochmal);
         expect(
           nochmal,
           findsNothing,
           reason: '$wo: Nach „Nochmal“ verschwindet der Knopf.',
+        );
+        expect(
+          find.byKey(const Key('eisdiele_wunsch_platzhalter')),
+          findsOneWidget,
+          reason:
+              '$wo: In der neuen Runde ist der Platz wieder der Platzhalter.',
         );
         erwarteTag(tester, 1, wo);
         pruefeKnopf(tester, eisKaufen, '$wo, zweiter Versuch, Tag 1');
@@ -345,9 +408,17 @@ void main() {
       for (var tag = 1; tag <= 5; tag++) {
         await tippen(tester, sparen);
       }
-      expect(belohnung, findsOneWidget, reason: '$wo: Die erste Runde ist geschafft.');
+      expect(
+        belohnung,
+        findsOneWidget,
+        reason: '$wo: Die erste Runde ist geschafft.',
+      );
       expect(volleSterne(), 3, reason: '$wo: Ohne Eis → 3 Sterne.');
-      expect(stand.sterne, sterneDavor + 3, reason: '$wo: Die Sterne der ersten Runde sind gebucht.');
+      expect(
+        stand.sterne,
+        sterneDavor + 3,
+        reason: '$wo: Die Sterne der ersten Runde sind gebucht.',
+      );
       expect(
         stand.taschengeldCent,
         geldDavor + EisdieleScreen.belohnungCent,
@@ -378,11 +449,14 @@ void main() {
       expect(
         find.byKey(const Key('eisdiele_wunsch_gekauft')),
         findsNothing,
-        reason: '$wo: Das Abzeichen des gekauften Wunsches ist mit der Feier weg.',
+        reason:
+            '$wo: Das Abzeichen des gekauften Wunsches ist mit der Feier weg.',
       );
       erwarteTag(tester, 1, wo);
       expect(
-        tester.widget<SymbolBild>(find.byKey(const Key('eisdiele_tag_2'))).symbol,
+        tester
+            .widget<SymbolBild>(find.byKey(const Key('eisdiele_tag_2')))
+            .symbol,
         Symbol.sternLeer,
         reason: '$wo: Tag 2 ist wieder ein kommender Tag (kein Stern).',
       );
@@ -417,12 +491,17 @@ void main() {
       for (var tag = 2; tag <= 5; tag++) {
         await tippen(tester, sparen);
       }
-      expect(belohnung, findsOneWidget, reason: '$wo: Die zweite Runde ist geschafft.');
+      expect(
+        belohnung,
+        findsOneWidget,
+        reason: '$wo: Die zweite Runde ist geschafft.',
+      );
       expect(volleSterne(), 2, reason: '$wo: Ein Eis → 2 Sterne.');
       expect(
         stand.sterne,
         sterneDavor + 5,
-        reason: '$wo: 3 Sterne der ersten und 2 der zweiten Runde sind gebucht.',
+        reason:
+            '$wo: 3 Sterne der ersten und 2 der zweiten Runde sind gebucht.',
       );
       expect(
         stand.taschengeldCent,

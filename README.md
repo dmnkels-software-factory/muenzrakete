@@ -878,7 +878,10 @@ lib/
                                 kaufen“ oder „Sparen“, Eis ohne genug Geld ist
                                 ein freundlicher Hinweis (Tag läuft weiter),
                                 nach dem letzten Tag Bewertung: Wunsch
-                                erreichbar → geschafft, sonst „Nochmal“;
+                                erreichbar → geschafft, sonst „Nochmal“ – in
+                                der Nochmal-Phase bleibt der Wunsch sichtbar
+                                (das Kind vergleicht Wunschpreis und Schwein),
+                                erst „Nochmal“ beendet die Runde;
                                 „Nochmal“ startet aus beiden Phasen neu
                                 (Tag, Geld, Eis, Sterne zurückgesetzt), im
                                 Intro und im laufenden Spiel ändert es nichts;
@@ -987,6 +990,16 @@ lib/
                                 (`mitZiffer`); in zu schmaler Fläche verkleinert
                                 sich die Reihe proportional (FittedBox) statt
                                 überzulaufen; reine Anzeige, nicht ziehbar
+    widgets/preis_schild.dart   Preis-Schild (Issue „Sechs neue Welten“, AP1,
+                                Teil 2; Baustein `PreisSchild` des Entwurfs):
+                                Glas-Karte mit Bild (Piktogramm) über der
+                                Münz-Reihe des Preises (`MuenzReihe`, Key
+                                `preis_schild_muenzen`), ab Altersstufe 3 mit
+                                Ziffer; ohne Preis der Platzhalter „noch
+                                nichts“; reine Anzeige, kein Touch-Ziel – die
+                                Karten der Eisdiele-Theke (Eis, Wunsch,
+                                Sparschwein) und künftige Waren- und
+                                Wunsch-Karten
     widgets/auto_scale_text.dart  Einzeiliger Text, der die Schrift bis zur
                                 Mindestgröße verkleinert, statt im Wort
                                 umzubrechen oder abzuschneiden (AP2)
@@ -1195,12 +1208,14 @@ lib/
                                 Sparschwein-Rennen und Wunschliste als
                                 `nochZu` bis AP2/AP3) und baut die Eisdiele
                                 (`EisdieleScreen`, Key `ort_screen_eisdiele`):
-                                Kosmo-Intro mit „Los!“, Theke mit Eis und Preis
-                                als Münz-Reihe, Sparschwein mit Münzzähler,
-                                die Spieltage als Symbole in der Kopfzeile,
-                                Knöpfe „Eis kaufen“ / „Sparen“; ab Tag
-                                ⌈Tage/2⌉ der große Wunsch als Bild mit Preis;
-                                geschafft → Belohnung mit Sternen, „Nochmal“
+                                Kosmo-Intro mit „Los!“, Theke aus drei
+                                `PreisSchild`-Karten (Eis mit Preis als
+                                Münz-Reihe, Wunsch oder sein Platzhalter,
+                                Sparschwein mit Münzzähler), die Spieltage als
+                                Symbole in der Kopfzeile, Knöpfe „Eis kaufen“ /
+                                „Sparen“; ab Tag ⌈Tage/2⌉ der große Wunsch als
+                                Bild mit Preis – auch in der Nochmal-Phase
+                                sichtbar; geschafft → Belohnung mit Sternen, „Nochmal“
                                 (frische Runde ab Tag 1, Overlay schließt,
                                 Kosmo erklärt wieder, neuer Durchlauf mit
                                 eigener Belohnung) und „Weiter“ zurück zum
@@ -1353,7 +1368,17 @@ test/unit/eisdiele_test.dart   Eisdiele (Issue „Sechs neue Welten“, AP1): We
                                 startet Tag 1 neu und ein zweiter Durchlauf
                                 zählt wieder, im Intro und im laufenden Spiel
                                 ändert es nichts; mit 10 Jahren acht Tage
-                                zum 6-€-Wunsch)
+                                zum 6-€-Wunsch; in der Nochmal-Phase bleibt
+                                der Wunsch sichtbar – mit Preis, nicht
+                                bezahlbar –, erst „Nochmal“ beendet die Runde)
+test/unit/preis_schild_test.dart Preis-Schild (Issue „Sechs neue Welten“, AP1,
+                                Teil 2): Bild über der Münz-Reihe des Preises
+                                (Stücke wie `MuenzReihe`, Summe = Preis), ohne
+                                Ziffer bzw. mit Ziffer ab Stufe 3, ohne Preis
+                                der Platzhalter „noch nichts“; drei Karten mit
+                                dem größten Inhalt der Eisdiele (10 Jahre: 8 €
+                                mit Ziffer) je ein Drittel der Theke, mittig,
+                                ohne Überlauf auf dem Fire HD 10
 test/unit/symbol_bild_test.dart Eigenes Symbol-Widget (Issue „Eigene Symbole“):
                                 PNG je Symbol ohne Tint, Platzhalter mit
                                 Opacity 0,35, in Knöpfen kein „Bild“-Flag und
@@ -1490,7 +1515,11 @@ test/ui/eisdiele_ui_test.dart   Eisdiele (Issue „Sechs neue Welten“, AP1) au
                                 Häkchen – ohne Layout-Fehler (AK4); mit 10
                                 Jahren auf dem Fire HD 10 acht Tage, Eis 2 €,
                                 am ersten Tag erklärt Kosmo ohne Geld freundlich
-                                (AK5); „Nochmal“ in der Belohnung schließt die
+                                (AK5); in der Nochmal-Phase bleibt die
+                                Wunsch-Karte als Geschenk mit 4 € als Münzen
+                                stehen, ohne den „Nochmal“-Knopf zu überlappen,
+                                nach „Nochmal“ steht der Platzhalter (Hinweis
+                                des Tests zu PR #33); „Nochmal“ in der Belohnung schließt die
                                 Feier, startet Tag 1 neu, die zweite Runde
                                 feiert mit eigenem Lohn (Sterne und Geld
                                 addieren sich, am Ort bleibt die bessere
@@ -1926,6 +1955,49 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP1 – Wunschmond betreten und Eisdiele spielen (Teil 2: Wunsch bleibt in
+  der Nochmal-Phase sichtbar, Baustein `PreisSchild`)** (Issue „Sechs neue
+  Welten mit 18 Minispielen“, Rest des Pakets nach Pull Request #33): Hinweis
+  des Tests zu PR #33 umgesetzt – am Ende einer nicht bestandenen Runde fiel
+  die Karte „eisdiele_wunsch“ auf den „?“-Platzhalter zurück, während Kosmo
+  „Noch nicht genug für den Wunsch!“ sagte, sodass das Kind Wunschpreis und
+  Sparschwein nicht vergleichen konnte. `EisdieleZustand.wunschSichtbar`
+  (`lib/core/spiele/eisdiele_logik.dart`) gilt jetzt auch in der Phase
+  `nochmal`: Der große Wunsch steht mit seinem Preis weiter auf der Theke,
+  erst „Nochmal“ startet die neue Runde (wieder Platzhalter bis Tag ⌈Tage/2⌉);
+  nach dem Erfolg bleibt alles beim Alten (die Belohnung deckt das Spielfeld
+  ab). Dazu der Baustein `PreisSchild` des Entwurfs als eigene Datei
+  `lib/ui/widgets/preis_schild.dart` (Glas-Karte: Bild über der Münz-Reihe
+  des Preises, ab Stufe 3 mit Ziffer, ohne Preis der Platzhalter „noch
+  nichts“; Key der Reihe `preis_schild_muenzen`) – die bisher private Karte
+  `_Karte` der Eisdiele, unverändert herausgelöst; die Theke der Eisdiele
+  (`eisdiele_eis`, `eisdiele_wunsch`, `eisdiele_wunsch_platzhalter`,
+  `eisdiele_gespart`) setzt drei `PreisSchild`s, die Keys und die gelesenen
+  Münz-Schlüssel (`muenz_0` …, `muenz_reihe_ziffer`, `muenz_reihe_leer`)
+  bleiben dieselben. Die folgenden Spiele (Wunschliste, zwei Läden,
+  Packungen, Geschenke) stellen ihre Waren so dar. Zuordnung der
+  Spiel-Bausteine des Entwurfs (Abschnitt 2) zum Repo: `MuenzReihe` →
+  `muenz_reihe.dart`, `PreisSchild` → `preis_schild.dart` (neu), `KosmoBlase`
+  → `companion.dart` (`Companion`, `KosmoKnopf`), `SpielRahmen` →
+  `minigame_rahmen.dart`, `EndOverlay` → `reward.dart`
+  (`BelohnungsOverlay`), `Wackler` → `wackler.dart`, `SpielUhr` (Balken für
+  die Restzeit) → `spiel_uhr.dart`; `TagSchalter`, `UhrAnzeige` (Kreisbogen
+  für vergangene Zeit) und `ErfolgStempel` sind nicht angelegt und kommen mit
+  den Spielen, die sie brauchen (AP11, AP13 …) – als PNG-Symbole über den
+  Symbol-Zeichner, nicht als `CustomPainter` (AK der Abnahme
+  `symbole_ap46_quellcode_test.dart`: kein `Icons.`/`CustomPainter` in lib/).
+  Tests: `test/unit/preis_schild_test.dart` (Bild über Münz-Reihe, Ziffer ab
+  Stufe 3, Platzhalter ohne Preis, drei Karten mit dem größten Inhalt der
+  Eisdiele – 10 Jahre: 8 € mit Ziffer – auf dem Fire HD 10 ohne Überlauf),
+  `test/unit/eisdiele_test.dart` (Wunsch in der Nochmal-Phase sichtbar, mit
+  Preis, nicht bezahlbar; erst „Nochmal“ beendet die Runde) und
+  `test/ui/eisdiele_ui_test.dart` (Wunsch-Karte in der Nochmal-Phase als
+  Geschenk mit 4 € als Münzen, überlappt den „Nochmal“-Knopf nicht; nach
+  „Nochmal“ Platzhalter). Die Abnahme `test/abnahme/
+  sechs_welten_ap1_eisdiele_test.dart` der Rolle Test ist unverändert grün
+  (Layout-Prüfung in der Nochmal-Phase jetzt mit Wunsch-Karte). Keine neuen
+  Abhängigkeiten, keine neuen Grafiken. Prüfungen: `flutter analyze` ohne
+  Befund; `flutter test --exclude-tags langsam` grün.
 - **AP1 – Wunschmond betreten und Eisdiele spielen (Teil 1)** (Issue „Sechs
   neue Welten mit 18 Minispielen“, Pull Request #33, Teil 1 des Pakets):
   Der Wunschmond (Welt 2) ist nach der Freischaltung durch die erste Welt
@@ -1995,9 +2067,9 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   Analyzer ausgenommen (siehe Abschnitt Befehle); `dart analyze
   test/abnahme/<datei>` prüft einzelne Dateien der Rolle Test weiter. Offen:
   AP2 Sparschwein-Rennen und AP3 Wunschliste (Kacheln „noch zu“); die
-  übrigen Spiel-Bausteine des Entwurfs (`SpielUhr`, `TagSchalter`,
-  `UhrAnzeige`, `EndOverlay` …) sind nicht angelegt und kommen mit den
-  Spielen, die sie brauchen; die neuen Kosmo-Sätze sprechen bis zum nächsten
+  übrigen Spiel-Bausteine des Entwurfs (`TagSchalter`, `UhrAnzeige` …; die
+  Zuordnung der übrigen steht in Teil 2) sind nicht angelegt und kommen mit
+  den Spielen, die sie brauchen; die neuen Kosmo-Sätze sprechen bis zum nächsten
   Lauf des Workflows `kosmo-stimme` über die Systemstimme. Prüfungen:
   `flutter analyze` ohne Befund; `flutter test --exclude-tags langsam` grün
   (in Teilläufen mit `-j 4`: test/unit + test/ui +

@@ -9,7 +9,9 @@ import 'package:muenzrakete/core/state/alter_stufe.dart';
 /// Altersstufe entsprechen Tabelle 1 (Spalten 1–3 auf 6–7 / 8–9 / 10 Jahre),
 /// und die Tagesschleife folgt den Regeln: Jeden Tag 1 €, Eis kaufen oder
 /// sparen, der große Wunsch erscheint nach der halben Rundenzahl (aufgerundet),
-/// am letzten Tag wird bewertet.
+/// am letzten Tag wird bewertet. Reicht das Geld nicht, bleibt der Wunsch in
+/// der Nochmal-Phase sichtbar (Hinweis des Tests zu PR #33), damit das Kind
+/// Wunschpreis und Sparschwein vergleichen kann.
 void main() {
   /// Das Alter steht für seine Altersstufe (wie `welt1_schwierigkeit_test`).
   EisdieleWerte werte(int alter) =>
@@ -144,7 +146,9 @@ void main() {
         expect(
           spiel.wunschSichtbar,
           isFalse,
-          reason: 'Nach dem Ende kein Wunsch mehr.',
+          reason:
+              'Nach dem Erfolg deckt die Belohnung das Spielfeld ab – '
+              'kein Wunsch mehr.',
         );
         expect(
           spiel.sparen(),
@@ -199,6 +203,14 @@ void main() {
       expect(spiel.phase, EisdielePhase.nochmal);
       expect(spiel.gespartCent, 300, reason: '5 € minus zweimal Eis.');
       expect(spiel.sterne, 0, reason: 'Kein Erfolg → keine Sterne.');
+      expect(
+        spiel.wunschSichtbar,
+        isTrue,
+        reason:
+            'In der Nochmal-Phase bleibt der Wunsch stehen (Hinweis des '
+            'Tests zu PR #33): Das Kind soll Wunschpreis und Schwein '
+            'vergleichen können, während Kosmo sagt, dass es nicht reichte.',
+      );
       expect(spiel.eisKaufen(), EisdieleErgebnis.geschlossen);
       expect(spiel.sparen(), EisdieleErgebnis.geschlossen);
 
@@ -211,8 +223,50 @@ void main() {
         reason: 'Neuer Versuch: nur das Taschengeld von Tag 1.',
       );
       expect(spiel.eisGegessen, 0);
-      expect(spiel.wunschSichtbar, isFalse);
+      expect(
+        spiel.wunschSichtbar,
+        isFalse,
+        reason: 'Die neue Runde beginnt vor dem Wunsch-Tag.',
+      );
     });
+
+    test(
+      'In der Nochmal-Phase bleibt der große Wunsch mit seinem Preis sichtbar, '
+      'bis „Nochmal“ die neue Runde startet (Hinweis des Tests zu PR #33)',
+      () {
+        final spiel = EisdieleZustand(werte: werte(7));
+        spiel.start();
+        // Zweimal Eis, sonst sparen: 3 € reichen nicht für den 4-€-Wunsch.
+        expect(spiel.eisKaufen(), EisdieleErgebnis.ok);
+        expect(spiel.sparen(), EisdieleErgebnis.ok);
+        expect(spiel.eisKaufen(), EisdieleErgebnis.ok);
+        expect(spiel.sparen(), EisdieleErgebnis.ok);
+        expect(spiel.sparen(), EisdieleErgebnis.ok);
+        expect(spiel.phase, EisdielePhase.nochmal);
+
+        // Der Wunsch steht weiter da – mit unverändertem Preis; das Schwein
+        // zeigt, dass es nicht reicht.
+        expect(spiel.wunschSichtbar, isTrue);
+        expect(spiel.werte.wunschCent, 400);
+        expect(spiel.wunschBezahlbar, isFalse);
+        expect(spiel.gespartCent, 300);
+        expect(
+          spiel.tag,
+          5,
+          reason: 'Der letzte Tag bleibt stehen, bis das Kind neu startet.',
+        );
+
+        // Erst „Nochmal“ beendet die Runde: Tag 1, der Wunsch wartet wieder.
+        spiel.nochmal();
+        expect(spiel.phase, EisdielePhase.spielen);
+        expect(spiel.tag, 1);
+        expect(
+          spiel.wunschSichtbar,
+          isFalse,
+          reason: 'Am Tag 1 der neuen Runde ist der Wunsch noch nicht da.',
+        );
+      },
+    );
 
     test(
       '„Nochmal“ nach der Feier startet eine frische Sitzung: Tag 1, 1 €, '
