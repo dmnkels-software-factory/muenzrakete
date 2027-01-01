@@ -1,10 +1,14 @@
+import 'dart:math';
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:muenzrakete/app.dart';
 import 'package:muenzrakete/core/fortschritt/freischaltung_regeln.dart';
+import 'package:muenzrakete/core/money/money.dart';
 import 'package:muenzrakete/core/rakete/raketen_regeln.dart';
 import 'package:muenzrakete/core/services/persistence.dart';
+import 'package:muenzrakete/core/services/service_scope.dart';
 import 'package:muenzrakete/core/services/sound.dart';
 import 'package:muenzrakete/core/services/speech.dart';
 import 'package:muenzrakete/core/spiele/angebots_detektiv_logik.dart';
@@ -47,8 +51,10 @@ import 'helpers/ui_checks.dart';
 /// „Weiter!“) → zwei weitere Fälle → „Fertig!“ → Belohnung „Detektiv-Ehre!“
 /// mit Sternen → „Weiter“ zum Schnäppchen-Stern mit Häkchen. Dazu mit 9 Jahren
 /// die zählbaren 1-€-Stücke (bis zehn in zwei Zeilen) und „Nochmal“, mit
-/// 10 Jahren fünf Fälle mit Ziffern und der halben Münze – und der Abschluss
-/// des Schnäppchen-Sterns mit Welt-Feier und freiem Fleißstern (AK4).
+/// 10 Jahren fünf Fälle mit Ziffern und der halben Münze, der größte Inhalt
+/// jeder Stufe (5 / 10 / 20 € als Normalpreis) mit Systemleisten auf dem
+/// Fire HD 10 über einen Seed – und der Abschluss des Schnäppchen-Sterns mit
+/// Welt-Feier und freiem Fleißstern (AK4).
 void main() {
   final los = find.byKey(const Key('detektiv_los'));
   final weiter = find.byKey(const Key('detektiv_weiter'));
@@ -1055,6 +1061,130 @@ void main() {
       waechter.pruefen();
     },
   );
+
+  // -------------------------------------------------------------------------
+  // AK3: Größter Inhalt jeder Stufe (Erkenntnis „Layout-Overflow bei
+  // Maximalinhalt“) – mit Systemleisten auf dem Fire HD 10, deterministisch
+  // über einen Seed: Der erste Fall zeigt den Höchstpreis der Stufe als
+  // Normalpreis (5 € als fünf 1-€-Stücke in einer Zeile; 10 € als zehn
+  // Stücke in zwei Zeilen; 20 € in der Standard-Stückelung mit Ziffer).
+  // Das Spielfeld verkleinert sich zwischen den Leisten maßstäblich – trotz-
+  // dessen bleiben alle Touch-Ziele ≥ 48 dp und jede Münze in ihrer Karte.
+  // -------------------------------------------------------------------------
+
+  /// Sucht einen Seed, dessen erster Fall den Höchstpreis [ziel] der Stufe
+  /// als Normalpreis zeigt.
+  int seedFuerMaximalpreis(Altersstufe stufe, int ziel) {
+    for (var seed = 0; seed < 50000; seed++) {
+      final fall = AngebotsDetektivZustand(
+        werte: AngebotsDetektivRegeln.fuer(stufe),
+        random: Random(seed),
+      ).fall;
+      if (fall.normalpreis == ziel) return seed;
+    }
+    fail('Kein Seed mit dem Normalpreis $ziel Cent im ersten Fall gefunden.');
+  }
+
+  /// Baut den Screen mit [seed] direkt auf (wie die App ihn über die
+  /// Ort-Kachel baut, nur mit festem Zufall): 1280×800 mit den Systemleisten
+  /// der Tablet-Prüfgrößen (oben 32, unten 48 dp).
+  Future<void> screenMitSeedBauen(
+    WidgetTester tester, {
+    required int alter,
+    required int seed,
+    required FakeSpeechService sprache,
+  }) async {
+    alsAufloesung(tester, querKlein.groesse);
+    tester.view.padding = const FakeViewPadding(top: 32, bottom: 48);
+    addTearDown(tester.view.resetPadding);
+    final stand = GameState(alter: alter);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ServiceScope(
+          sprache: sprache,
+          sound: FakeSoundService(),
+          child: ZustandScope(
+            spielstand: stand,
+            child: AngebotsDetektivScreen(
+              key: UniqueKey(),
+              random: Random(seed),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(
+      find.byKey(const Key('ort_screen_angebotsDetektiv')),
+      findsOneWidget,
+      reason: 'Der Screen steht mit dem Seed $seed.',
+    );
+  }
+
+  /// Die Oberkanten der Münzen in [bereich] (gerundet) – eine je Zeile.
+  Set<int> muenzZeilen(WidgetTester tester, Finder bereich) {
+    final zeilen = <int>{};
+    for (var i = 0; ; i++) {
+      final muenze = find.descendant(
+        of: bereich,
+        matching: find.byKey(Key('muenz_$i')),
+      );
+      if (muenze.evaluate().isEmpty) break;
+      zeilen.add(tester.getRect(muenze).top.round());
+    }
+    return zeilen;
+  }
+
+  for (final (stufeName, stufe, alter, ziel, mitZiffer) in const [
+    ('Mit 7 Jahren', Altersstufe.jahr6bis7, 7, 500, false),
+    ('Mit 9 Jahren', Altersstufe.jahr8bis9, 9, 1000, false),
+    ('Mit 10 Jahren', Altersstufe.jahr10, 10, 2000, true),
+  ]) {
+    final wo = 'Angebots-Detektiv mit größtem Inhalt ($stufeName)';
+    testWidgets(
+      'Angebots-Detektiv mit größtem Inhalt auf dem Fire HD 10 (Systemleisten oben 32 und unten 48 dp), $stufeName: Der erste Fall zeigt den Höchstpreis der Stufe als Normalpreis – ${mitZiffer ? 'in der Standard-Stückelung mit Ziffer daneben' : ziel > 500 ? 'als zehn zählbare 1-€-Stücke in zwei Zeilen' : 'als fünf zählbare 1-€-Stücke in einer Zeile'} –, jede Münze${mitZiffer ? ' und die Ziffer' : ''} liegt vollständig in ihrer Karte, das Prozent-Schild daneben, kein Overflow; nach „Los!“ ein Fehlversuch (beide Preis-Karten mit goldener Kante, Knopf wackelt, Kosmo ruft zum Zählen auf) und das richtige Urteil (Stempel, Kosmo lobt) ohne Layout-Fehler, alle Touch-Ziele ≥ 48 dp, treffbar, nichts überlappt, Kosmos Sätze passen in die Blase (AK3)',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        final werte = AngebotsDetektivRegeln.fuer(stufe);
+        expect(werte.maxCent, ziel, reason: '$wo: Der Höchstpreis der Stufe ist ${ziel ~/ 100} € (Tabelle 1).');
+        final seed = seedFuerMaximalpreis(stufe, ziel);
+        final sprache = FakeSpeechService();
+        await screenMitSeedBauen(tester, alter: alter, seed: seed, sprache: sprache);
+
+        // Intro: Der erste Fall zeigt den Höchstpreis der Stufe.
+        final waren = await pruefeIntro(tester, sprache, werte.faelle, wo: wo, stufe3: mitZiffer);
+        expect(normalpreisCent(tester), ziel, reason: '$wo: Der Normalpreis zeigt ${ziel ~/ 100} € (Seed $seed).');
+        final stuecke = muenzStuecke(tester, normalpreisKarte());
+        if (!mitZiffer) {
+          expect(stuecke, List.filled(ziel ~/ 100, 100), reason: '$wo: ${ziel ~/ 100} € als ${ziel ~/ 100} zählbare 1-€-Stücke.');
+          expect(
+            muenzZeilen(tester, normalpreisKarte()),
+            hasLength(ziel ~/ 100 > 5 ? 2 : 1),
+            reason: '$wo: Die ${stuecke.length} Stücke stehen in ${ziel ~/ 100 > 5 ? 'zwei Zeilen (je fünf)' : 'einer Zeile'}.',
+          );
+          expect(zifferIn(tester, normalpreisKarte()), isNull, reason: '$wo: Bis Stufe 2 steht keine Ziffer am Normalpreis.');
+        } else {
+          expect(stuecke, Geld.stueckeln(ziel), reason: '$wo: Ab Stufe 3 die Standard-Stückelung (größtes Stück zuerst).');
+          expect(
+            zifferIn(tester, normalpreisKarte()),
+            MuenzReihe.kurz(ziel),
+            reason: '$wo: Die Ziffer „${MuenzReihe.kurz(ziel)}“ steht neben den Stücken.',
+          );
+        }
+        pruefeFall(tester, werte, waren.first, wo: '$wo, Intro', stufe3: mitZiffer);
+        pruefeOhneLesen(tester, '$wo, Intro', stufe3: mitZiffer);
+        pruefeLayout(tester, '$wo, Intro');
+
+        // „Los!“ → Fehlversuch (Hervorheben) → richtiges Urteil (Stempel).
+        await tippen(tester, los);
+        pruefeFall(tester, werte, waren.first, wo: '$wo, Fall 1', stufe3: mitZiffer);
+        await fallSpielen(tester, sprache, letzter: false, mitFehler: true, wo: '$wo, Fall 1', stufe3: mitZiffer);
+        pruefeOhneLesen(tester, '$wo, Fall 1', stufe3: mitZiffer);
+        waechter.pruefen();
+      },
+    );
+  }
 
   // -------------------------------------------------------------------------
   // AK4: Der dritte Ort des Schnäppchen-Sterns – Feier und Fleißstern.
