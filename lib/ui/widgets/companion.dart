@@ -258,6 +258,29 @@ class KosmoTexte {
       ? 'Juhu! Für deinen Wunsch sparst du nur einen Tag. Dann gehört er dir!'
       : 'Juhu! Für deinen Wunsch sparst du $tage Tage. Dann gehört er dir!';
 
+  /// Rucksack packen auf Brauchwas (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP4): Kosmo sagt das Ausflugsziel ([rucksackAnleitung],
+  /// mit der Ansage des Ausflugs) und die Regel – Tippen auf alles, was man
+  /// wirklich braucht, dann der Haken –, lobt jede nötige Sache, erklärt
+  /// ohne Vorwurf, was der Ausflug nicht braucht, und weist auf die Lücke,
+  /// wenn der Haken zu früh kommt. Jeder Satz kurz genug für die vier Zeilen
+  /// der Seitenpalte auf dem Fire HD 10.
+  static const String rucksackAnleitungSuffix =
+      'Tippe an, was du wirklich brauchst, dann auf den Haken!';
+  static const String rucksackRichtig =
+      'Stimmt! Das brauchst du für den Ausflug.';
+  static const String rucksackFalsch =
+      'Das brauchst du hier nicht. Brauchst du es wirklich?';
+  static const String rucksackFehltNoch =
+      'Da fehlt noch etwas! Schau auf das Bild vom Ausflug.';
+  static const String rucksackFertig =
+      'Juhu! Im Rucksack ist nur, was du wirklich brauchst!';
+
+  /// Die Anleitung des Rucksack-Packens mit der Ansage des Ausflugs
+  /// ([ausflugAnsage], z. B. „Wir gehen an den See!“).
+  static String rucksackAnleitung(String ausflugAnsage) =>
+      '$ausflugAnsage $rucksackAnleitungSuffix';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.
