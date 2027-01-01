@@ -94,12 +94,15 @@ class _Bild extends StatelessWidget {
 /// Wünsche mit ihren Preisen als Münz-Reihen. Das Kind tippt eine Ware an –
 /// sie wandert in den Wagen (die Wagen-Summe steigt); ein Wunsch darin zählt
 /// als Fehlversuch, Kosmo erklärt ohne Vorwurf. Übersteigt die Wagen-Summe
-/// das Budget, färbt sich die Summe rot und Kosmo sagt „Das Geld reicht
-/// nicht!“ – das Kind legt eine Ware zurück (Tipp im Wagen), das Umplanen.
-/// Der Kassen-Knopf beendet den Einkauf: Alles vom Zettel im Wagen und das
-/// Geld reicht → Belohnung (Sterne über die Fehlversuche, Fortschritt und
-/// Raketenteil über den bestehenden Mechanismus); sonst zeigt Kosmo auf die
-/// Lücke oder das fehlende Geld. „Nochmal“ legt einen neuen Einkauf auf.
+/// das Budget, färbt sich die Summe rot, hüpft ([Wackler], mit Hinweis-Ton)
+/// und Kosmo sagt „Das Geld reicht nicht!“ – das Kind legt eine Ware zurück
+/// (Tipp im Wagen), das Umplanen; reicht das Geld wieder, hört die Summe auf
+/// zu hüpfen. Der Kassen-Knopf beendet den Einkauf: Alles vom Zettel im Wagen
+/// und das Geld reicht → Belohnung (Sterne über die Fehlversuche,
+/// Fortschritt und Raketenteil über den bestehenden Mechanismus); sonst
+/// zeigt Kosmo auf die Lücke (die fehlenden Zettel-Bilder hüpfen) oder auf
+/// das fehlende Geld (die Summen-Karte hüpft). „Nochmal“ legt einen neuen
+/// Einkauf auf.
 ///
 /// Alles ohne Lesen: Zettel und Waren als Bilder, Preise als Münz-Reihen,
 /// das Geld als Münz-Reihe (die ausgegebenen Stücke gedämpft – der Rest
@@ -195,6 +198,17 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
   /// wackelt ([Wackler]); ein erfolgreicher Einkauf bringt sie zurück.
   int _wackelNr = 0;
 
+  /// Nummer des letzten Moments, in dem der Wagen zu teuer wurde – die
+  /// Summen-Karte hüpft ([Wackler]) und bleibt im Hüpfen, bis das Geld
+  /// wieder reicht (Konzept: „Zu Teures hüpft mit rotem Puls und Ton“).
+  int _zuTeuerNr = 0;
+
+  /// Nummer des letzten Kassen-Besuchs, bei dem noch etwas vom Zettel fehlte
+  /// – die Bilder der fehlenden Zettel-Waren hüpfen ([Wackler]): Kosmo zeigt
+  /// auf die Lücke (Entwurf: „fehlt etwas Nötiges → Kosmo zeigt auf die
+  /// Lücke“).
+  int _lueckenNr = 0;
+
   /// Wurde der Erfolg schon in den Spielstand geschrieben? (einmal)
   bool _belohnt = false;
 
@@ -255,37 +269,45 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
 
   /// Das Kind legt eine Ware in den Wagen: Ein Wunsch zählt als Fehlversuch
   /// (Kosmo erklärt ohne Vorwurf); reicht danach das Geld nicht, sagt Kosmo
-  /// das zuerst – das Umplanen ist die nächste Sache zu tun.
+  /// das zuerst und die Summen-Karte hüpft – das Umplanen ist die nächste
+  /// Sache zu tun.
   void _legen(Ware ware) {
     if (_spiel.legen(ware) == EinkaufswagenErgebnis.geschlossen) return;
     final fehler = !_spiel.istNoetig(ware);
-    _sound?.play(fehler ? SoundEffekt.hinweis : SoundEffekt.muenze);
     if (_spiel.ueberBudget) {
+      // Zu teuer: Hinweis-Ton und Hüpfer der Summen-Karte (roter Rand),
+      // Kosmo sagt es zuerst.
+      _sound?.play(SoundEffekt.hinweis);
+      setState(() => _zuTeuerNr++);
       _sag(KosmoTexte.einkaufswagenZuTeuer);
     } else if (fehler) {
+      _sound?.play(SoundEffekt.hinweis);
       _sag(KosmoTexte.einkaufswagenWunsch);
     } else {
+      _sound?.play(SoundEffekt.muenze);
       _sag(KosmoTexte.einkaufswagenRein);
     }
   }
 
   /// Das Kind legt eine Ware zurück: Das Umplanen. Reicht das Geld wieder,
-  /// sagt Kosmo es; sonst bleibt der Hinweis „zu teuer“.
+  /// sagt Kosmo es und die Summen-Karte hört auf zu hüpfen; sonst bleibt der
+  /// Hinweis „zu teuer“.
   void _zuruecklegen(Ware ware) {
     if (_spiel.zuruecklegen(ware) == EinkaufswagenErgebnis.geschlossen) {
       return;
     }
     _sound?.play(SoundEffekt.klick);
+    final ueber = _spiel.ueberBudget;
+    if (!ueber) setState(() => _zuTeuerNr = 0);
     _sag(
-      _spiel.ueberBudget
-          ? KosmoTexte.einkaufswagenZuTeuer
-          : KosmoTexte.einkaufswagenZurueck,
+      ueber ? KosmoTexte.einkaufswagenZuTeuer : KosmoTexte.einkaufswagenZurueck,
     );
   }
 
   /// Der Kassen-Knopf: Alles vom Zettel drin und das Geld reicht → Feier;
-  /// sonst wackelt der Knopf, Kosmo zeigt auf das fehlende Geld oder die
-  /// Lücke, und der Versuch zählt für die Sterne.
+  /// sonst wackelt der Knopf, Kosmo zeigt auf das fehlende Geld (die
+  /// Summen-Karte hüpft) oder auf die Lücke (die fehlenden Zettel-Bilder
+  /// hüpfen), und der Versuch zählt für die Sterne.
   void _kasse() {
     switch (_spiel.kasse()) {
       case EinkaufswagenKassenErgebnis.geschafft:
@@ -295,11 +317,17 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
         _sag(KosmoTexte.einkaufswagenFertig);
       case EinkaufswagenKassenErgebnis.zuTeuer:
         _sound?.play(SoundEffekt.hinweis);
-        setState(() => _wackelNr++);
+        setState(() {
+          _wackelNr++;
+          _zuTeuerNr++;
+        });
         _sag(KosmoTexte.einkaufswagenZuTeuer);
       case EinkaufswagenKassenErgebnis.fehltNoch:
         _sound?.play(SoundEffekt.hinweis);
-        setState(() => _wackelNr++);
+        setState(() {
+          _wackelNr++;
+          _lueckenNr++;
+        });
         _sag(KosmoTexte.einkaufswagenFehltNoch);
       case EinkaufswagenKassenErgebnis.geschlossen:
         break;
@@ -315,6 +343,8 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
     setState(() {
       _belohnt = false;
       _wackelNr = 0;
+      _zuTeuerNr = 0;
+      _lueckenNr = 0;
     });
     _spiel.nochmal();
     _sag(KosmoTexte.einkaufswagenAnleitung);
@@ -398,15 +428,21 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
   );
 
   /// Das Spielfeld in Entwurfsgröße; ist die Fläche kleiner, verkleinert es
-  /// sich maßstäblich (die Tablet-Größen zeigen es 1:1).
-  Widget _spielfeld() => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: SizedBox(
-      width: EinkaufswagenScreen.feldBreite,
-      height: EinkaufswagenScreen.feldHoehe,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [_kopfZeile(), _geldZeile(), _regal(), _knoepfe()],
+  /// sich maßstäblich (die Tablet-Größen zeigen es 1:1). Das
+  /// [RepaintBoundary] hält die Neuzeichnungen auf dem Feld (Entwurf
+  /// Abschnitt 6: Kosmos Dauerschweben in der Fußzeile zeichnet das Feld
+  /// nicht mit neu; die Hüpfer der Summen-Karte und der Zettel-Bilder
+  /// zeichnen nur das Feld neu) – wie bei den Minispielen der ersten Welt.
+  Widget _spielfeld() => RepaintBoundary(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: EinkaufswagenScreen.feldBreite,
+        height: EinkaufswagenScreen.feldHoehe,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [_kopfZeile(), _geldZeile(), _regal(), _knoepfe()],
+        ),
       ),
     ),
   );
@@ -454,26 +490,32 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
     );
   }
 
+  /// Der Platz einer Zettel-Ware: ihr Bild (gedämpft mit Haken, sobald sie
+  /// im Wagen liegt). Fehlt sie noch, als die Kasse zu früh kam, hüpft ihr
+  /// Bild ([Wackler]) – Kosmo zeigt auf die Lücke; im Wagen hört es auf.
   Widget _zettelPlatz(Ware ware, double breite) {
     final drin = _spiel.istImKorb(ware);
-    return SizedBox.square(
-      key: Key('einkaufswagen_zettel_${ware.id}'),
-      dimension: breite,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          _Bild(ware.asset, groesse: breite, gedaempft: drin),
-          if (drin)
-            Positioned(
-              top: -AppSpacing.s4,
-              right: -AppSpacing.s4,
-              child: SymbolBild(
-                Symbol.haken,
-                key: Key('einkaufswagen_zettel_haken_${ware.id}'),
-                groesse: breite * 0.5,
+    return Wackler(
+      nr: drin ? 0 : _lueckenNr,
+      child: SizedBox.square(
+        key: Key('einkaufswagen_zettel_${ware.id}'),
+        dimension: breite,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _Bild(ware.asset, groesse: breite, gedaempft: drin),
+            if (drin)
+              Positioned(
+                top: -AppSpacing.s4,
+                right: -AppSpacing.s4,
+                child: SymbolBild(
+                  Symbol.haken,
+                  key: Key('einkaufswagen_zettel_haken_${ware.id}'),
+                  groesse: breite * 0.5,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -538,7 +580,10 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
   }
 
   /// Die Geld-Zeile: links das Budget (Geldsack), rechts die Summe im Wagen
-  /// (Wagen) – rot, wenn der Wagen mehr kostet als das Budget.
+  /// (Wagen) – rot und hüpfend ([Wackler]), wenn der Wagen mehr kostet als
+  /// das Budget. Die Karte trägt weiter den Schlüssel `einkaufswagen_summe`;
+  /// der Hüpfer verschiebt Karte und Münzen gemeinsam, die Stücke bleiben in
+  /// der Karte.
   Widget _geldZeile() => SizedBox(
     width: EinkaufswagenScreen.feldBreite,
     height: EinkaufswagenScreen.geldZeileHoehe,
@@ -555,20 +600,23 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
         ),
         const SizedBox(width: AppSpacing.s12),
         Expanded(
-          child: _geldKarte(
-            key: const Key('einkaufswagen_summe'),
-            icon: EinkaufswagenOrt.wagenBild,
-            semantics: 'Im Wagen',
-            rot: _spiel.ueberBudget,
-            kind: MuenzReihe(
-              key: const Key('einkaufswagen_summe_muenzen'),
-              cent: _spiel.summeCent,
-              groesse: EinkaufswagenScreen.geldMuenze,
-              mitZiffer: _mitZiffer,
-              einEuroStuecke: _einEuroStuecke,
-              zifferStil: _mitZiffer && _spiel.ueberBudget
-                  ? AppText.zahl.copyWith(color: AppColors.fehler)
-                  : AppText.zahl,
+          child: Wackler(
+            nr: _zuTeuerNr,
+            child: _geldKarte(
+              key: const Key('einkaufswagen_summe'),
+              icon: EinkaufswagenOrt.wagenBild,
+              semantics: 'Im Wagen',
+              rot: _spiel.ueberBudget,
+              kind: MuenzReihe(
+                key: const Key('einkaufswagen_summe_muenzen'),
+                cent: _spiel.summeCent,
+                groesse: EinkaufswagenScreen.geldMuenze,
+                mitZiffer: _mitZiffer,
+                einEuroStuecke: _einEuroStuecke,
+                zifferStil: _mitZiffer && _spiel.ueberBudget
+                    ? AppText.zahl.copyWith(color: AppColors.fehler)
+                    : AppText.zahl,
+              ),
             ),
           ),
         ),
