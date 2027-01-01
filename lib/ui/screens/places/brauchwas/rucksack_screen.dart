@@ -23,7 +23,7 @@ import '../../../widgets/wackler.dart';
 /// Ort „Rucksack packen“ auf Brauchwas (AP4): Die Kachel öffnet direkt das
 /// Spiel ([RucksackScreen]) – ein Ort, ein Minispiel, kein Zwischenschritt.
 /// Die Liste der drei Brauchwas-Orte liegt in `brauchwas_orte.dart` (seit AP5
-/// mit dem spielbaren Einkaufswagen).
+/// mit dem spielbaren Einkaufswagen, seit AP6 mit Kosmo hat Hunger).
 class RucksackOrt extends Place {
   const RucksackOrt();
 

@@ -15,7 +15,10 @@
 // und die Waren des Regals (`brot.png`, `milch.png`, `kaese.png`,
 // `banane.png`, `tomate.png`, `eier.png`, `saft.png`, `bonbon.png`,
 // `schokolade.png`, `keks.png`; Apfel, Ball und Eis nutzen die vorhandenen
-// Bilder) – wie tools/gen_welt2_bilder.dart mit eigenem PNG-Encoder
+// Bilder); für Kosmo hat Hunger (AP6): Kosmo in drei Stimmungen
+// (`kosmo_hunger.png`, `kosmo_satt.png`, `kosmo_zahnweh.png`), der Teller
+// (`teller.png`) und das Zahnweh-Symbol (`zahnweh.png`; das Herz nutzt das
+// vorhandene `herz.png`) – wie tools/gen_welt2_bilder.dart mit eigenem PNG-Encoder
 // (CRC32 + zlib aus dart:io), ohne Paket-Abhängigkeit. In der App wird
 // nichts im Code gezeichnet (Issue „Eigene Symbole statt Material-Icons und
 // keine Zeichnungen im Code“): Die Formen entstehen hier, die App lädt die
@@ -674,6 +677,190 @@ Float32List _keks() {
   return l.bild;
 }
 
+// ---------- Kosmo hat Hunger (AP6) ----------
+
+const _kosmoLila = Farbe(124, 108, 246);
+const _kosmoLilaDunkel = Farbe(96, 78, 220);
+const _kosmoWeiss = Farbe(250, 250, 255);
+const _kosmoFenster = Farbe(168, 234, 255);
+const _kosmoFlosse = Farbe(255, 122, 90);
+const _kosmoFlamme = Farbe(255, 190, 60);
+const _kosmoAuge = Farbe(40, 40, 70);
+const _kosmoWange = Farbe(255, 140, 150);
+const _kosmoHerz = Farbe(255, 100, 140);
+const _kosmoTraene = Farbe(120, 200, 255);
+const _zahn = Farbe(255, 255, 250);
+
+/// Der kleine Stern (vier Strahlen) an ([cx], [cy]) mit Halber Länge [r].
+void _sternchen(_Leinwand l, double cx, double cy, double r, Farbe farbe) {
+  l.form(_strichForm((cx - r, cy), (cx + r, cy), r * 0.35), farbe);
+  l.form(_strichForm((cx, cy - r), (cx, cy + r), r * 0.35), farbe);
+}
+
+/// Ein Herz aus zwei Kreisen (die Lappen) und einem Dreieck (die Spitze),
+/// um [extra] px größer – mit der Mittelbreite [s].
+double Function(double, double, double) _herz(double cx, double cy, double s) {
+  final a = (cx - 1.05 * s, cy + 0.05 * s), b = (cx + 1.05 * s, cy + 0.05 * s);
+  final c = (cx, cy + 1.15 * s);
+  return (x, y, e) => math.max(
+    math.max(
+      _kr(cx - 0.5 * s, cy - 0.4 * s, 0.55 * s)(x, y, e),
+      _kr(cx + 0.5 * s, cy - 0.4 * s, 0.55 * s)(x, y, e),
+    ),
+    _dr(a, b, c)(x, y, e),
+  );
+}
+
+/// Ein Zahn (weiße Krone mit zwei Wurzeln), um [extra] px größer – als Fläche.
+double Function(double, double, double) _zahnForm(double cx, double cy, double s) =>
+    (x, y, e) =>
+        math.max(
+          _rundRect(x, y, cx - s, cy - s * 0.9 - e, cx + s + e, cy + s * 0.45 + e, s * 0.45 + e),
+          math.max(
+            _kreis(x, y, cx - s * 0.5, cy + s * 0.45, s * 0.5 + e),
+            _kreis(x, y, cx + s * 0.5, cy + s * 0.45, s * 0.5 + e),
+          ),
+        );
+
+/// Der rote Blitz auf dem Zahn (drei Striche), um [extra] px dicker.
+double Function(double, double, double) _blitz(double cx, double cy, double s) =>
+    (x, y, e) =>
+        math.max(
+          math.max(
+            _strich(x, y, (cx + 0.45 * s, cy - 0.7 * s), (cx - 0.25 * s, cy + 0.05 * s), 0.22 * s + 2 * e),
+            _strich(x, y, (cx - 0.25 * s, cy + 0.05 * s), (cx + 0.2 * s, cy + 0.05 * s), 0.22 * s + 2 * e),
+          ),
+          _strich(x, y, (cx + 0.2 * s, cy + 0.05 * s), (cx - 0.4 * s, cy + 0.85 * s), 0.22 * s + 2 * e),
+        );
+
+/// Kosmo – die Rakete aus `kosmo.png` im Stil der 256-px-Grafiken – mit
+/// Gesicht und Attributen je Stimmung (`hunger`: offener Mund, besorgte
+/// Brauen, knurrender Bauch; `froh`: Lachen, Wangen, ein Herz; `zahnweh`:
+/// zusammengekniffenes Auge, Träne, Zahnweh-Symbol).
+Float32List _kosmo(String stimmung) {
+  final l = _Leinwand();
+  // Sterne neben der Rakete.
+  _sternchen(l, 44, 60, 14, _gelb);
+  _sternchen(l, 214, 92, 10, _gelb);
+  if (stimmung == 'froh') {
+    l.form((x, y) => _herz(206, 40, 20)(x, y, 4), _kontur);
+    l.form((x, y) => _herz(206, 40, 20)(x, y, 0), _kosmoHerz);
+  } else if (stimmung == 'zahnweh') {
+    l.form((x, y) => _zahnForm(206, 44, 22)(x, y, 4), _kontur);
+    l.form((x, y) => _zahnForm(206, 44, 22)(x, y, 0), _zahn);
+    l.form((x, y) => _blitz(206, 44, 22)(x, y, 2), _kontur);
+    l.form((x, y) => _blitz(206, 44, 22)(x, y, 0), _rot);
+  }
+  // Flammen unter dem Raketenkörper.
+  l.form((x, y) => _dr((104, 214), (152, 214), (128, 250))(x, y, 5), _kontur);
+  l.form((x, y) => _dr((104, 214), (152, 214), (128, 250))(x, y, 0), _kosmoFlamme);
+  l.form((x, y) => _dr((116, 214), (140, 214), (128, 236))(x, y, 0), _gelb);
+  // Flossen (orange) links und rechts.
+  for (final (a, b, c) in const [
+    ((90.0, 150.0), (90.0, 212.0), (34.0, 226.0)),
+    ((166.0, 150.0), (166.0, 212.0), (222.0, 226.0)),
+  ]) {
+    l.form((x, y) => _dr(a, b, c)(x, y, 5), _kontur);
+    l.form((x, y) => _dr(a, b, c)(x, y, 0), _kosmoFlosse);
+  }
+  // Körper (weiß) mit Schattenseite und Spitze (lila).
+  l.form((x, y) => _rr(84, 60, 172, 222, 44)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(84, 60, 172, 222, 44)(x, y, 0), _kosmoWeiss);
+  l.formFlaeche(_rr(136, 70, 168, 214, 34), const Farbe(210, 212, 240, 0.45));
+  l.form((x, y) => _oberhalb(_rr(84, 20, 172, 130, 44), 96)(x, y, 5), _kontur);
+  l.form((x, y) => _oberhalb(_rr(84, 20, 172, 130, 44), 96)(x, y, 0), _kosmoLila);
+  l.formFlaeche(_oberhalb(_rr(120, 26, 168, 100, 30), 96), const Farbe(255, 255, 255, 0.18));
+  // Band mit drei Nieten.
+  l.form((x, y) => _rr(94, 170, 162, 190, 10)(x, y, 4), _kontur);
+  l.form((x, y) => _rr(94, 170, 162, 190, 10)(x, y, 0), _kosmoLila);
+  for (final nx in [110.0, 128.0, 146.0]) {
+    l.form(_kreisForm(nx, 180, 4), _gelb);
+  }
+  // Fenster (lila Ring, helles Blau).
+  l.form((x, y) => _kr(128, 112, 40)(x, y, 5), _kontur);
+  l.form((x, y) => _kr(128, 112, 40)(x, y, 0), _kosmoLilaDunkel);
+  l.form((x, y) => _kr(128, 112, 33)(x, y, 0), _kosmoFenster);
+  l.form(_strichForm((104, 92), (118, 86), 8), _glanz);
+
+  // Gesicht je Stimmung.
+  switch (stimmung) {
+    case 'hunger':
+      // Besorgte Brauen, offener Mund, knurrender Bauch.
+      l.form(_strichForm((104, 90), (118, 95), 5), _kosmoAuge);
+      l.form(_strichForm((152, 90), (138, 95), 5), _kosmoAuge);
+      for (final ex in [112.0, 144.0]) {
+        l.form(_kreisForm(ex, 105, 5.5), _kosmoAuge);
+      }
+      l.form((x, y) => _el(128, 127, 7, 9)(x, y, 0), _kosmoAuge);
+      for (final (a, b) in const [
+        ((58.0, 160.0), (72.0, 156.0)),
+        ((54.0, 174.0), (70.0, 174.0)),
+        ((58.0, 188.0), (72.0, 192.0)),
+        ((198.0, 160.0), (184.0, 156.0)),
+        ((202.0, 174.0), (186.0, 174.0)),
+        ((198.0, 188.0), (184.0, 192.0)),
+      ]) {
+        l.form((x, y) => _st(a, b, 6)(x, y, 3), _kontur);
+        l.form(_strichForm(a, b, 6), _kosmoFlosse);
+      }
+    case 'froh':
+      for (final ex in [112.0, 144.0]) {
+        l.form(_kreisForm(ex, 105, 5.5), _kosmoAuge);
+        l.form(_kreisForm(ex + 2, 103, 2), _weiss);
+      }
+      for (final wx in [100.0, 156.0]) {
+        l.form(_kreisForm(wx, 120, 7), const Farbe(255, 140, 150, 0.7));
+      }
+      // Lachen: untere Hälfte eines Kreises.
+      l.form((x, y) => _oberhalb(_kr(128, 118, 12), 118)(x, y, 3), _kosmoAuge);
+      l.form((x, y) => _oberhalb(_kr(128, 118, 12), 118)(x, y, 0), _kosmoAuge);
+      l.form((x, y) => _oberhalb(_kr(128, 126, 7), 126)(x, y, 0), _kosmoWange);
+    case 'zahnweh':
+      // Zusammengekniffenes Auge links, offenes Auge rechts mit Träne,
+      // gezackter Mund, Wangen blass.
+      l.form(_strichForm((104, 100), (116, 105), 5), _kosmoAuge);
+      l.form(_strichForm((104, 110), (116, 105), 5), _kosmoAuge);
+      l.form(_kreisForm(144, 105, 5.5), _kosmoAuge);
+      l.form(_kreisForm(146, 103, 2), _weiss);
+      l.form((x, y) => _dr((150, 112), (160, 112), (155, 100))(x, y, 0), _kosmoTraene);
+      l.form(_kreisForm(155, 116, 5), _kosmoTraene);
+      final mund = const [
+        ((112.0, 131.0), (120.0, 125.0)),
+        ((120.0, 125.0), (128.0, 131.0)),
+        ((128.0, 131.0), (136.0, 125.0)),
+        ((136.0, 125.0), (144.0, 131.0)),
+      ];
+      for (final (a, b) in mund) {
+        l.form(_strichForm(a, b, 5), _kosmoAuge);
+      }
+      l.form(_strichForm((104, 92), (118, 96), 5), _kosmoAuge);
+      l.form(_strichForm((152, 92), (138, 96), 5), _kosmoAuge);
+  }
+  return l.bild;
+}
+
+/// Ein Teller: weiße Ellipse mit hellem Rand und innerer Fläche – die Ware
+/// liegt in der App darauf.
+Float32List _teller() {
+  final l = _Leinwand();
+  l.form((x, y) => _el(128, 172, 120, 60)(x, y, 5), _kontur);
+  l.form((x, y) => _el(128, 172, 120, 60)(x, y, 0), _weiss);
+  l.form((x, y) => _el(128, 170, 92, 42)(x, y, 0), const Farbe(225, 232, 245));
+  l.form((x, y) => _el(128, 170, 78, 33)(x, y, 0), _weiss);
+  l.form(_strichForm((60, 150), (90, 136), 8), _glanz);
+  return l.bild;
+}
+
+/// Das Zahnweh-Symbol: ein Zahn mit rotem Blitz (ohne Lesen: „Au!“).
+Float32List _zahnweh() {
+  final l = _Leinwand();
+  l.form((x, y) => _zahnForm(128, 120, 74)(x, y, 5), _kontur);
+  l.form((x, y) => _zahnForm(128, 120, 74)(x, y, 0), _zahn);
+  l.form((x, y) => _blitz(128, 120, 74)(x, y, 4), _kontur);
+  l.form((x, y) => _blitz(128, 120, 74)(x, y, 0), _rot);
+  return l.bild;
+}
+
 // ---------- PNG-Encoder (wie tools/gen_welt2_bilder.dart) ----------
 
 final Uint32List _crcTabelle = _crcTabelleBauen();
@@ -766,6 +953,13 @@ void main() {
     'bonbon.png': _bonbon(),
     'schokolade.png': _schokolade(),
     'keks.png': _keks(),
+    // Kosmo hat Hunger (AP6): Kosmo in drei Stimmungen, der Teller und das
+    // Zahnweh-Symbol (das Herz ist die vorhandene Datei `herz.png`).
+    'kosmo_hunger.png': _kosmo('hunger'),
+    'kosmo_satt.png': _kosmo('froh'),
+    'kosmo_zahnweh.png': _kosmo('zahnweh'),
+    'teller.png': _teller(),
+    'zahnweh.png': _zahnweh(),
   };
   final ziel = Directory('assets/images')..createSync(recursive: true);
   for (final eintrag in dateien.entries) {

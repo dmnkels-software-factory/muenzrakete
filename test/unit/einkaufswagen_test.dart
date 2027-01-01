@@ -400,11 +400,11 @@ void main() {
       expect(File(EinkaufswagenOrt.wagenBild).existsSync(), isTrue);
     });
 
-    test('Die drei Orte des Brauchwas stehen in Katalog-Reihenfolge; nur Kosmo hat Hunger ist noch zu',
+    test('Die drei Orte des Brauchwas stehen in Katalog-Reihenfolge; seit AP6 ist kein Ort mehr „noch zu“',
         () {
       expect(brauchwasOrte.map((o) => o.id).toList(),
           WeltKatalog.orte(WeltId.brauchwas));
-      expect(brauchwasOrte.where((o) => o.nochZu).map((o) => o.id), ['kosmoHunger']);
+      expect(brauchwasOrte.where((o) => o.nochZu).map((o) => o.id), isEmpty);
     });
 
     testWidgets('Die Kachel trägt ein Bild – ohne Lesen erkennbar', (tester) async {

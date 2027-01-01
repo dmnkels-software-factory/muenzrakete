@@ -79,7 +79,7 @@ class PlaceRegistry {
   /// Stellt die Standardorte wieder her (AK8) – auch der Aufräum-Hook für
   /// Tests, die zusätzliche Orte angemeldet haben: die drei Orte der
   /// bisherigen Welt und die bereits gebauten Orte der neuen Welten
-  /// (Wunschmond komplett, Brauchwas seit AP4/AP5).
+  /// (Wunschmond und Brauchwas komplett, AP1 bis AP6).
   void zuruecksetzen() {
     _orte
       ..clear()

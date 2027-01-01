@@ -348,14 +348,15 @@ void main() {
       expect(File(RucksackOrt.rucksackBild).existsSync(), isTrue);
     });
 
-    test('Die drei Orte des Brauchwas stehen in Katalog-Reihenfolge; nur Kosmo hat Hunger ist noch zu (seit AP5 ist der Einkaufswagen offen)',
+    test('Die drei Orte des Brauchwas stehen in Katalog-Reihenfolge; seit AP6 sind alle drei offen (Einkaufswagen seit AP5, Kosmo hat Hunger seit AP6)',
         () {
       expect(brauchwasOrte.map((o) => o.id).toList(),
           WeltKatalog.orte(WeltId.brauchwas));
+      expect(brauchwasOrte.where((o) => o.nochZu), isEmpty,
+          reason: 'Kein Ort des Brauchwas ist mehr „noch zu“.');
       expect(const EinkaufswagenOrt().nochZu, isFalse);
-      expect(const KosmoHungerNochZuOrt().nochZu, isTrue);
-      expect(const EinkaufswagenOrt().name, 'Einkaufswagen');
-      expect(const KosmoHungerNochZuOrt().name, 'Kosmo hat Hunger');
+      expect(brauchwasOrte[2].id, 'kosmoHunger');
+      expect(brauchwasOrte[2].name, 'Kosmo hat Hunger');
     });
 
     testWidgets('Die Kacheln tragen Bilder – ohne Lesen erkennbar', (tester) async {

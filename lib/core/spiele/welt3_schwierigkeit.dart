@@ -1,10 +1,9 @@
 /// Schwierigkeit der Minispiele des Brauchwas (Welt 3) nach Alter (Issue
-/// „Sechs neue Welten mit 18 Minispielen“, AP4 und AP5; Werte aus Tabelle 1
+/// „Sechs neue Welten mit 18 Minispielen“, AP4 bis AP6; Werte aus Tabelle 1
 /// der Spezifikation, Spalte 1–3 über `tabelle_stufe.dart`).
 ///
 /// Reine Daten ohne UI: Die Spiele lesen beim Start die Werte ihrer Stufe aus
-/// dem [SchwierigkeitsProfil] des Kindes und kennen selbst keine Zahlen. Die
-/// Werte von Kosmo hat Hunger (AP6) kommen mit dem Paket dazu.
+/// dem [SchwierigkeitsProfil] des Kindes und kennen selbst keine Zahlen.
 library;
 
 import '../state/alter_stufe.dart';
@@ -132,4 +131,64 @@ abstract final class EinkaufswagenRegeln {
 
   /// Die Einkaufswagen-Werte der Stufe von [stufe].
   static EinkaufswagenWerte fuer(Altersstufe stufe) => werte[stufe]!;
+}
+
+/// Werte von „Kosmo hat Hunger“ für eine Altersstufe (Tabelle 1, Zeile
+/// „Kosmo hat Hunger“; AP6).
+///
+/// Kosmo hat in [runden] Runden Hunger; in jeder steht das Kind vor
+/// [snacks] Tellern, [gesund] davon tun Kosmo gut (Brot, Apfel), der Rest
+/// sind Süßigkeiten (Bonbon, Schokolade), die ihm Zahnweh bringen. Mehr
+/// Stufe heißt mehr Runden und ab Stufe 3 ein dritter Teller – die Regel
+/// (gesund macht satt, Süßes macht Zahnweh) bleibt dieselbe.
+class KosmoHungerWerte {
+  const KosmoHungerWerte({
+    required this.runden,
+    required this.snacks,
+    required this.gesund,
+  });
+
+  /// Zahl der Runden: 3 / 4 / 4.
+  final int runden;
+
+  /// Zahl der Teller je Runde (Auswahlmöglichkeiten): 2 / 2 / 3.
+  final int snacks;
+
+  /// Zahl der gesunden Teller je Runde: 1 / 1 / 2.
+  final int gesund;
+
+  /// Zahl der Süßigkeiten je Runde: 1 / 1 / 1.
+  int get suess => snacks - gesund;
+
+  @override
+  bool operator ==(Object other) =>
+      other is KosmoHungerWerte &&
+      other.runden == runden &&
+      other.snacks == snacks &&
+      other.gesund == gesund;
+
+  @override
+  int get hashCode => Object.hash(runden, snacks, gesund);
+
+  @override
+  String toString() =>
+      'KosmoHungerWerte($runden Runden, $snacks Teller, $gesund gesund)';
+}
+
+/// Kosmo-hat-Hunger-Regeln: die Werte je Altersstufe (AP6).
+abstract final class KosmoHungerRegeln {
+  KosmoHungerRegeln._();
+
+  /// Tabelle 1, Zeile „Kosmo hat Hunger“: Stufe 1 „3 Runden, 2 Snacks“,
+  /// Stufe 2 „4 Runden, 2 Snacks“, Stufe 3 „4 Runden, 3 Snacks“. In jeder
+  /// Stufe steht mindestens ein gesunder und ein süßer Teller – das Kind
+  /// muss sich entscheiden.
+  static const Map<Altersstufe, KosmoHungerWerte> werte = {
+    Altersstufe.jahr6bis7: KosmoHungerWerte(runden: 3, snacks: 2, gesund: 1),
+    Altersstufe.jahr8bis9: KosmoHungerWerte(runden: 4, snacks: 2, gesund: 1),
+    Altersstufe.jahr10: KosmoHungerWerte(runden: 4, snacks: 3, gesund: 2),
+  };
+
+  /// Die Kosmo-hat-Hunger-Werte der Stufe von [stufe].
+  static KosmoHungerWerte fuer(Altersstufe stufe) => werte[stufe]!;
 }

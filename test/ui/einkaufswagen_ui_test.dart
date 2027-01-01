@@ -766,8 +766,8 @@ void main() {
             of: find.byKey(const Key('ort_karte_kosmoHunger')),
             matching: find.byKey(const Key('ort_schloss')),
           ),
-          findsOneWidget,
-          reason: '$wo, Weiter: Kosmo hat Hunger bleibt noch zu.',
+          findsNothing,
+          reason: '$wo, Weiter: Kosmo hat Hunger ist offen (seit AP6), noch ohne Häkchen.',
         );
         waechter.pruefen();
       },
