@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
+import 'package:muenzrakete/ui/widgets/companion.dart' show KosmoTexte;
 
 import 'ui_kit.dart' show LayoutWaechter;
 import 'sechs_welten_ap1_kit.dart';
@@ -37,10 +38,27 @@ import 'welten_ap5_kit.dart';
 /// 10 Jahre): Geprüft werden die Spalten 1–3 auf diese Stufen – die vierte
 /// Spalte hat in der App keine Entsprechung (wie in AP1 bis AP7).
 ///
+/// Die halbe Münze (Review zu PR #45, Entwurf Abschnitt 2 „50 ct als halbe
+/// Münze“): In jedem Vergleich der Abläufe ist jedes 50-ct-Stück der
+/// Preis-Karten die halbe Münze (halber so breit wie ein ganzes Stück, gleiche
+/// Höhe, beschnittenes Bild der 50-ct-Münze), jedes andere Stück ganz; die
+/// Bild-Demo neben Kosmo zeigt 1,50 € als 1-€-Stück und halbe Münze. Der
+/// feinste Fall – ein Stück kostet 50 ct gegen 1 € – hat in der echten App
+/// keinen setzbaren Zufall: Ein eigener Ablauf je Altersstufe spielt mit der
+/// günstigen Packung weiter, bis er auf dem Bildschirm steht (7 und 9 Jahre
+/// genau eine halbe Münze gegen ein ganzes 1-€-Stück, 10 Jahre die halbe
+/// Münze mit Ziffer neben einem ganzen 1-€-Stück), prüft die Darstellung,
+/// tippt die teure Packung (Kosmos „Hier sind es mehr Münzen. Such die mit
+/// weniger!“ passt nun zum Bild) und dann die günstige (Stern auf der Packung
+/// mit der halben Münze) und spielt die Runde zu Ende.
+///
 /// Bildschirmfotos der Abläufe nach `build/abnahme-bilder/` (Anleitung der
 /// Registry): kein Prüfkriterium. Namen „ap8-0-1-…“ bis „ap8-0-8-…“ – das
 /// „0“ stellt sie in der Sichtprüfung vor Bilder früherer Issues desselben
-/// Paket-Kürzels („ap8-…“), damit die neuen Packungs-Screens sichtbar sind.
+/// Paket-Kürzels („ap8-…“), damit die neuen Packungs-Screens sichtbar sind;
+/// „ap8-0-3“ (feinster Fall), „ap8-0-4“ (Fehlversuch im feinsten Fall),
+/// „ap8-0-7“ und „ap8-0-8“ (Stufe 9 / 10 mit halber Münze) kommen aus den
+/// Abläufen zur halben Münze.
 void main() {
   autoUpdateGoldenFiles = true;
 
@@ -64,9 +82,7 @@ void main() {
       ),
     );
     await lauf.bestandskindOeffnen(alter);
-    await lauf.schnaepchenSternBetreten(
-      wo: 'Packung öffnen ($alter Jahre)',
-    );
+    await lauf.schnaepchenSternBetreten(wo: 'Packung öffnen ($alter Jahre)');
     await lauf.packungOeffnen(wo: 'Packung öffnen ($alter Jahre)');
     return lauf;
   }
@@ -161,7 +177,8 @@ void main() {
     expect(
       satz.toLowerCase(),
       contains('stück'),
-      reason: '$wo: Kosmo sagt, dass es auf den Preis je Stück ankommt („$satz“).',
+      reason:
+          '$wo: Kosmo sagt, dass es auf den Preis je Stück ankommt („$satz“).',
     );
     expect(
       satz.toLowerCase(),
@@ -213,16 +230,12 @@ void main() {
       lessThan(lauf.tester.getRect(lauf.packung('klein')).left),
       reason: '$wo: Die große Packung steht links, die kleine rechts.',
     );
-    expect(
-      lauf.packungsBild('gross'),
-      {'packung_gross'},
-      reason: '$wo: Die große Packung zeigt ihre Packungs-Grafik.',
-    );
-    expect(
-      lauf.packungsBild('klein'),
-      {'packung_klein'},
-      reason: '$wo: Die kleine Packung zeigt ihre Packungs-Grafik.',
-    );
+    expect(lauf.packungsBild('gross'), {
+      'packung_gross',
+    }, reason: '$wo: Die große Packung zeigt ihre Packungs-Grafik.');
+    expect(lauf.packungsBild('klein'), {
+      'packung_klein',
+    }, reason: '$wo: Die kleine Packung zeigt ihre Packungs-Grafik.');
     for (final n in packungsNamen) {
       expect(
         lauf.packungWare(n),
@@ -234,7 +247,8 @@ void main() {
       expect(
         lauf.packungStueckBild(n),
         waren[0],
-        reason: '$wo: Vor dem Stückpreis der $n Packung steht dieselbe Ware als Bild.',
+        reason:
+            '$wo: Vor dem Stückpreis der $n Packung steht dieselbe Ware als Bild.',
       );
       expect(
         lauf.packungsWaehlbar(n),
@@ -249,7 +263,8 @@ void main() {
       expect(
         lauf.stueckpreisHervorgehoben(n),
         isFalse,
-        reason: '$wo: Die Stückpreis-Karte der $n Packung ist nicht hervorgehoben.',
+        reason:
+            '$wo: Die Stückpreis-Karte der $n Packung ist nicht hervorgehoben.',
       );
     }
     expect(
@@ -377,9 +392,11 @@ void main() {
           reason: '$wo: Die Kachel „$ort“ ist ein Touch-Ziel ≥ 48 dp ($rect).',
         );
         expect(
-          bildschirm.contains(rect.topLeft) && bildschirm.contains(rect.bottomRight),
+          bildschirm.contains(rect.topLeft) &&
+              bildschirm.contains(rect.bottomRight),
           isTrue,
-          reason: '$wo: Die Kachel „$ort“ liegt vollständig auf dem Bildschirm.',
+          reason:
+              '$wo: Die Kachel „$ort“ liegt vollständig auf dem Bildschirm.',
         );
         expect(
           kachel.hitTestable(),
@@ -390,7 +407,8 @@ void main() {
         expect(
           pfade,
           isNotEmpty,
-          reason: '$wo: Die Kachel „$ort“ trägt ein Bild – der Ort ist ohne Lesen zu erkennen.',
+          reason:
+              '$wo: Die Kachel „$ort“ trägt ein Bild – der Ort ist ohne Lesen zu erkennen.',
         );
         bilderJeOrt[ort] = pfade;
       }
@@ -445,7 +463,8 @@ void main() {
       expect(
         find.text('Schnäppchen-Stern'),
         findsOneWidget,
-        reason: '$wo: Nach dem Spiel steht das Kind weiter auf dem Schnäppchen-Stern.',
+        reason:
+            '$wo: Nach dem Spiel steht das Kind weiter auf dem Schnäppchen-Stern.',
       );
       expect(
         spielScreens(),
@@ -512,17 +531,17 @@ void main() {
 
       // 3. Vergleich 1 – die teure Packung: wackelt, Stückpreise
       //    hervorgehoben, Kosmo verweist auf den Preis je Stück; derselbe
-      //    Vergleich bleibt.
+      //    Vergleich bleibt. (Das Foto des Fehlversuchs kommt aus dem Ablauf
+      //    zur halben Münze – dort im feinsten Fall 50 ct gegen 1 €.)
       await lauf.packungFalschTippen(wo: '$wo, Vergleich 1');
       lauf.pruefePackungOhneLesen(stufe: stufe, wo: '$wo (Fehlversuch)');
       lauf.pruefePackungLayout('$wo (Fehlversuch)');
-      await lauf.fotografieren('ap8-0-3-packung-falsch-hervorgehoben');
 
       // 4. Vergleich 1 – die günstige Packung: Stern, Fortschritt, Kosmo lobt.
       await lauf.packungRichtigTippen(vergleich: 1, wo: '$wo, Vergleich 1');
       lauf.pruefePackungOhneLesen(stufe: stufe, wo: '$wo (richtig)');
       lauf.pruefePackungLayout('$wo (richtig)');
-      await lauf.fotografieren('ap8-0-4-packung-richtig-stern');
+      await lauf.fotografieren('ap8-0-5-packung-richtig-stern');
 
       // 5. „Weiter!“ → Vergleich 2: andere Ware, Kosmo schweigt.
       await lauf.packungWeiterTippen(
@@ -565,7 +584,7 @@ void main() {
         '$wo (Belohnung)',
         bereich: find.byKey(const Key('belohnung')),
       );
-      await lauf.fotografieren('ap8-0-5-packung-belohnung');
+      await lauf.fotografieren('ap8-0-6-packung-belohnung');
 
       // 8. „Nochmal“: ein neues Spiel – gleich im Spiel, alle Sterne leer,
       //    Kosmo sagt die Regel.
@@ -614,7 +633,8 @@ void main() {
         weitereSterne: 2,
         wo: wo2,
       );
-      await lauf.fotografieren('ap8-0-6-schnaepchenstern-packung-haken');
+      // (Kein Foto der Kachel mit Häkchen: Die acht Fotos des Pakets zeigt der
+      // Ablauf zur halben Münze – die Kachel prüfen die Erwartungen.)
 
       // 11. Neustart: Der Fortschritt bleibt.
       await lauf.appOeffnen();
@@ -678,14 +698,8 @@ void main() {
         pruefeIntro(lauf, stufe, wo: wo);
         lauf.pruefePackungOhneLesen(stufe: stufe, wo: '$wo (Intro)');
         lauf.pruefePackungLayout('$wo (Intro)');
-        if (stufe.alter == 9) {
-          await lauf.bilderAufloesen();
-          await lauf.fotografieren('ap8-0-7-packung-stufe-9');
-        }
-        if (stufe.mitZiffer) {
-          await lauf.bilderAufloesen();
-          await lauf.fotografieren('ap8-0-8-packung-stufe-10-ziffern');
-        }
+        // (Die Fotos der Stufen 9 und 10 kommen aus dem Ablauf zur halben
+        // Münze – dort mit einem 50-ct-Stück auf dem Bildschirm.)
 
         // 2. „Los!“ – Vergleich 1 mit der teuren Packung (ein Fehlversuch).
         await lauf.tippen('packung_los');
@@ -735,6 +749,160 @@ void main() {
           hudSterneDavor: hudSterneDavor,
           wo: wo,
         );
+        waechter.pruefen();
+        expect(lauf.netz.versuche, 0, reason: 'Alles läuft komplett offline.');
+      },
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // AK1/AK3: Die halbe Münze (Review zu PR #45) – ein Ablauf je Altersstufe:
+  // Das Kind spielt mit der günstigen Packung weiter, bis der feinste Fall
+  // auf dem Bildschirm steht (7 und 9 Jahre: ein Stück kostet 50 ct gegen
+  // 1 € – genau eine halbe Münze gegen ein ganzes 1-€-Stück; 10 Jahre: ein
+  // 50-ct-Stück neben einem 1-€-Stück, mit Ziffern), und erlebt ihn: halbe
+  // Münze schmaler als das ganze Stück, gleich hoch; Fehlversuch (Kosmos
+  // Satz passt zum Bild), richtige Wahl (Stern auf der Packung mit der halben
+  // Münze), Runde zu Ende, „Weiter“ → Schnäppchen-Stern mit Häkchen; ohne
+  // Lesen, in jeder Phase Touch-Ziele ≥ 48 dp, treffbar, nichts überlappt.
+  // -------------------------------------------------------------------------
+
+  for (final stufe in packungWerteJeStufe) {
+    // 7 und 9 Jahre (1-€-Stücke ohne Ziffer): der feinste Fall genau; 10 Jahre
+    // (Standard-Stückelung mit Ziffer): die halbe Münze neben einem ganzen
+    // 1-€-Stück – der feinste Fall ist hier unter allen Kombinationen selten.
+    final genau = stufe.einEuroStuecke;
+    final foto = stufe.alter == 7
+        ? 'ap8-0-3-packung-halbe-muenze'
+        : stufe.alter == 9
+        ? 'ap8-0-7-packung-stufe-9-halbe-muenze'
+        : 'ap8-0-8-packung-stufe-10-ziffern-halbe-muenze';
+    testWidgets(
+      'AK1/AK3: Kind (${stufe.alter} Jahre) auf dem Fire HD 10 öffnet „Große oder kleine Packung“ (Kosmo erklärt, die Bild-Demo zeigt 1,50 € als 1-€-Stück und halbe Münze), tippt „Los!“ und spielt mit der günstigen Packung weiter, bis ${genau ? 'ein Stück in der einen Packung genau 50 ct und in der anderen genau 1 € kostet' : 'in den Stückpreis-Zeilen ein 50-ct-Stück neben einem 1-€-Stück steht'}: Die 50 ct sind die halbe Münze – die rechte Hälfte der 50-ct-Münze als Halbkreis, halb so breit wie das ganze 1-€-Stück und gleich hoch –, das 1-€-Stück ganz; ${stufe.mitZiffer ? 'die Ziffern „0,50 €“ und „1 €“ stehen daneben; ' : ''}das Kind tippt die teure Packung: sie wackelt, beide Stückpreis-Karten sind hervorgehoben, Kosmo sagt „Fast! Schau, was ein Stück kostet: Hier sind es mehr Münzen. Such die mit weniger!“ – das passt zum Bild (ganze Münze gegen halbe), die halbe Münze bleibt die halbe; dann die günstige Packung: der Stern springt auf die Packung mit der halben Münze, Kosmo lobt, „Weiter!“/„Fertig!“; die Runde wird zu Ende gespielt → Belohnung „Günstig gekauft!“ → „Weiter“ → Schnäppchen-Stern mit Häkchen auf der Packungs-Kachel; in jedem Vergleich der Runden war jedes 50-ct-Stück die halbe Münze und jedes andere ganz; keine Tastatur, kein Rechenausdruck; in jeder Phase Touch-Ziele ≥ 48 dp, treffbar, nichts überlappt; komplett offline',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        final lauf = await packungOeffnen(tester, waechter, stufe.alter);
+        final wo = 'Packung halbe Münze, ${stufe.alter} Jahre';
+
+        bool bedingung() =>
+            genau ? lauf.feinsterFall() : lauf.halbeMuenzeFall();
+
+        // 1. Intro: Kosmo erklärt, die Demo zeigt die halbe Münze.
+        final satzIntro = pruefeIntro(lauf, stufe, wo: wo);
+        lauf.pruefePackungVergleich(stufe, wo: '$wo (Intro)');
+        lauf.pruefePackungOhneLesen(stufe: stufe, wo: '$wo (Intro)');
+        lauf.pruefePackungLayout('$wo (Intro)');
+        final imIntro = bedingung();
+
+        // 2. „Los!“ – und weitergespielt, bis der Fall steht.
+        await lauf.tippen('packung_los');
+        lauf.pruefePackungLayout('$wo (Spielen)');
+        var vergleich = 1;
+        if (!imIntro) {
+          vergleich = await lauf.spielenBis(
+            bedingung,
+            stufe: stufe,
+            satzIntro: satzIntro,
+            was: genau
+                ? 'den feinsten Fall (50 ct gegen 1 €)'
+                : 'die halbe Münze neben einem 1-€-Stück',
+            wo: wo,
+          );
+        }
+        final woFall = '$wo, Fall (Vergleich $vergleich)';
+        if (genau) {
+          lauf.pruefeFeinsterFall(wo: woFall);
+        } else {
+          lauf.pruefeHalbeMuenzeFall(wo: woFall);
+        }
+        lauf.pruefePackungVergleich(stufe, wo: woFall);
+        lauf.pruefePackungOhneLesen(stufe: stufe, wo: woFall);
+        lauf.pruefePackungLayout(woFall);
+        await lauf.bilderAufloesen();
+        await lauf.fotografieren(foto);
+
+        // 3. Die teure Packung: Kosmos Satz passt zum Bild.
+        final fall = genau
+            ? lauf.pruefeFeinsterFall(wo: woFall)
+            : (halbe: lauf.guenstigePackung(), ganze: lauf.teurePackung());
+        await lauf.packungFalschTippen(wo: woFall);
+        expect(
+          lauf.zuletztGesprochen(),
+          KosmoTexte.packungFalsch,
+          reason:
+              '$woFall: Kosmo sagt „${KosmoTexte.packungFalsch}“ – und das Bild '
+              'zeigt genau das: in der ${fall.ganze} Packung ganze Münzen, in '
+              'der ${fall.halbe} die halbe.',
+        );
+        expect(
+          lauf.blasenText(),
+          KosmoTexte.packungFalsch,
+          reason: '$woFall: Derselbe Satz steht in der Blase.',
+        );
+        if (genau) {
+          lauf.pruefeFeinsterFall(wo: '$woFall (Fehlversuch)');
+        } else {
+          lauf.pruefeHalbeMuenzeFall(wo: '$woFall (Fehlversuch)');
+        }
+        lauf.pruefePackungLayout('$woFall (Fehlversuch)');
+        if (stufe.alter == 7) {
+          await lauf.fotografieren('ap8-0-4-packung-falsch-hervorgehoben');
+        }
+
+        // 4. Die günstige Packung: Stern auf der Packung mit der halben Münze.
+        await lauf.packungRichtigTippen(vergleich: vergleich, wo: woFall);
+        expect(
+          lauf.sternAufPackung(fall.halbe),
+          isTrue,
+          reason:
+              '$woFall: Der Stern steht auf der ${fall.halbe} Packung – der mit '
+              'der halben Münze (weniger Münze je Stück).',
+        );
+        lauf.pruefePackungLayout('$woFall (richtig)');
+        await lauf.packungWeiterTippen(
+          vergleich: vergleich,
+          vergleiche: stufe.vergleiche,
+          sterne: sterneFuerFehler(1),
+          wo: woFall,
+        );
+
+        // 5. Die Runde zu Ende → Belohnung → „Weiter“ → Schnäppchen-Stern.
+        for (var v = vergleich + 1; v <= stufe.vergleiche; v++) {
+          lauf.pruefePackungVergleich(stufe, wo: '$wo, Vergleich $v');
+          lauf.pruefePackungLayout('$wo, Vergleich $v');
+          await lauf.packungRichtigTippen(
+            vergleich: v,
+            wo: '$wo, Vergleich $v',
+          );
+          lauf.pruefePackungLayout('$wo, Vergleich $v (richtig)');
+          await lauf.packungWeiterTippen(
+            vergleich: v,
+            vergleiche: stufe.vergleiche,
+            sterne: sterneFuerFehler(1),
+            wo: '$wo, Vergleich $v',
+          );
+        }
+        lauf.pruefePackungLayout(
+          '$wo (Belohnung)',
+          bereich: find.byKey(const Key('belohnung')),
+        );
+        await lauf.warteAufDatei(
+          (d) => lauf.dateiPackung()?['geschafft'] == true,
+          'Der geschaffte Fortschritt von Große oder kleine Packung',
+        );
+        await lauf.tippen('belohnung_weiter_button');
+        await lauf.levelFeierWegWennDa();
+        expect(
+          find.text('Schnäppchen-Stern'),
+          findsOneWidget,
+          reason: '$wo: „Weiter“ führt zurück auf den Schnäppchen-Stern.',
+        );
+        expect(
+          lauf.hakenDerKachel('packung'),
+          isTrue,
+          reason: '$wo: Die Packungs-Kachel trägt das Häkchen (Ort geschafft).',
+        );
+        lauf.pruefePackungLayout('$wo (Schnäppchen-Stern nach dem Spiel)');
         waechter.pruefen();
         expect(lauf.netz.versuche, 0, reason: 'Alles läuft komplett offline.');
       },

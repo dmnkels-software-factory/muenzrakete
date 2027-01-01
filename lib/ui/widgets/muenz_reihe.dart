@@ -19,9 +19,11 @@ import 'symbol_bild.dart';
 ///   2 € als ein Stück) und daneben zusätzlich die Ziffer ([mitZiffer]) für
 ///   die älteren Kinder.
 ///
-/// 50 ct bleibt in beiden Fällen die halbe Münze. Ein Betrag von 0 zeigt einen
-/// leeren Stern als Platzhalter („noch nichts“), damit die Reihe ihre Höhe
-/// behält.
+/// 50 ct ist in beiden Fällen die halbe Münze im Wert – gezeigt wird es nur
+/// mit [halbeMuenze] auch **als** halbe Münze (Halbkreis, Review zu PR #45);
+/// ohne den Schalter bleibt die ganze 50-ct-Münze wie bisher. Ein Betrag von 0
+/// zeigt einen leeren Stern als Platzhalter („noch nichts“), damit die Reihe
+/// ihre Höhe behält.
 ///
 /// Die Stücke sind reine Anzeige (nicht ziehbar, ≥ [groesse]); die Höhe der
 /// Reihe ist [groesse], die Breite folgt der Anzahl der Stücke. Ist die Fläche
@@ -39,6 +41,7 @@ class MuenzReihe extends StatelessWidget {
     this.zifferStil,
     this.einEuroStuecke = false,
     this.maxProZeile,
+    this.halbeMuenze = false,
   });
 
   /// Betrag in Cent (0 oder positiv).
@@ -69,6 +72,16 @@ class MuenzReihe extends StatelessWidget {
   /// Fläche verkleinert ([FittedBox]). Mit Zeilenumbruch ist die Reihe auf
   /// diese Breite begrenzt und steht mittig; die Ziffer steht daneben.
   final int? maxProZeile;
+
+  /// 50 ct als halbe Münze zeigen ([GeldStueckWidget.halb]): die rechte Hälfte
+  /// der 50-ct-Münze als Halbkreis, halb so breit wie ein ganzes Stück – für
+  /// Reihen, die Kinder ohne Ziffer vergleichen (AP8, „Große oder kleine
+  /// Packung“: ihr feinster Stückpreis 50 ct gegen 1 € war mit der ganzen
+  /// goldenen 50-ct-Münze nur über die Münzfarbe zu unterscheiden, nicht als
+  /// „weniger Münzen“ – Review zu PR #45). Andere Stücke als 50 ct zeigt der
+  /// Schalter nie halbiert. `false` (Standard) → die ganze 50-ct-Münze wie
+  /// bisher; die Darstellung der anderen Screens bleibt unverändert.
+  final bool halbeMuenze;
 
   /// Der Betrag kurz als Text: ganze Euro als „2 €“, sonst mit Komma
   /// („1,50 €“) – über [Geld.anzeigen], nur ohne“,00“.
@@ -111,6 +124,7 @@ class MuenzReihe extends StatelessWidget {
                 key: Key('muenz_$i'),
                 cent: stueck,
                 groesse: groesse,
+                halb: halbeMuenze && stueck == 50,
               ),
           ],
         ),
@@ -125,6 +139,7 @@ class MuenzReihe extends StatelessWidget {
               key: Key('muenz_$i'),
               cent: stueck,
               groesse: groesse,
+              halb: halbeMuenze && stueck == 50,
             ),
           ],
         ],

@@ -5,6 +5,8 @@ import 'package:muenzrakete/ui/theme.dart';
 import 'package:muenzrakete/ui/widgets/coin.dart';
 import 'package:muenzrakete/ui/widgets/muenz_reihe.dart';
 
+import '../helfer/companion_pruefung.dart' show liegtIn;
+
 /// Münz-Reihe (Issue „Sechs neue Welten mit 18 Minispielen“, AP1 – Baustein
 /// `MuenzReihe`): Review zu PR #35 – In den Stufen 1–2 der Tabelle 1
 /// (`einEuroStuecke`) ist jeder ganze Euro ein eigenes 1-€-Stück, damit Kinder
@@ -33,6 +35,7 @@ void main() {
     int cent, {
     bool einEuroStuecke = false,
     bool mitZiffer = false,
+    bool halbeMuenze = false,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -44,6 +47,7 @@ void main() {
               cent: cent,
               einEuroStuecke: einEuroStuecke,
               mitZiffer: mitZiffer,
+              halbeMuenze: halbeMuenze,
             ),
           ),
         ),
@@ -230,6 +234,210 @@ void main() {
         tester.takeException(),
         isNull,
         reason: 'Kein Layout-Fehler (kein Überlauf).',
+      );
+    },
+  );
+
+  // -------------------------------------------------------------------------
+  // Review zu PR #45 („Große oder kleine Packung“): 50 ct als halbe Münze.
+  // -------------------------------------------------------------------------
+
+  testWidgets(
+    'MuenzReihe zeigt 50 ct ohne Schalter als ganze Münze wie bisher – die '
+    'Darstellung der anderen Screens bleibt unverändert',
+    (tester) async {
+      await reihePumpen(tester, 50);
+      final reihe = find.byKey(const Key('reihe'));
+      final stueck = tester.widget<GeldStueckWidget>(
+        find.descendant(of: reihe, matching: find.byKey(const Key('muenz_0'))),
+      );
+
+      expect(stueck.cent, 50, reason: 'Die Reihe zeigt das 50-ct-Stück.');
+      expect(
+        stueck.halb,
+        isFalse,
+        reason: 'Ohne halbeMuenze bleibt es die ganze 50-ct-Münze (Standard) – '
+            'Eisdiele, Wunschliste, Zwei Läden und die anderen Screens zeigen '
+            'unverändert die ganze Münze.',
+      );
+      expect(
+        find.descendant(
+          of: reihe,
+          matching: find.byKey(const Key('muenz_haelfte')),
+        ),
+        findsNothing,
+        reason: 'Ohne Schalter wird nichts halbiert (kein ClipRect).',
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('muenz_0'))),
+        const Size(40, 40),
+        reason: 'Die ganze Münze füllt die Größe der Reihe (40 dp).',
+      );
+      final bild = find.descendant(
+        of: reihe,
+        matching: find.byType(Image),
+      );
+      expect(
+        ((tester.widget<Image>(bild).image as AssetImage).assetName),
+        'assets/images/muenze_c50.png',
+        reason: 'Die ganze 50-ct-Münze zeigt das Bild der 50-ct-Münze.',
+      );
+    },
+  );
+
+  testWidgets(
+    'MuenzReihe zeigt 50 ct mit halbeMuenze als halbe Münze: die rechte Hälfte '
+    'der 50-ct-Münze (ClipRect `muenz_haelfte`), halb so breit wie die ganze '
+    'Münze bei gleicher Höhe, das Bild unverschoben in voller Größe',
+    (tester) async {
+      // Zum Vergleich: die ganze 50-ct-Münze (Bild und Stück).
+      await reihePumpen(tester, 50);
+      final ganze = tester.getRect(find.byKey(const Key('muenz_0')));
+      final ganzeBild = tester.getSize(
+        find.descendant(
+          of: find.byKey(const Key('reihe')),
+          matching: find.byType(Image),
+        ),
+      );
+
+      await reihePumpen(tester, 50, halbeMuenze: true);
+      final reihe = find.byKey(const Key('reihe'));
+      final muenze = find.byKey(const Key('muenz_0'));
+      final stueck = tester.widget<GeldStueckWidget>(muenze);
+      expect(stueck.cent, 50, reason: 'Das Stück bleibt das 50-ct-Stück im Wert.');
+      expect(
+        stueck.halb,
+        isTrue,
+        reason: 'Mit halbeMuenze ist das 50-ct-Stück die halbe Münze.',
+      );
+      expect(stueckeIn(tester, reihe), [50], reason: 'Die Stückelung ändert sich nicht.');
+
+      final halbe = tester.getRect(muenze);
+      expect(
+        halbe.width,
+        closeTo(ganzeBild.width / 2, 0.5),
+        reason: 'Die halbe Münze ist halb so breit wie das Münzen-Bild der '
+            'ganzen (${ganzeBild.width} dp): ${halbe.width} dp.',
+      );
+      expect(
+        halbe.width,
+        lessThan(ganze.width * 0.6),
+        reason: 'Neben einem ganzen Stück (${ganze.width} dp) ist die halbe '
+            'Münze erkennbar „weniger Münze“ (${halbe.width} dp).',
+      );
+      expect(
+        halbe.height,
+        ganze.height,
+        reason: 'Die Höhe bleibt die der Reihe (40 dp) – die Reihe springt nicht.',
+      );
+      final halbesBild = find.descendant(of: muenze, matching: find.byType(Image));
+      expect(
+        tester.getSize(halbesBild),
+        ganzeBild,
+        reason: 'Das Bild der halben Münze ist das ganze Münzen-Bild in '
+            'voller Größe – es wird beschnitten, nicht verkleinert (keine '
+            'kleine ganze Münze).',
+      );
+      expect(
+        ((tester.widget<Image>(halbesBild).image as AssetImage).assetName),
+        'assets/images/muenze_c50.png',
+        reason: 'Die halbe Münze ist die Hälfte der 50-ct-Münze (gleiches Bild).',
+      );
+      final schnitt = find.descendant(
+        of: muenze,
+        matching: find.byKey(const Key('muenz_haelfte')),
+      );
+      expect(
+        tester.widget(schnitt),
+        isA<ClipRect>(),
+        reason: 'Die Hälfte entsteht durch Beschnitten des Bilds (ClipRect).',
+      );
+      final schnittRect = tester.getRect(schnitt);
+      expect(
+        schnittRect.width,
+        closeTo(halbe.width, 0.01),
+        reason: 'Der Schnitt ist so breit wie das halbe Stück.',
+      );
+      expect(
+        liegtIn(schnittRect, halbe),
+        isTrue,
+        reason: 'Der Schnitt liegt im Stück ($schnittRect in $halbe).',
+      );
+      expect(
+        tester.widget<OverflowBox>(
+          find.descendant(of: muenze, matching: find.byType(OverflowBox)),
+        ).alignment,
+        Alignment.centerRight,
+        reason: 'Sichtbar ist die rechte Hälfte der Münze (flache Kante links).',
+      );
+      expect(
+        tester.getRect(find.byKey(const Key('reihe'))).height,
+        ganze.height,
+        reason: 'Die Reihe behält ihre Höhe.',
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Kein Layout-Fehler (das auslaufende Bild ist beschnitten).',
+      );
+    },
+  );
+
+  testWidgets(
+    'MuenzReihe mit halbeMuenze halbiert nur das 50-ct-Stück: 1-€-Stücke und '
+    'die Ziffer bleiben unverändert (1,50 € als 1 € plus halbe Münze mit '
+    'Ziffer „1,50 €“; 1 € als ganze Münze)',
+    (tester) async {
+      await reihePumpen(
+        tester,
+        150,
+        einEuroStuecke: true,
+        mitZiffer: true,
+        halbeMuenze: true,
+      );
+      final reihe = find.byKey(const Key('reihe'));
+      expect(stueckeIn(tester, reihe), [100, 50], reason: 'Stückelung wie bisher.');
+      expect(
+        tester.widget<GeldStueckWidget>(
+          find.descendant(of: reihe, matching: find.byKey(const Key('muenz_0'))),
+        ).halb,
+        isFalse,
+        reason: 'Das 1-€-Stück bleibt ganz.',
+      );
+      expect(
+        tester.widget<GeldStueckWidget>(
+          find.descendant(of: reihe, matching: find.byKey(const Key('muenz_1'))),
+        ).halb,
+        isTrue,
+        reason: 'Nur das 50-ct-Stück am Ende ist die halbe Münze.',
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('muenz_0'))),
+        const Size(40, 40),
+        reason: 'Das 1-€-Stück hat die volle Größe.',
+      );
+      expect(
+        tester.widget<Text>(
+          find.descendant(
+            of: reihe,
+            matching: find.byKey(const Key('muenz_reihe_ziffer')),
+          ),
+        ).data,
+        '1,50 €',
+        reason: 'Die Ziffer steht unverändert neben der Reihe.',
+      );
+
+      await reihePumpen(tester, 100, halbeMuenze: true);
+      final euro = find.byKey(const Key('muenz_0'));
+      expect(
+        tester.widget<GeldStueckWidget>(euro).halb,
+        isFalse,
+        reason: 'Ohne 50 ct in der Reihe halbiert der Schalter nichts.',
+      );
+      expect(
+        tester.getSize(euro),
+        const Size(40, 40),
+        reason: 'Das 1-€-Stück bleibt ganz (40 × 40 dp).',
       );
     },
   );

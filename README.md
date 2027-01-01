@@ -959,14 +959,20 @@ lib/
                                 Intro und im laufenden Spiel ändert es nichts;
                                 Sterne nach `GameState.sterneFuerFehler`
                                 (ohne Eis 3, mit einem Eis 2)
-    spiele/welt4_schwierigkeit.dart  Schwierigkeit von „Zwei Läden“ auf dem
-                                Schnäppchen-Stern nach Alter (Issue „Sechs
-                                neue Welten“, AP7): `ZweiLaedenWerte` je
-                                Altersstufe (3/4/4 Vergleiche, 1–5 / 1–10 /
-                                1–20 €, Unterschied ab 1 / 1 / 0,50 €; Schritt
-                                ganze Euro bis Stufe 2, 50 ct ab Stufe 3);
-                                die Werte von AP8 und AP9 kommen dazu, wenn
-                                die Pakete gebaut werden
+    spiele/welt4_schwierigkeit.dart  Schwierigkeit von „Zwei Läden“ (Issue
+                                „Sechs neue Welten“, AP7) und „Große oder kleine
+                                Packung“ (AP8) auf dem Schnäppchen-Stern nach
+                                Alter: `ZweiLaedenWerte` je Altersstufe (3/4/4
+                                Vergleiche, 1–5 / 1–10 / 1–20 €, Unterschied ab
+                                1 / 1 / 0,50 €; Schritt ganze Euro bis Stufe 2,
+                                50 ct ab Stufe 3) und `PackungWerte` (3/4/5
+                                Vergleiche, Gesamtpreis bis 5 / 10 / 20 €,
+                                Stückpreis 0,50–2 / 0,50–2 / 0,50–3 € in
+                                50-ct-Schritten, Unterschied ab 50 ct,
+                                Stückzahl-Paare 4:2 bis 10:5; in den Stufen
+                                1–2 gerade Stückzahlen, damit die Gesamtpreise
+                                ganze Euro bleiben); die Werte von AP9 kommen
+                                dazu, wenn das Paket gebaut wird
     spiele/zwei_laeden_logik.dart
                                 Zustand und Regeln von Zwei Läden (AP7):
                                 `ZweiLaedenZustand` (ChangeNotifier; Phasen
@@ -983,6 +989,23 @@ lib/
                                 Vergleich oder nach dem letzten geschafft mit
                                 Sternen nach Fehlversuchen), „Nochmal“; Werte
                                 in `ZweiLaedenWerte` (welt4_schwierigkeit)
+    spiele/packung_logik.dart  Zustand und Regeln von „Große oder kleine
+                                Packung“ (AP8): `PackungVergleich` (eine Ware
+                                als große und kleine Packung – Stückzahlen,
+                                Stückpreise in Cent, Gesamtpreis = Stückzahl ×
+                                Stückpreis, `guenstig` = kleinerer Stückpreis),
+                                `PackungZustand` (ChangeNotifier; Phasen intro,
+                                spielen, geschafft) – Vorrat an 9 Waren
+                                (`PackungVorrat`), je Spiel paarweise
+                                verschiedene Waren, Stückzahl-Paar, Stückpreise
+                                und die günstige Seite (groß oder klein, je zur
+                                Hälfte) per injiziertem Random aus den
+                                gültigen `kandidaten` der Stufe; `waehlen`
+                                (günstigere Packung → richtig; andere →
+                                Fehlversuch, noch einmal), `weiter` (nächster
+                                Vergleich oder geschafft mit Sternen nach
+                                Fehlversuchen), „Nochmal“; Werte in
+                                `PackungWerte` (welt4_schwierigkeit)
   ui/
     theme.dart                  Zentrales Design-System (UI-Überholung): Tokens
                                 (AppColors, AppSpacing, AppRadius, AppShadows,
@@ -1084,10 +1107,15 @@ lib/
                                 Rechnen sehen – in den Stufen 1–2 der Tabelle 1
                                 (`einEuroStuecke`, `Geld.stueckelnZaehlbar`)
                                 jeder ganze Euro als eigenes 1-€-Stück (Ziel
-                                2 € = zwei Münzen, 50 ct = halbe Münze),
+                                2 € = zwei Münzen, 50 ct = halber Euro),
                                 ab Stufe 3 die größte Münze zuerst
                                 (`Geld.stueckeln`) zusätzlich als Ziffer
-                                (`mitZiffer`); in zu schmaler Fläche verkleinert
+                                (`mitZiffer`); mit `halbeMuenze` (Review zu
+                                PR #45, „Große oder kleine Packung“) zeigt die
+                                Reihe das 50-ct-Stück als halbe Münze
+                                (Halbkreis, `GeldStueckWidget.halb`), ohne
+                                Schalter die ganze Münze wie bisher; in zu
+                                schmaler Fläche verkleinert
                                 sich die Reihe proportional (FittedBox) statt
                                 überzulaufen; reine Anzeige, nicht ziehbar
     widgets/preis_schild.dart   Preis-Schild (Issue „Sechs neue Welten“, AP1,
@@ -1174,7 +1202,10 @@ lib/
                                 realistischen Euro-Münzen – Code unverändert),
                                 ziehbares Geldstück für Minispiele (AP5); ein
                                 Tipp darauf zeigt Kosmos Zieh-Hinweis
-                                (Issue „Münze nur angetippt“, AP1)
+                                (Issue „Münze nur angetippt“, AP1); mit
+                                `halb` die halbe Münze: die rechte Hälfte der
+                                50-ct-Münze als Halbkreis (ClipRect
+                                `muenz_haelfte`, Review zu PR #45)
     widgets/ware.dart           Laden-Waren (Apfel, Malbuch, Ball) als PNG und
                                 Preisschild mit Münz-Reihe (AP6)
     widgets/wackler.dart        Sanftes Wackeln nach Fehlversuchen (AP5/AP6)
@@ -1373,12 +1404,12 @@ lib/
                                 Fortschritt als Sterne, Knöpfe „Los!“ /
                                 „Fertig!“ (Haken); Erfolg über `gibBelohnung`
     screens/places/schnaepchenstern/  Orte des Schnäppchen-Sterns (Welt 4,
-                                Issue „Sechs neue Welten“, AP7):
+                                Issue „Sechs neue Welten“, AP7 und AP8):
                                 `schnaepchenstern_orte.dart` meldet die drei
                                 Orte des Welt-Katalogs an (`Zwei Läden` spielbar
-                                seit AP7; `Große oder kleine Packung` und
-                                `Angebots-Detektiv` bis AP8/AP9 als geschlossene
-                                Kacheln in `noch_zu_orte.dart`: Schloss,
+                                seit AP7, `Große oder kleine Packung` seit AP8;
+                                `Angebots-Detektiv` bis AP9 als geschlossene
+                                Kachel in `noch_zu_orte.dart`: Schloss,
                                 Abdunkelung, Kosmo sagt „Hier ist noch zu!“);
                                 `zwei_laeden_screen.dart` baut „Zwei Läden“
                                 (`ZweiLaedenScreen`, Key `ort_screen_zweiLaeden`)
@@ -1391,6 +1422,26 @@ lib/
                                 goldener Rand an beiden Preiskarten nach einem
                                 Fehlversuch, Knöpfe „Los!“ / „Weiter!“ /
                                 „Fertig!“, Belohnung „Schnäppchen gefunden!“;
+                                `packung_screen.dart` baut „Große oder kleine
+                                Packung“ (`PackungOrt`, `PackungScreen`, Key
+                                `ort_screen_packung`) im `MinigameRahmen` –
+                                Waren-Reihe, große (links) und kleine Packung
+                                (rechts) derselben Ware: Packungs-Bild, Inhalt
+                                als Stück-Symbole (höchstens fünf je Zeile),
+                                Gesamtpreis als Münz-Reihe und „ein Stück
+                                kostet“ als Stück → Pfeil → Münz-Reihe (Stufen
+                                1–2 in 1-€-Stücken ohne Text, ab Stufe 3 mit
+                                Ziffer; 50 ct als halbe Münze – Halbkreis,
+                                `MuenzReihe.halbeMuenze` –, damit der feinste
+                                Fall 50 ct gegen 1 € ohne Lesen „weniger Münze“
+                                ist, Review zu PR #45; nirgends ein
+                                Rechenausdruck), Stern auf
+                                der günstigeren Packung nach der Wahl, Wackler
+                                der getippten Packung und goldener Rand an
+                                beiden Stückpreis-Karten nach einem Fehlversuch,
+                                Knöpfe „Los!“ / „Weiter!“ / „Fertig!“,
+                                Belohnung „Günstig gekauft!“; der Zufall ist
+                                injizierbar (`random`, für Tests mit Seed);
                                 Erfolg über `gibBelohnung`
     screens/minigames/geldstadt/  Minispiel „Münzen sortieren“: zuordnen und
                                 sortieren per Drag-and-drop (AP5; Gestalt
@@ -1520,11 +1571,18 @@ tools/gen_welt4_bilder.dart     Zeichnet die kleinen Grafiken der Welt 4
                                 (Schnäppchen-Stern, Issue „Sechs neue
                                 Welten“, AP7) als 256-px-PNG nach
                                 assets/images/: die Ladenfronten `laden_rot.png`
-                                und `laden_blau.png` für Zwei Läden, dazu für
-                                die noch geschlossenen Orte `packung_gross.png`,
-                                `packung_klein.png` (Große oder kleine
-                                Packung) und `lupe.png`, `prozent.png`
-                                (Angebots-Detektiv); reines Dart wie
+                                und `laden_blau.png` für Zwei Läden, die
+                                Packungen `packung_gross.png`, `packung_klein.png`
+                                für „Große oder kleine Packung“ (seit AP8 im
+                                Spiel: Kachel-Piktogramm, Packungs-Bilder,
+                                Abzeichen der Belohnung; die Stück-Symbole und
+                                das Stück vor dem Stückpreis nutzen die
+                                vorhandenen Waren-Bilder `keks.png`, `apfel.png`,
+                                `bonbon.png`, `tomate.png`, `banane.png`,
+                                `saft.png`, `milch.png`, `brot.png`,
+                                `schokolade.png`) und für den noch
+                                geschlossenen Angebots-Detektiv `lupe.png`,
+                                `prozent.png`; reines Dart wie
                                 gen_welt3_bilder.dart; Aufruf `dart run
                                 tools/gen_welt4_bilder.dart`, Ergebnis wird
                                 committet, nicht Teil des Builds
@@ -1658,6 +1716,28 @@ test/unit/zwei_laeden_test.dart Zwei Läden (Issue „Sechs neue Welten“, AP7)
                                 der Feier, assert der Werte, Ort und Kacheln
                                 (Zwei Läden offen, zwei noch zu), Freischaltung
                                 nach dem Brauchwas, Altstand bleibt
+test/unit/packung_test.dart   Große oder kleine Packung (Issue „Sechs neue
+                                Welten“, AP8; 20 Tests): Werte je Altersstufe
+                                gegen Tabelle 1 (3/4/5 Vergleiche,
+                                Stückzahl-Paare, Stückpreis 0,50–2 / 0,50–2 /
+                                0,50–3 €, Gesamtpreis bis 5 / 10 / 20 €, in
+                                Stufe 1–2 ganze Euro), jede Stufe hat
+                                Kandidaten für beide günstigen Seiten, Vorrat
+                                (eindeutige IDs, Bilder vorhanden, Packungs-
+                                Bilder), Kosmo-Sätze (kurz, ohne Vorwurf), Logik
+                                über Seeds (gleicher Seed – gleiche
+                                Vergleiche; über 500 Seeds paarweise
+                                verschiedene Waren je Spiel, auch nach
+                                „Nochmal“; über 2000 Seeds Stückpreise im
+                                Bereich und 50-ct-Schritt, Unterschied ≥ 50 ct,
+                                Gesamtpreise ≤ Maximum, Mindest-/Höchstwerte
+                                kommen vor, große und kleine Packung je zur
+                                Hälfte günstiger), Fehlversuch und richtige
+                                Wahl, Sterne nach Fehlversuchen, „Nochmal“ nur
+                                aus der Feier, assert der Werte, Ort offen und
+                                in der Registry (Angebots-Detektiv noch zu),
+                                Fleißstern erst mit allen drei Orten frei,
+                                Altstand bleibt
 test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 neue Welten“, AP2; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 – Intro, „Los!“,
@@ -1679,7 +1759,13 @@ test/unit/muenz_reihe_test.dart Münz-Reihe (Issue „Sechs neue Welten“, Revi
                                 Standard (ab Stufe 3) die größte Münze zuerst
                                 mit Ziffer; 3 €/5 € in 1-€-Stücken, 50 ct als
                                 halbe Münze; 0 ct Platzhalter; sechs 1-€-Stücke
-                                bleiben in einer Karten-Spalte in voller Größe
+                                bleiben in einer Karten-Spalte in voller Größe;
+                                50 ct als halbe Münze (Review zu PR #45): ohne
+                                `halbeMuenze` die ganze Münze wie bisher, mit
+                                Schalter die rechte Hälfte der 50-ct-Münze
+                                (ClipRect `muenz_haelfte`, halb so breit, gleiche
+                                Höhe, Bild in voller Größe beschnitten), andere
+                                Stücke und die Ziffer unverändert
 test/unit/preis_schild_test.dart Preis-Schild (Issue „Sechs neue Welten“, AP1,
                                 Teil 2): Bild über der Münz-Reihe des Preises
                                 (Stücke wie `MuenzReihe`, Summe = Preis), ohne
@@ -1925,6 +2011,43 @@ test/ui/zwei_laeden_ui_test.dart
                                 Seed; in jeder Phase jede Münze in ihrer
                                 Karte, Touch-Ziele ≥ 48 dp, keine
                                 Überlappung, kein Overflow, ohne Lesen
+test/ui/packung_ui_test.dart Große oder kleine Packung (Issue „Sechs neue
+                                Welten“, AP8; Rolle Entwicklung; 10 Abläufe):
+                                Ablauf auf 1280×800 und 1920×1200 mit 7 Jahren –
+                                Intro (drei Waren-Fächer mit verschiedenen
+                                Waren, in beiden Packungen dieselbe Ware als
+                                Stück-Symbole, groß vier gegen klein zwei,
+                                Gesamtpreis und Stückpreis als 1-€-Stücke ohne
+                                Ziffer, kein Text in den Karten und kein
+                                Rechenausdruck auf dem Bildschirm, Kosmo sagt
+                                die Regel, im Intro keine Packung wählbar),
+                                „Los!“, die teure Packung (wackelt, beide
+                                Stückpreis-Karten mit goldener Kante, Kosmo
+                                verweist auf den Preis je Stück), die günstige
+                                Packung (Stern, Kosmo lobt, „Weiter!“), dritter
+                                Vergleich „Fertig!“ → Belohnung „Günstig
+                                gekauft!“ mit zwei Sternen, „Weiter“ zur Kachel
+                                mit Häkchen, Angebots-Detektiv noch zu; mit
+                                9 Jahren vier Vergleiche, 1-€-Stücke in zwei
+                                Zeilen und „Nochmal“; mit 10 Jahren fünf
+                                Vergleiche mit Ziffern in 40 sp ab Stufe 3;
+                                größter Inhalt jeder Stufe (4 € als vier
+                                Stücke, 9 € als neun Stücke in zwei Zeilen,
+                                20 € mit Ziffer und zehn Stück-Symbolen) mit
+                                Systemleisten auf dem Fire HD 10 über einen
+                                Seed; in jeder Phase jede Münze, jede Ziffer
+                                und jedes Stück-Symbol in seiner Karte,
+                                Touch-Ziele ≥ 48 dp, keine Überlappung, kein
+                                Overflow, ohne Lesen; dazu mit 7, 9 und 10
+                                Jahren über einen Seed der feinste Vergleich
+                                50 ct gegen 1 € (Review zu PR #45): das
+                                50-ct-Stück als halbe Münze (`halb`, ClipRect
+                                `muenz_haelfte`, halb so breit wie das
+                                1-€-Stück, gleiche Höhe, Bild in voller Größe
+                                beschnitten), ohne Ziffer die Stückpreis-Reihe
+                                der günstigen Packung schmaler, mit 10 Jahren
+                                die Ziffer „0,50 €“ daneben; Fehlversuch mit
+                                hervorgehobenen Reihen und richtige Wahl
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2138,6 +2261,24 @@ test/abnahme/sechs_welten_ap7_zwei_laeden_test.dart  Abnahme AP7 des Issues
                                 und derselbe Ablauf auf dem Lenovo Tab M10
                                 Plus (AK5); in jeder Phase Touch-Ziele
                                 ≥ 48 dp, keine Überlappung
+test/abnahme/sechs_welten_ap8_packung_test.dart  Abnahme AP8 des Issues
+                                „Sechs neue Welten“ (Rolle Test, mit
+                                sechs_welten_ap8_kit.dart): Kachel „Große oder
+                                kleine Packung“ offen, ein Tipp öffnet das
+                                Spiel, Kosmo erklärt per Fake-Sprachausgabe;
+                                Intro mit beiden Packungen, Gesamtpreis und
+                                „ein Stück kostet“ nur als Münz-Reihen, kein
+                                Text in den Karten bis Stufe 2, ab Stufe 3 nur
+                                Ziffern, kein Rechenausdruck; Fehlversuch
+                                (Wackler, goldener Rand an beiden
+                                Stückpreis-Karten), richtige Wahl (Stern,
+                                „Weiter!“/„Fertig!“), Belohnung „Günstig
+                                gekauft!“, „Nochmal“, Häkchen, Fortschritt in
+                                der Datei und nach Neustart (AK1); Zahl der
+                                Vergleiche je Altersstufe 7/9/10 gegen
+                                Tabelle 1 (AK2); in jeder Phase Touch-Ziele
+                                ≥ 48 dp, keine Überlappung, auch auf dem
+                                Lenovo Tab M10 Plus (AK3)
 test/abnahme/orte_test.dart     Regressionssuite Orte (Issue „Testsuite
                                 verschlanken“, AP2): Spielwelt-Übersicht mit
                                 Ortskacheln, Orte betreten und verlassen,
@@ -2377,6 +2518,108 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP8 – Nachbesserung zu PR #45: 50 ct als halbe Münze** (Issue „Sechs
+  neue Welten mit 18 Minispielen“; Review-Mangel): In „Große oder kleine
+  Packung“ erschien 50 ct in den Stück- und Gesamtpreis-Reihen als ganze
+  goldene 50-ct-Münze – im feinsten Fall der Stufe (50 ct gegen 1 €, Fotos
+  ap8-0-2 und ap8-0-7) zeigten beide Packungen genau eine ganze Münze, der
+  günstigere Stückpreis war ohne Ziffer nur über die Münzfarbe (und die
+  sogar größere Münze) erkennbar, und Kosmos „Hier sind es mehr Münzen.
+  Such die mit weniger!“ passte nicht zum Bild – entgegen dem Entwurf
+  (Baustein `MuenzReihe`: „50 ct als halbe Münze“). Jetzt zeigt der Screen
+  50 ct als **halbe Münze**: `GeldStueckWidget` hat den Schalter `halb`
+  (nur für 50 ct; die rechte Hälfte der 50-ct-Münze als Halbkreis – das Bild
+  in voller Größe, links auslaufend und mit einem `ClipRect` beschnitten,
+  Key `muenz_haelfte`; halb so breit wie die ganze Münze, gleiche Höhe),
+  `MuenzReihe` den Schalter `halbeMuenze`, und „Große oder kleine Packung“
+  setzt ihn an Gesamtpreis, Stückpreis und der Bild-Demo neben Kosmo (alle
+  Stufen; ab Stufe 3 zusätzlich die Ziffer). Ohne den Schalter bleibt alles
+  wie bisher – die Darstellung der anderen Screens (Eisdiele, Rennen,
+  Wunschliste, Zwei Läden …) ist unverändert, sie zeigen weiter die ganze
+  50-ct-Münze. Tests: `test/unit/muenz_reihe_test.dart` (3 neue Abläufe:
+  ohne Schalter ganze Münze, mit Schalter halbe Münze mit Breite, Höhe,
+  ClipRect und Bildgröße, nur das 50-ct-Stück halbiert) und
+  `test/ui/packung_ui_test.dart` (3 neue Abläufe mit 7, 9 und 10 Jahren
+  über einen Seed mit dem Stückpreis-Vergleich 50 ct gegen 1 €: Darstellung
+  der halben Münze gegen die ganze, Reihenbreite ohne Ziffer, Ziffer
+  „0,50 €“ ab Stufe 3, Fehlversuch mit hervorgehobenen Reihen, richtige
+  Wahl). Die AP7-/AP8-Abnahmetests der Rolle Test lesen die Stücke weiter
+  über `muenz_0` und den Cent-Wert und bleiben grün (11 Abläufe); die
+  AP8-Bilder erzeugt die Rolle Test neu. Keine neuen Abhängigkeiten;
+  `test/abnahme` unverändert.
+
+- **AP8b – Große oder kleine Packung (Teil 2: UI-Test des Screens, README)**
+  (Issue „Sechs neue Welten mit 18 Minispielen“): Der offene Rest von AP8 –
+  `test/ui/packung_ui_test.dart` (7 Abläufe, Rolle Entwicklung) spielt
+  „Große oder kleine Packung“ wie ein Kind durch die App (Brauchwas
+  geschafft → Schnäppchen-Stern → Kachel „Große oder kleine Packung“): auf
+  1280×800 und 1920×1200 mit 7 Jahren den ganzen Ablauf (Intro mit drei
+  verschiedenen Waren und derselben Ware als Stück-Symbole in beiden
+  Packungen – groß vier, klein zwei –, Gesamtpreis und Stückpreis als
+  zählbare 1-€-Stücke ohne Ziffer, kein Text in den Packungs-Karten und
+  kein Rechenausdruck auf dem Bildschirm, im Intro keine Packung wählbar,
+  „Los!“, Fehlversuch mit Wackler und goldener Kante an beiden
+  Stückpreis-Karten, richtige Wahl mit Stern, „Weiter!“/„Fertig!“,
+  Belohnung „Günstig gekauft!“ mit zwei Sternen, Häkchen auf der Kachel,
+  Angebots-Detektiv noch zu, Fleißstern gesperrt); mit 9 Jahren vier
+  Vergleiche, 1-€-Stücke in zwei Zeilen, „Nochmal“ (der Ort behält seine
+  drei Sterne, die Runde zählt zwei); mit 10 Jahren fünf Vergleiche mit
+  Ziffern in 40 sp ab Stufe 3 – nur die Ziffern als Text in den Karten;
+  dazu der größte Inhalt jeder Stufe (4 € als vier Stücke, 9 € als neun
+  Stücke in zwei Zeilen, 20 € mit Ziffer und zehn Stück-Symbolen) mit
+  Systemleisten (32/48 dp) auf dem Fire HD 10, deterministisch über einen
+  Seed (die Tests suchen einen Seed, dessen erster Vergleich den
+  Höchstpreis der Stufe zieht, und bauen den Screen mit `random` direkt
+  auf). In jeder Phase: jede Münze, jede Ziffer und jedes Stück-Symbol
+  liegt vollständig in seiner Karte, Bild → Inhalt → Gesamtpreis →
+  Stückpreis stehen untereinander, die große Packung links mit größerem
+  Bild, Touch-Ziele ≥ 48 dp, treffbar, keine Überlappung, kein Overflow,
+  Kosmos Sätze (Anleitung, Falsch, Richtig, Fertig) passen vollständig in
+  die Blase. Keine Änderung an der App; der README-Eintrag von AP8a (Teil 1)
+  wurde nachgeholt (Projektstruktur: `packung_logik.dart`,
+  `packung_screen.dart`, `welt4_schwierigkeit.dart`, Unit- und UI-Test,
+  Abnahme-Tests der Rolle Test, Bild-Generator). Keine neuen
+  Abhängigkeiten; `test/abnahme` unverändert.
+
+- **AP8a – Große oder kleine Packung (Teil 1)** (Issue „Sechs neue Welten
+  mit 18 Minispielen“; Pull Request #44, gemergt): Der Ort „Große oder
+  kleine Packung“ auf dem Schnäppchen-Stern ist offen und spielbar
+  (`lib/ui/screens/places/schnaepchenstern/packung_screen.dart`, Key
+  `ort_screen_packung`); nur der „Angebots-Detektiv“ bleibt bis AP9 als
+  geschlossene Kachel. Spiel (Entwurf Abschnitt 4 „Große oder kleine
+  Packung“): große (links) und kleine Packung (rechts) derselben Ware mit
+  Packungs-Bild, Inhalt als Stück-Symbole (das Waren-Bild so oft wie
+  Stücke in der Packung sind, höchstens fünf je Zeile), Gesamtpreis als
+  Münz-Reihe und „ein Stück kostet“ als Stück → Pfeil → Münz-Reihe – nur
+  Bilder, kein Rechenausdruck (Stufen 1–2 in 1-€-Stücken ohne Text, ab
+  Stufe 3 die Standard-Stückelung mit Ziffer); die Packung mit dem
+  günstigeren Stückpreis → Kasse-Ton, Stern auf der Packung, Kosmo lobt,
+  „Weiter!“ (letzter Vergleich „Fertig!“); die andere → Packung wackelt,
+  beide Stückpreis-Karten mit goldenem Rand hervorgehoben, Kosmo verweist
+  auf den Preis je Stück – ein Fehlversuch ohne Vorwurf, noch einmal; nach
+  dem letzten Vergleich Belohnung „Günstig gekauft!“ mit Sternen nach den
+  Fehlversuchen, Fortschritt und Raketenteil über den bestehenden
+  Mechanismus; „Nochmal“ legt neue Vergleiche an, gleich im Spiel. Werte
+  je Altersstufe (`PackungWerte` in `lib/core/spiele/
+  welt4_schwierigkeit.dart`, Tabelle 1 Spalten 1–3): 3 / 4 / 5 Vergleiche,
+  Gesamtpreis bis 5 / 10 / 20 €, Stückpreis 0,50–2 / 0,50–2 / 0,50–3 € in
+  50-ct-Schritten, Unterschied ab 50 ct, Stückzahl-Paare 4:2 bis 10:5.
+  Logik `lib/core/spiele/packung_logik.dart` (`PackungZustand`,
+  ChangeNotifier; Waren paarweise verschieden je Spiel, Stückzahl-Paar,
+  Stückpreise und die günstige Seite – groß oder klein, je zur Hälfte –
+  ausschließlich aus dem injizierten `Random`). Kosmo-Sätze in
+  `KosmoTexte.packung…` (ohne Sprachdateien im Index, System-Sprachausgabe
+  wie bei AP1 bis AP7). Grafiken: `packung_gross.png`, `packung_klein.png`
+  aus `tools/gen_welt4_bilder.dart` (seit AP7 vorhanden), Stück-Symbole
+  und Stück vor dem Stückpreis nutzen die vorhandenen Waren-Bilder.
+  Tests: `test/unit/packung_test.dart` (20 Tests: Werte je Stufe,
+  Kandidaten beider Seiten, Vorrat, Kosmo-Sätze, Logik über Seeds inkl.
+  Verteilung der günstigen Seite, Sterne, „Nochmal“, Ort und Kacheln,
+  Altstand bleibt) und – von der Rolle Test –
+  `test/abnahme/sechs_welten_ap8_packung_test.dart` (5 Abläufe mit
+  `sechs_welten_ap8_kit.dart`; die AP7-Abnahme erwartet seitdem die
+  Packungs-Kachel als offen). Keine neuen Abhängigkeiten.
 
 - **AP7b – Schnäppchen-Stern betreten und zwei Läden vergleichen (Teil 2:
   UI-Test des Screens)** (Issue „Sechs neue Welten mit 18 Minispielen“): Der
