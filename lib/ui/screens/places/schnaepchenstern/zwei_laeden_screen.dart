@@ -464,18 +464,15 @@ class _ZweiLaedenScreenState extends State<ZweiLaedenScreen> {
   /// Ein Laden mit seiner Ware und seinem Preis: im Intro schon da, aber
   /// noch nicht wählbar; im Spiel die Tippfläche; nach der richtigen Wahl
   /// mit Stern und hell (der andere gedämpft); nach einer falschen Wahl
-  /// wackelnd, beide Preise hervorgehoben.
+  /// wackelnd, beide Preise hervorgehoben (goldener Rand an den Preiskarten).
   Widget _ladenKarte(Laden laden) {
     final vergleich = _spiel.vergleich;
     final geloest = _spiel.geloest;
     final gewaehlt = _spiel.letzteWahl;
-    final hervorgehoben =
-        !_spiel.geloest && _spiel.fehlerImVergleich > 0 && _spiel.phase == ZweiLaedenPhase.spielen;
     final kind = _karte(
       key: Key('zweiLaeden_laden_karte_${laden.name}'),
       hoehe: ZweiLaedenScreen.laedenZeileHoehe,
       hell: geloest && gewaehlt == laden,
-      rand: hervorgehoben ? AppColors.gold : null,
       kind: Opacity(
         opacity: geloest && gewaehlt != laden ? 0.55 : 1,
         child: Stack(
@@ -539,11 +536,20 @@ class _ZweiLaedenScreenState extends State<ZweiLaedenScreen> {
     );
   }
 
+  /// Nach einem Fehlversuch tragen beide Preiskarten einen goldenen Rand –
+  /// das Kind zählt die Münzen noch einmal (Entwurf: „beide Preise werden
+  /// noch einmal hervorgehoben“) –, bis die Wahl richtig ist.
+  bool get _preiseHervorgehoben =>
+      !_spiel.geloest &&
+      _spiel.fehlerImVergleich > 0 &&
+      _spiel.phase == ZweiLaedenPhase.spielen;
+
   /// Der Preis eines Ladens als Münz-Reihe (Stufen 1–2 in 1-€-Stücken, je
   /// Zeile höchstens fünf; ab Stufe 3 die Standard-Stückelung mit Ziffer).
   Widget _preis(Laden laden) => _karte(
     key: Key('zweiLaeden_preis_${laden.name}'),
     dicht: true,
+    rand: _preiseHervorgehoben ? AppColors.gold : null,
     kind: MuenzReihe(
       key: ZweiLaedenOrt.muenzReihe,
       cent: _spiel.vergleich.preis(laden),
