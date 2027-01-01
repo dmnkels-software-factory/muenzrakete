@@ -327,9 +327,9 @@ void main() {
   /// Schließt die Belohnung mit „Weiter“ und prüft, dass das Kind auf dem
   /// Schnäppchen-Stern steht, die Zwei-Läden-Kachel Häkchen und [sterne]
   /// Sterne trägt, das HUD die Sterne zählt und der Fortschritt in der Datei
-  /// auf dem Gerät steht; „Große oder kleine Packung“ ist seit AP8 offen
-  /// (kein Schloss), aber hier noch nicht geschafft, der „Angebots-Detektiv“
-  /// bleibt noch zu, der Fleißstern gesperrt. [weitereSterne]: Sterne früherer
+  /// auf dem Gerät steht; „Große oder kleine Packung“ (seit AP8) und der
+  /// „Angebots-Detektiv“ (seit AP9) sind offen (kein Schloss), aber hier noch
+  /// nicht geschafft, der Fleißstern gesperrt. [weitereSterne]: Sterne früherer
   /// Erfolge derselben Sitzung.
   Future<void> weiterZurKachel(
     Ap5Lauf lauf, {
@@ -387,19 +387,16 @@ void main() {
         reason: '$wo: „$ort“ ist noch nicht geschafft.',
       );
     }
-    // „Große oder kleine Packung“ ist seit AP8 spielbar: offen, kein Schloss
-    // (die Abnahme von AP8 spielt es); der Angebots-Detektiv bleibt noch zu.
-    expect(
-      gesperrt(lauf, 'packung'),
-      isFalse,
-      reason:
-          '$wo: „Große oder kleine Packung“ ist seit AP8 offen – kein Schloss.',
-    );
-    expect(
-      gesperrt(lauf, 'angebotsDetektiv'),
-      isTrue,
-      reason: '$wo: „Angebots-Detektiv“ ist noch zu – mit Schloss erkennbar.',
-    );
+    // „Große oder kleine Packung“ ist seit AP8, der Angebots-Detektiv seit
+    // AP9 spielbar: beide offen, kein Schloss (die Abnahmen von AP8 und AP9
+    // spielen sie).
+    for (final ort in const ['packung', 'angebotsDetektiv']) {
+      expect(
+        gesperrt(lauf, ort),
+        isFalse,
+        reason: '$wo: „$ort“ ist offen – kein Schloss.',
+      );
+    }
     expect(
       lauf.schlossAn(5),
       findsOneWidget,
@@ -415,7 +412,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK1/AK2: Kind (7 Jahre) mit geschafftem Brauchwas öffnet die App auf dem Fire HD 10: Der Schnäppchen-Stern trägt kein Schloss (die drei Planeten dahinter bleiben gesperrt); das Kind tippt ihn an – Kosmo stellt ihn per Sprachausgabe vor (ein Satz, gesprochen wie in der Blase, beginnt mit „Willkommen“, nennt den Schnäppchen-Stern, kein Sperr-Hinweis, kindgerecht), unter der Planeten-Reihe steht „Schnäppchen-Stern“; drei Orts-Kacheln (Zwei Läden, Große oder kleine Packung, Angebots-Detektiv) mit paarweise verschiedenen Bildern, jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; „Zwei Läden“ ist offen (kein Schloss, nicht abgedunkelt) und öffnet sich auf einen Tipp, der Zurück-Pfeil führt zurück; ein Tipp auf die Sprechblase liest die Vorstellung erneut vor; „Große oder kleine Packung“ ist seit AP8 offen (kein Schloss, nicht abgedunkelt, noch kein Häkchen); der Angebots-Detektiv ist ohne Lesen als „noch zu“ erkennbar (Schloss, abgedunkelt) – ein Tipp sagt Kosmo kindgerecht, dass hier noch zu ist, und öffnet kein Spiel; ein Tipp auf den gesperrten Fleißstern sagt kindgerecht, dass auf dem Schnäppchen-Stern noch drei Orte fehlen, und die drei Kacheln bleiben stehen; nach einem Neustart stellt Kosmo den Schnäppchen-Stern wieder vor',
+    'AK1/AK2: Kind (7 Jahre) mit geschafftem Brauchwas öffnet die App auf dem Fire HD 10: Der Schnäppchen-Stern trägt kein Schloss (die drei Planeten dahinter bleiben gesperrt); das Kind tippt ihn an – Kosmo stellt ihn per Sprachausgabe vor (ein Satz, gesprochen wie in der Blase, beginnt mit „Willkommen“, nennt den Schnäppchen-Stern, kein Sperr-Hinweis, kindgerecht), unter der Planeten-Reihe steht „Schnäppchen-Stern“; drei Orts-Kacheln (Zwei Läden, Große oder kleine Packung, Angebots-Detektiv) mit paarweise verschiedenen Bildern, jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; „Zwei Läden“ ist offen (kein Schloss, nicht abgedunkelt) und öffnet sich auf einen Tipp, der Zurück-Pfeil führt zurück; ein Tipp auf die Sprechblase liest die Vorstellung erneut vor; „Große oder kleine Packung“ ist seit AP8 offen, der Angebots-Detektiv seit AP9 (kein Schloss, nicht abgedunkelt, noch kein Häkchen); ein Tipp auf den gesperrten Fleißstern sagt kindgerecht, dass auf dem Schnäppchen-Stern noch drei Orte fehlen, und die drei Kacheln bleiben stehen; nach einem Neustart stellt Kosmo den Schnäppchen-Stern wieder vor',
     (tester) async {
       final waechter = LayoutWaechter();
       final lauf = Ap5Lauf.starten(tester);
@@ -553,75 +550,29 @@ void main() {
         reason: '$wo: Kein Spiel ist mehr offen.',
       );
 
-      // 5. „Große oder kleine Packung“ ist seit AP8 offen (kein Schloss, nicht
-      //    abgedunkelt, noch kein Häkchen – die Abnahme von AP8 spielt es);
-      //    der Angebots-Detektiv ist ohne Lesen als „noch zu“ erkennbar –
-      //    Schloss, abgedunkelt; ein Tipp sagt Kosmo kindgerecht und öffnet
-      //    kein Spiel.
-      expect(
-        gesperrt(lauf, 'packung'),
-        isFalse,
-        reason: '$wo: „Große oder kleine Packung“ trägt kein Schloss – seit AP8 offen.',
-      );
-      expect(
-        abdunklung(lauf, 'packung'),
-        1.0,
-        reason: '$wo: „Große oder kleine Packung“ ist nicht abgedunkelt.',
-      );
-      expect(
-        lauf.hakenDerKachel('packung'),
-        isFalse,
-        reason: '$wo: „Große oder kleine Packung“ ist noch nicht geschafft.',
-      );
-      for (final ort in const ['angebotsDetektiv']) {
+      // 5. „Große oder kleine Packung“ ist seit AP8, der Angebots-Detektiv seit
+      //    AP9 offen (kein Schloss, nicht abgedunkelt, noch kein Häkchen – die
+      //    Abnahmen von AP8 und AP9 spielen sie); ein „noch zu“-Ort gibt es auf
+      //    dem Schnäppchen-Stern nicht mehr.
+      for (final ort in const ['packung', 'angebotsDetektiv']) {
         expect(
           gesperrt(lauf, ort),
-          isTrue,
-          reason: '$wo: „$ort“ trägt das Schloss – ohne Lesen als noch zu erkennbar.',
+          isFalse,
+          reason: '$wo: „$ort“ trägt kein Schloss – offen.',
         );
         expect(
-          abdunklung(lauf, ort) < 1.0,
-          isTrue,
-          reason: '$wo: „$ort“ ist abgedunkelt wie gesperrt.',
-        );
-        final zuvorOrt = lauf.gesprochen.length;
-        await tester.tap(lauf.ortKachel(ort));
-        await tester.pumpAndSettle();
-        expect(
-          lauf.gesprochen.length,
-          zuvorOrt + 1,
-          reason: '$wo: Kosmo reagiert auf den Tipp auf „$ort“ mit einem Satz.',
+          abdunklung(lauf, ort),
+          1.0,
+          reason: '$wo: „$ort“ ist nicht abgedunkelt.',
         );
         expect(
-          lauf.zuletztGesprochen(),
-          lauf.blasenText(),
-          reason: '$wo: Kosmo sagt per Sprachausgabe, was in der Blase steht.',
+          lauf.hakenDerKachel(ort),
+          isFalse,
+          reason: '$wo: „$ort“ ist noch nicht geschafft.',
         );
-        final hinweis = lauf.zuletztGesprochen();
-        expect(
-          hinweisIstSauber(hinweis),
-          isTrue,
-          reason: '$wo: Kosmos Satz ist kindgerecht („$hinweis“).',
-        );
-        expect(
-          hinweis.toLowerCase(),
-          contains('noch'),
-          reason:
-              '$wo: Kosmo sagt, dass „$ort“ noch nicht fertig ist („$hinweis“).',
-        );
-        expect(
-          spielScreens(),
-          findsNothing,
-          reason: '$wo: Der Tipp auf den noch-zu-Ort öffnet kein Spiel.',
-        );
-        expect(
-          find.text('Schnäppchen-Stern'),
-          findsOneWidget,
-          reason: '$wo: Das Kind steht weiter auf dem Schnäppchen-Stern.',
-        );
-        lauf.pruefeZweiLaedenLayout('$wo (nach dem Tipp auf „$ort“)');
-        await lauf.fotografieren('ap7-0-8-schnaepchenstern-ort-noch-zu-hinweis');
       }
+      lauf.pruefeZweiLaedenLayout('$wo (drei offene Orte)');
+      await lauf.fotografieren('ap7-0-8-schnaepchenstern-drei-orte-offen');
 
       // 6. Der gesperrte Fleißstern: Kosmo sagt kindgerecht, was noch fehlt
       //    – auf dem Schnäppchen-Stern noch drei Orte; die Kacheln bleiben.
@@ -712,7 +663,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK3: Kind (7 Jahre) auf dem Fire HD 10 betritt den Schnäppchen-Stern und tippt „Zwei Läden“ an: Kosmo sagt per Sprachausgabe die Regel („Beide Läden verkaufen dasselbe. Wo ist es billiger? …“), ein roter und ein blauer Laden als Bilder mit derselben Ware als Bild, die Preise als Münz-Reihen ohne Ziffer, drei Fächer mit drei verschiedenen Waren, drei leere Sterne im Fortschritt, „Los!“; im Intro lässt sich kein Laden antippen; nach „Los!“ sind die Läden wählbar (Kosmo schweigt); das Kind tippt den teureren Laden: er wackelt, beide Preise bekommen den goldenen Rand, kein Stern, kein Weiter, derselbe Vergleich bleibt, Kosmo ruft ohne Vorwurf zum Zählen der Münzen auf; dann der günstigere Laden (weniger Münzen): ein Stern springt auf, der Fortschritt zählt, Kosmo lobt, „Weiter!“ (Pfeil); „Weiter!“ → neuer Vergleich mit anderer Ware in beiden Läden, Kosmo schweigt; der günstigere Laden, „Weiter!“; der dritte Vergleich, der günstigere Laden → „Fertig!“ (Haken statt Pfeil) → Belohnung „Schnäppchen gefunden!“ mit dem Laden-Bild und 2 Sternen (ein Fehlversuch), Kosmo jubelt; „Nochmal“ legt ein neues Spiel auf (gleich im Spiel, alle Sterne leer, Kosmo sagt die Regel); die zweite Runde ohne Fehlversuch → 3 Sterne; „Weiter“ führt zum Schnäppchen-Stern: Die Kachel „Zwei Läden“ trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, der Fortschritt steht in der Datei und überlebt einen Neustart (Angebots-Detektiv noch zu, der Fleißstern gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, die Preise ohne Text; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt',
+    'AK3: Kind (7 Jahre) auf dem Fire HD 10 betritt den Schnäppchen-Stern und tippt „Zwei Läden“ an: Kosmo sagt per Sprachausgabe die Regel („Beide Läden verkaufen dasselbe. Wo ist es billiger? …“), ein roter und ein blauer Laden als Bilder mit derselben Ware als Bild, die Preise als Münz-Reihen ohne Ziffer, drei Fächer mit drei verschiedenen Waren, drei leere Sterne im Fortschritt, „Los!“; im Intro lässt sich kein Laden antippen; nach „Los!“ sind die Läden wählbar (Kosmo schweigt); das Kind tippt den teureren Laden: er wackelt, beide Preise bekommen den goldenen Rand, kein Stern, kein Weiter, derselbe Vergleich bleibt, Kosmo ruft ohne Vorwurf zum Zählen der Münzen auf; dann der günstigere Laden (weniger Münzen): ein Stern springt auf, der Fortschritt zählt, Kosmo lobt, „Weiter!“ (Pfeil); „Weiter!“ → neuer Vergleich mit anderer Ware in beiden Läden, Kosmo schweigt; der günstigere Laden, „Weiter!“; der dritte Vergleich, der günstigere Laden → „Fertig!“ (Haken statt Pfeil) → Belohnung „Schnäppchen gefunden!“ mit dem Laden-Bild und 2 Sternen (ein Fehlversuch), Kosmo jubelt; „Nochmal“ legt ein neues Spiel auf (gleich im Spiel, alle Sterne leer, Kosmo sagt die Regel); die zweite Runde ohne Fehlversuch → 3 Sterne; „Weiter“ führt zum Schnäppchen-Stern: Die Kachel „Zwei Läden“ trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, der Fortschritt steht in der Datei und überlebt einen Neustart (Angebots-Detektiv offen, noch nicht geschafft, der Fleißstern gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, die Preise ohne Text; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = zweiLaedenWerteJeStufe[0];
@@ -866,7 +817,8 @@ void main() {
       );
 
       // 10. „Weiter“ → Schnäppchen-Stern: Häkchen und 3 Sterne, HUD, Datei;
-      //     Angebots-Detektiv noch zu, der Fleißstern gesperrt.
+      //     Packung und Angebots-Detektiv offen (noch nicht geschafft), der
+      //     Fleißstern gesperrt.
       await weiterZurKachel(
         lauf,
         sterne: 3,
