@@ -349,6 +349,25 @@ class KosmoTexte {
   static const String zweiLaedenFertig =
       'Juhu! Du hast überall den günstigeren Laden gefunden!';
 
+  /// Große oder kleine Packung auf dem Schnäppchen-Stern (Issue „Sechs neue
+  /// Welten mit 18 Minispielen“, AP8): Kosmo erklärt den Vergleich (Vorlage
+  /// des Konzept-Entwurfs: „Große oder kleine Packung? Wo bekommst du mehr
+  /// für dein Geld?“) – das Kind schaut auf den Preis je Stück, nicht auf den
+  /// Gesamtpreis –, begleitet die Wahl und bewertet das Ende – jeder Satz
+  /// kurz genug für die vier Zeilen der Seitenpalte auf dem Fire HD 10, ohne
+  /// Vorwurf. Nach einem richtigen Vergleich lobt Kosmo ([packungRichtig]),
+  /// nach einem falschen verweist er auf die Stückpreis-Reihen
+  /// ([packungFalsch]); der nächste Vergleich hat keinen eigenen Satz (die
+  /// Bilder wechseln, Kosmo schweigt), am Ende jubelt Kosmo ([packungFertig]).
+  static const String packungAnleitung =
+      'Große oder kleine Packung? Schau, was ein Stück kostet – tippe die mit weniger Münzen!';
+  static const String packungRichtig =
+      'Stimmt! Ein Stück kostet hier weniger Münzen – ein Schnäppchen!';
+  static const String packungFalsch =
+      'Fast! Schau, was ein Stück kostet: Hier sind es mehr Münzen. Such die mit weniger!';
+  static const String packungFertig =
+      'Juhu! Du hast überall die günstigere Packung gefunden!';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

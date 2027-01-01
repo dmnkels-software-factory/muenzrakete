@@ -1,6 +1,6 @@
 /// Schwierigkeit der Minispiele des Schnäppchen-Sterns (Welt 4) nach Alter
-/// (Issue „Sechs neue Welten mit 18 Minispielen“, AP7; Werte aus Tabelle 1
-/// der Spezifikation, Spalte 1–3 über `tabelle_stufe.dart`).
+/// (Issue „Sechs neue Welten mit 18 Minispielen“, AP7 und AP8; Werte aus
+/// Tabelle 1 der Spezifikation, Spalte 1–3 über `tabelle_stufe.dart`).
 ///
 /// Reine Daten ohne UI: Die Spiele lesen beim Start die Werte ihrer Stufe aus
 /// dem [SchwierigkeitsProfil] des Kindes und kennen selbst keine Zahlen.
@@ -95,4 +95,117 @@ abstract final class ZweiLaedenRegeln {
 
   /// Die Zwei-Läden-Werte der Stufe von [stufe].
   static ZweiLaedenWerte fuer(Altersstufe stufe) => werte[stufe]!;
+}
+
+/// Werte von „Große oder kleine Packung“ für eine Altersstufe (Tabelle 1,
+/// Zeile „Große oder kleine Packung“: 3 / 4 / 5 Vergleiche; AP8). Die
+/// Beträge füllt die Spezifikation nach ihrer Begründung („bis Stufe 2 alle
+/// Beträge unter 10 € in ganzen Euro, gezählt, nicht gerechnet; ab Stufe 3
+/// größere Beträge und feinere Unterschiede“) – hier als Annahme festgelegt.
+///
+/// Das Kind vergleicht [vergleiche] Mal zwei Packungen derselben Ware (eine
+/// große mit mehr Stücken, eine kleine mit weniger) über den Preis **je
+/// Stück**: Er liegt zwischen [minStueckCent] und [maxStueckCent] in
+/// Schritten von 50 ct (die halbe Münze ist erlaubt, Entwurf Abschnitt 4),
+/// die beiden Packungen eines Vergleichs unterscheiden sich um mindestens
+/// [minUnterschiedCent], und kein Gesamtpreis (Stückzahl × Stückpreis)
+/// übersteigt [maxCent]. Die Stückzahl-Paare [stueckePaare] (große, kleine
+/// Packung) wachsen mit der Stufe; bis Stufe 2 haben beide Packungen eine
+/// gerade Stückzahl, sodass jeder Gesamtpreis in ganzen Euro liegt.
+class PackungWerte {
+  const PackungWerte({
+    required this.vergleiche,
+    required this.maxCent,
+    required this.minStueckCent,
+    required this.maxStueckCent,
+    required this.minUnterschiedCent,
+    required this.stueckePaare,
+  });
+
+  /// Zahl der Vergleiche (Warewechsel) je Spiel: 3 / 4 / 5.
+  final int vergleiche;
+
+  /// Größter Gesamtpreis einer Packung (Cent): 5 / 10 / 20 €.
+  final int maxCent;
+
+  /// Kleinster Preis je Stück (Cent): 50 ct.
+  final int minStueckCent;
+
+  /// Größter Preis je Stück (Cent): 2 / 2 / 3 €.
+  final int maxStueckCent;
+
+  /// Kleinster Unterschied der Stückpreise zweier Packungen (Cent): 50 ct.
+  final int minUnterschiedCent;
+
+  /// Schritt, in dem die Stückpreise liegen (Cent): 50 ct – die halbe Münze.
+  static const int schrittCent = 50;
+
+  /// Stückzahl-Paare (große Packung, kleine Packung), aus denen der Zufall
+  /// je Vergleich zieht.
+  final List<(int gross, int klein)> stueckePaare;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PackungWerte &&
+      other.vergleiche == vergleiche &&
+      other.maxCent == maxCent &&
+      other.minStueckCent == minStueckCent &&
+      other.maxStueckCent == maxStueckCent &&
+      other.minUnterschiedCent == minUnterschiedCent &&
+      other.stueckePaare.length == stueckePaare.length;
+
+  @override
+  int get hashCode => Object.hash(
+    vergleiche,
+    maxCent,
+    minStueckCent,
+    maxStueckCent,
+    minUnterschiedCent,
+    stueckePaare.length,
+  );
+
+  @override
+  String toString() =>
+      'PackungWerte($vergleiche Vergleiche, Stückpreis $minStueckCent–'
+      '$maxStueckCent Cent, Unterschied ab $minUnterschiedCent Cent, '
+      'Gesamtpreis bis $maxCent Cent)';
+}
+
+/// Packungs-Regeln: die Werte je Altersstufe.
+abstract final class PackungRegeln {
+  PackungRegeln._();
+
+  /// Tabelle 1, Zeile „Große oder kleine Packung“: Stufe 1 „3 Vergleiche“,
+  /// Stufe 2 „4 Vergleiche“, Stufe 3 „5 Vergleiche“ – dazu die Beträge der
+  /// Begründung (ganze Euro bis 10 € bis Stufe 2, bis 20 € ab Stufe 3) und
+  /// wachsende Stückzahlen.
+  static const Map<Altersstufe, PackungWerte> werte = {
+    Altersstufe.jahr6bis7: PackungWerte(
+      vergleiche: 3,
+      maxCent: 500,
+      minStueckCent: 50,
+      maxStueckCent: 200,
+      minUnterschiedCent: 50,
+      stueckePaare: [(4, 2)],
+    ),
+    Altersstufe.jahr8bis9: PackungWerte(
+      vergleiche: 4,
+      maxCent: 1000,
+      minStueckCent: 50,
+      maxStueckCent: 200,
+      minUnterschiedCent: 50,
+      stueckePaare: [(4, 2), (6, 2), (6, 4), (8, 4)],
+    ),
+    Altersstufe.jahr10: PackungWerte(
+      vergleiche: 5,
+      maxCent: 2000,
+      minStueckCent: 50,
+      maxStueckCent: 300,
+      minUnterschiedCent: 50,
+      stueckePaare: [(4, 2), (6, 3), (6, 4), (8, 4), (8, 5), (10, 5)],
+    ),
+  };
+
+  /// Die Packungs-Werte der Stufe von [stufe].
+  static PackungWerte fuer(Altersstufe stufe) => werte[stufe]!;
 }

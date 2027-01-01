@@ -3,53 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/registry/modules.dart';
 import '../../../theme.dart';
 
-/// Die beiden Orte des Schnäppchen-Sterns, deren Minispiele erst mit einem
-/// späteren Paket kommen (Issue „Sechs neue Welten mit 18 Minispielen“:
-/// „Große oder kleine Packung“ mit AP8, „Angebots-Detektiv“ mit AP9): Die
-/// Kachel ist sichtbar – mit einem eigenen Bild, damit das Kind die drei
-/// Orte ohne Lesen unterscheidet –, aber geschlossen ([Place.nochZu]):
-/// Schloss und Abdunkelung, und Kosmo sagt beim Antippen, dass hier noch zu
-/// ist. Mit ihrem Paket löst das spielbare Minispiel den Platzhalter ab
-/// (gleiche ID, `placeRegistry.weltenOrtRegistrieren` ersetzt den Eintrag).
-class PackungNochZuOrt extends Place {
-  const PackungNochZuOrt();
-
-  /// Stabile Orts-ID – Schlüssel im Welt-Katalog (`packung`).
-  static const String idWert = 'packung';
-
-  /// Bild-Dateien der Packungen (tools/gen_welt4_bilder.dart).
-  static const String packungGrossBild = 'assets/images/packung_gross.png';
-  static const String packungKleinBild = 'assets/images/packung_klein.png';
-
-  @override
-  String get id => idWert;
-
-  @override
-  String get name => 'Große oder kleine Packung';
-
-  @override
-  String get unterzeile => 'Wo bekommst du mehr?';
-
-  /// Die große und die kleine Packung – ohne Lesen erkennbar, um was es
-  /// geht („Welche Packung ist besser?“).
-  @override
-  Widget get pictogram => const Row(
-    key: Key('packung_piktogramm'),
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      _Bild(PackungNochZuOrt.packungGrossBild, key: Key('packung_gross'), groesse: 96),
-      SizedBox(width: AppSpacing.s4),
-      _Bild(PackungNochZuOrt.packungKleinBild, key: Key('packung_klein'), groesse: 64),
-    ],
-  );
-
-  @override
-  bool get nochZu => true;
-
-  @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
-}
-
+/// Der Ort des Schnäppchen-Sterns, dessen Minispiel erst mit einem späteren
+/// Paket kommt (Issue „Sechs neue Welten mit 18 Minispielen“: „Angebots-
+/// Detektiv“ mit AP9 – „Große oder kleine Packung“ ist seit AP8 spielbar,
+/// `PackungOrt` in `packung_screen.dart`): Die Kachel ist sichtbar – mit
+/// einem eigenen Bild, damit das Kind die drei Orte ohne Lesen unterscheidet
+/// –, aber geschlossen ([Place.nochZu]): Schloss und Abdunkelung, und Kosmo
+/// sagt beim Antippen, dass hier noch zu ist. Mit ihrem Paket löst das
+/// spielbare Minispiel den Platzhalter ab (gleiche ID,
+/// `placeRegistry.weltenOrtRegistrieren` ersetzt den Eintrag).
 class AngebotsDetektivNochZuOrt extends Place {
   const AngebotsDetektivNochZuOrt();
 
