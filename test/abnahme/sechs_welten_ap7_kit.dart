@@ -43,9 +43,10 @@ import 'welten_ap5_kit.dart';
 ///   [SechsWeltenAp7Schritte.fachMitStern]: die Stern-Rückmeldung.
 /// - [SechsWeltenAp7Schritte.ladenWaehlbar]: lässt sich der Laden antippen
 ///   (im Spiel, vor der richtigen Wahl) oder steht er nur da (Intro, gelöst)?
-/// - [SechsWeltenAp7Schritte.ladenHervorgehoben]: tragen beide Laden-Karten
-///   (mit ihren Preisen) den goldenen Rand (Rückmeldung nach einem
-///   Fehlversuch)?
+/// - [SechsWeltenAp7Schritte.ladenHervorgehoben]: tragen beide Preiskarten
+///   der Läden (`zweiLaeden_preis_…`) den goldenen Rand (Rückmeldung nach
+///   einem Fehlversuch – der Entwurf: „beide Preise werden noch einmal
+///   hervorgehoben“)?
 /// - [SechsWeltenAp7Schritte.falschTippen]: das Kind tippt den teureren Laden
 ///   an – er wackelt, beide Preise werden hervorgehoben, derselbe Vergleich
 ///   bleibt, Kosmo ruft ohne Vorwurf zum Zählen der Münzen auf;
@@ -392,12 +393,15 @@ extension SechsWeltenAp7Schritte on Ap5Lauf {
   bool ladenWaehlbar(String seite) =>
       tester.widget(laden(seite)) is InkWell;
 
-  /// Ist der Laden der [seite] – seine Karte mit dem Preis – hervorgehoben
-  /// (goldener Rand an der Laden-Karte `zweiLaeden_laden_karte_<seite>` oder
-  /// an der Preiskarte darin)? Nach einem Fehlversuch hebt das Spiel beide
-  /// Läden mit ihren Preisen hervor, damit das Kind noch einmal zählt.
+  /// Trägt die Preiskarte des Ladens der [seite]
+  /// (`zweiLaeden_preis_<seite>`) den goldenen Rand? Nach einem Fehlversuch
+  /// hebt das Spiel beide Preise hervor (Entwurf: „beide Preise werden noch
+  /// einmal hervorgehoben“), damit das Kind die Münzen noch einmal zählt –
+  /// ein Rand nur um die ganze Laden-Karte würde die Ware mit hervor-
+  /// heben, nicht den Preis.
   bool ladenHervorgehoben(String seite) {
-    final bereich = find.byKey(Key('zweiLaeden_laden_karte_$seite'));
+    final bereich = find.byKey(Key('zweiLaeden_preis_$seite'));
+    if (bereich.evaluate().isEmpty) return false;
     final karten = find
         .descendant(of: bereich, matching: find.byType(DecoratedBox))
         .evaluate();
@@ -498,8 +502,9 @@ extension SechsWeltenAp7Schritte on Ap5Lauf {
         ladenHervorgehoben(s),
         isTrue,
         reason:
-            '$wo: Die Karte des $s Laden – mit ihrem Preis – ist hervorgehoben '
-            '(goldener Rand): Das Kind schaut noch einmal auf beide Preise.',
+            '$wo: Die Preiskarte des $s Laden ist hervorgehoben (goldener Rand '
+            'um die Münzen): Das Kind schaut noch einmal auf beide Preise '
+            '(Entwurf: „beide Preise werden noch einmal hervorgehoben“).',
       );
       expect(
         preisAn(s).stuecke,
@@ -711,7 +716,7 @@ extension SechsWeltenAp7Schritte on Ap5Lauf {
         expect(
           ladenHervorgehoben(s),
           isFalse,
-          reason: '$wo: Die Karte des $s Laden ist nicht hervorgehoben.',
+          reason: '$wo: Die Preiskarte des $s Laden ist nicht mehr hervorgehoben.',
         );
         expect(
           ladenWaehlbar(s),
