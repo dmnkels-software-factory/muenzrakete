@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
@@ -37,8 +38,8 @@ import 'welten_ap5_kit.dart';
 ///   Münzen liegen (wirklich billiger) oder nicht (Schwindel) – so, wie das
 ///   Kind es erkennt (Münzreihen vergleichen, nicht rechnen);
 ///   [SechsWeltenAp9Schritte.detektivRichtigeWahl] /
-///   [SechsWeltenAp9Schritte.detektivFalscheWahl]: „Wirklich billiger!“ (Lupe
-///   mit Haken) oder „Schwindel!“ (rotes X).
+///   [SechsWeltenAp9Schritte.detektivFalscheWahl]: „Billiger!“ (Lupe mit
+///   Haken) oder „Schwindel!“ (rotes X).
 /// - [SechsWeltenAp9Schritte.detektivWahlWaehlbar]: lässt sich der Urteils-
 ///   Knopf antippen (im Spiel, vor dem Urteil) oder steht er nur da (Intro,
 ///   nach dem Urteil)?
@@ -57,7 +58,9 @@ import 'welten_ap5_kit.dart';
 ///   „Nochmal“ legt ein neues Spiel auf, gleich im Spiel.
 /// - [SechsWeltenAp9Schritte.pruefeDetektivOhneLesen]: keine Tastatur, jeder
 ///   Knopf trägt ein Bild, Ware, Prozent-Schild und Preise sind Bilder bzw.
-///   Münzen, kein Rechenausdruck auf dem Bildschirm.
+///   Münzen, kein Rechenausdruck auf dem Bildschirm; die Worte an den Urteils-
+///   Knöpfen ([SechsWeltenAp9Schritte.pruefeDetektivUrteilsLabels]) stehen in
+///   jeder Phase vollständig in einer Zeile im Knopf.
 /// - [SechsWeltenAp9Schritte.pruefeDetektivLayout]: Touch-Ziele ≥ 48 dp,
 ///   treffbar, nichts überlappt – abgeschaltete Knöpfe (unter einem
 ///   `IgnorePointer`: im Intro, nach dem Urteil) sind keine Touch-Ziele und
@@ -84,6 +87,16 @@ const Map<String, String> detektivPreisKartenSchluessel = {
 /// Die beiden Urteils-Knöpfe nach ihrem Namen (Schlüssel der Tippfläche
 /// `detektiv_wahl_<name>`, Bild `detektiv_<name>.png`).
 const List<String> detektivWahlen = ['billig', 'schwindel'];
+
+/// Das Wort an jedem Urteils-Knopf (`detektiv_wahl_<name>`): „Billiger!“ (Lupe
+/// mit Haken) und „Schwindel!“ (rotes X). Das Wort ist nie die einzige
+/// Information (das Bild bleibt daneben), aber es muss auf dem Fire HD 10
+/// vollständig in einer Zeile stehen – „Wirklich billiger!“ wurde dort mit
+/// Ellipse abgeschnitten (Sichtprüfung zu PR #47); den ganzen Satz sagt Kosmo.
+const Map<String, String> detektivWahlWoerter = {
+  'billig': 'Billiger!',
+  'schwindel': 'Schwindel!',
+};
 
 /// Die Werte von „Angebots-Detektiv“ je Altersstufe aus Tabelle 1 der
 /// Spezifikation (Spalten 1–3 auf die drei Altersstufen der App: 6–7, 8–9,
@@ -332,8 +345,8 @@ extension SechsWeltenAp9Schritte on Ap5Lauf {
   int detektivUnterschied() =>
       (detektivPreisAn('normal').cent - detektivPreisAn('angebot').cent).abs();
 
-  /// Das richtige Urteil im laufenden Fall: „Wirklich billiger!“ (die Lupe
-  /// mit Haken) hinter dem Schild weniger Münzen liegen, sonst „Schwindel!“.
+  /// Das richtige Urteil im laufenden Fall: „Billiger!“ (die Lupe mit Haken),
+  /// wenn hinter dem Schild weniger Münzen liegen, sonst „Schwindel!“.
   String detektivRichtigeWahl() =>
       detektivArt() == detektivArtBilliger ? 'billig' : 'schwindel';
 
@@ -492,6 +505,66 @@ extension SechsWeltenAp9Schritte on Ap5Lauf {
       )
       .evaluate()
       .isNotEmpty;
+
+  /// Das Wort an jedem Urteils-Knopf steht in einer Zeile vollständig da –
+  /// nicht mit Ellipse abgekürzt, ohne „…“, vollständig in der Knopf-Fläche
+  /// und mit Raum zum Knopfrand (weniger als die halbe Knopfbreite): Auf dem
+  /// Fire HD 10 (halbe Spielfeldbreite je Knopf) wurde „Wirklich billig…“
+  /// abgeschnitten (Review zu PR #47). Das Bild (Lupe mit Haken, rotes X)
+  /// sagt dasselbe – das Wort muss lesbar sein, wo es steht.
+  void pruefeDetektivUrteilsLabels({required String wo}) {
+    for (final eintrag in detektivWahlWoerter.entries) {
+      final knopf = find.byKey(Key('detektiv_wahl_${eintrag.key}'));
+      expect(
+        knopf,
+        findsOneWidget,
+        reason:
+            '$wo: Der Urteils-Knopf „${eintrag.key}“ steht auf dem Bildschirm.',
+      );
+      final text = find.descendant(of: knopf, matching: find.byType(RichText));
+      expect(
+        text,
+        findsOneWidget,
+        reason: '$wo: Der Urteils-Knopf „${eintrag.key}“ trägt genau ein Wort.',
+      );
+      final absatz = tester.renderObject<RenderParagraph>(text);
+      final gelesen = absatz.text.toPlainText(includeSemanticsLabels: false);
+      expect(
+        gelesen,
+        eintrag.value,
+        reason: '$wo: Der Urteils-Knopf „${eintrag.key}“ heißt „${eintrag.value}“.',
+      );
+      expect(
+        absatz.didExceedMaxLines,
+        isFalse,
+        reason:
+            '$wo: Das Wort „$gelesen“ am Urteils-Knopf „${eintrag.key}“ ist '
+            'nicht mit Ellipse abgekürzt.',
+      );
+      expect(
+        gelesen.endsWith('…'),
+        isFalse,
+        reason: '$wo: Am Urteils-Knopf „${eintrag.key}“ steht kein „…“.',
+      );
+      expect(
+        absatz.getMaxIntrinsicWidth(double.infinity) * 2,
+        lessThan(tester.getSize(knopf).width),
+        reason:
+            '$wo: Das Wort „$gelesen“ lässt reichlich Raum im Urteils-Knopf '
+            '„${eintrag.key}“ (${tester.getSize(knopf).width} dp breit) – auch '
+            'eine breitere Schrift als die Test-Schrift passt neben das Bild.',
+      );
+      final knopfRect = tester.getRect(knopf);
+      final textRect = tester.getRect(text);
+      expect(
+        _liegtIn(textRect, knopfRect),
+        isTrue,
+        reason:
+            '$wo: Das Wort „$gelesen“ liegt vollständig im Urteils-Knopf '
+            '„${eintrag.key}“ ($textRect in $knopfRect).',
+      );
+    }
+  }
 
   // -------------------------------------------------------------------------
   // Die halbe Münze: 50 ct als halbe Münze (Entwurf Abschnitt 2)
@@ -1297,7 +1370,7 @@ extension SechsWeltenAp9Schritte on Ap5Lauf {
         isNotEmpty,
         reason:
             '$wo: Der Urteils-Knopf „$w“ trägt sein Bild – das Kind erkennt '
-            '„Wirklich billiger!“ an der Lupe mit Haken und „Schwindel!“ am X, '
+            '„Billiger!“ an der Lupe mit Haken und „Schwindel!“ am X, '
             'ohne zu lesen.',
       );
     }
@@ -1308,6 +1381,7 @@ extension SechsWeltenAp9Schritte on Ap5Lauf {
           '$wo: Die beiden Urteils-Knöpfe tragen verschiedene Bilder – ohne '
           'Lesen zu unterscheiden (gelesen: $wahlBilder).',
     );
+    pruefeDetektivUrteilsLabels(wo: wo);
     final fall = find.byKey(const Key('detektiv_fall'));
     expect(fall, findsOneWidget, reason: '$wo: Der Fall steht auf dem Bildschirm.');
     final ware = assetNamenIn(find.byKey(const Key('detektiv_ware')));
