@@ -81,7 +81,8 @@ class PlaceRegistry {
   /// Tests, die zusätzliche Orte angemeldet haben: die drei Orte der
   /// bisherigen Welt, die bereits gebauten Orte der neuen Welten (Wunschmond
   /// und Brauchwas komplett, AP1 bis AP6) und die Orte des Schnäppchen-Sterns
-  /// (Zwei Läden spielbar, die beiden anderen bis AP8/AP9 noch zu).
+  /// (Zwei Läden und Große oder kleine Packung spielbar, der Angebots-Detektiv
+  /// bis AP9 noch zu).
   void zuruecksetzen() {
     _orte
       ..clear()

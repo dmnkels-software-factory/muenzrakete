@@ -14,6 +14,7 @@ import 'package:muenzrakete/core/state/ort_fortschritt.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/core/welten/welt_katalog.dart';
 import 'package:muenzrakete/ui/screens/places/schnaepchenstern/noch_zu_orte.dart';
+import 'package:muenzrakete/ui/screens/places/schnaepchenstern/packung_screen.dart';
 import 'package:muenzrakete/ui/screens/places/schnaepchenstern/schnaepchenstern_orte.dart';
 import 'package:muenzrakete/ui/screens/places/schnaepchenstern/zwei_laeden_screen.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
@@ -26,8 +27,8 @@ import 'package:muenzrakete/ui/widgets/companion.dart';
 /// ist richtig (Stern, „Weiter“), der teurere ein Fehlversuch mit neuem
 /// Versuch; nach dem letzten Vergleich ist der Ort geschafft (Sterne nach
 /// Fehlversuchen); „Nochmal“ legt ein neues Spiel auf. Die drei Orte des
-/// Schnäppchen-Sterns stehen in Katalog-Reihenfolge, Zwei Läden ist offen,
-/// die beiden anderen noch zu.
+/// Schnäppchen-Sterns stehen in Katalog-Reihenfolge, Zwei Läden und (seit
+/// AP8) Große oder kleine Packung sind offen, der Angebots-Detektiv noch zu.
 void main() {
   /// Das Alter steht für seine Altersstufe (wie `kosmo_hunger_test`).
   ZweiLaedenWerte werte(int alter) =>
@@ -317,22 +318,22 @@ void main() {
       expect(ZweiLaedenScreen.belohnungCent, 20);
     });
 
-    test('Die drei Orte des Schnäppchen-Sterns stehen in Katalog-Reihenfolge; zwei sind noch zu', () {
+    test('Die drei Orte des Schnäppchen-Sterns stehen in Katalog-Reihenfolge; der Angebots-Detektiv ist noch zu', () {
       expect(
         schnaepchenSternOrte.map((o) => o.id).toList(),
         WeltKatalog.orte(WeltId.schnaepchenStern),
       );
       expect(
         schnaepchenSternOrte.where((o) => o.nochZu).map((o) => o.id).toList(),
-        ['packung', 'angebotsDetektiv'],
-        reason: 'Bis AP8 und AP9 noch zu.',
+        ['angebotsDetektiv'],
+        reason: 'Bis AP9 noch zu; „Große oder kleine Packung“ ist seit AP8 spielbar.',
       );
       expect(placeRegistry.finde('zweiLaeden'), isA<ZweiLaedenOrt>());
-      expect(placeRegistry.finde('packung'), isA<PackungNochZuOrt>());
+      expect(placeRegistry.finde('packung'), isA<PackungOrt>());
       expect(placeRegistry.finde('angebotsDetektiv'), isA<AngebotsDetektivNochZuOrt>());
       for (final bild in [
-        PackungNochZuOrt.packungGrossBild,
-        PackungNochZuOrt.packungKleinBild,
+        PackungOrt.packungGrossBild,
+        PackungOrt.packungKleinBild,
         AngebotsDetektivNochZuOrt.lupeBild,
         AngebotsDetektivNochZuOrt.prozentBild,
       ]) {
