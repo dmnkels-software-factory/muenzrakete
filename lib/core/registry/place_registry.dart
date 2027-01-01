@@ -79,10 +79,8 @@ class PlaceRegistry {
 
   /// Stellt die Standardorte wieder her (AK8) – auch der Aufräum-Hook für
   /// Tests, die zusätzliche Orte angemeldet haben: die drei Orte der
-  /// bisherigen Welt, die bereits gebauten Orte der neuen Welten (Wunschmond
-  /// und Brauchwas komplett, AP1 bis AP6) und die Orte des Schnäppchen-Sterns
-  /// (Zwei Läden und Große oder kleine Packung spielbar, der Angebots-Detektiv
-  /// bis AP9 noch zu).
+  /// bisherigen Welt, die bereits gebauten Orte der neuen Welten (Wunschmond,
+  /// Brauchwas und Schnäppchen-Stern komplett, AP1 bis AP9).
   void zuruecksetzen() {
     _orte
       ..clear()

@@ -1247,7 +1247,8 @@ void main() {
 
   /// „Weiter“ in der Belohnung → Schnäppchen-Stern mit Häkchen auf der
   /// Packungs-Kachel; „Zwei Läden“ ist offen (AP7), der „Angebots-Detektiv“
-  /// bleibt noch zu (Schloss), der Fleißstern bleibt gesperrt.
+  /// ist seit AP9 offen (kein Schloss), der Fleißstern bleibt gesperrt, weil
+  /// „Zwei Läden“ und der Detektiv noch fehlen.
   Future<void> weiterZurKachel(
     WidgetTester tester, {
     required String wo,
@@ -1284,8 +1285,8 @@ void main() {
         of: find.byKey(const Key('ort_karte_angebotsDetektiv')),
         matching: find.byKey(const Key('ort_schloss')),
       ),
-      findsOneWidget,
-      reason: '$wo, Weiter: „Angebots-Detektiv“ ist noch zu – mit Schloss erkennbar.',
+      findsNothing,
+      reason: '$wo, Weiter: „Angebots-Detektiv“ ist seit AP9 offen – kein Schloss.',
     );
     expect(
       find.byKey(const Key('planet_gesperrt_fleissStern')),
@@ -1303,7 +1304,7 @@ void main() {
   for (final (name: groessenName, groesse: groesse) in zielAufloesungen) {
     final wo = 'Große oder kleine Packung auf $groessenName';
     testWidgets(
-      'Große oder kleine Packung auf $groessenName: Mit 7 Jahren zeigt das Intro drei Waren-Fächer mit verschiedenen Waren, drei leere Sterne im Chip, in beiden Packungen dieselbe Ware als Stück-Symbole (groß vier, klein zwei), Gesamtpreise und Stückpreise als zählbare 1-€-Stücke ohne Ziffer (Stückpreis 0,50–2 €, Unterschied ab 50 ct, Gesamtpreis bis 5 €), keinen Text in den Karten, keinen Rechenausdruck, Kosmo sagt die Regel per Sprachausgabe, „Los!“ startet (Kosmo schweigt); im Intro lässt sich keine Packung wählen; die teure Packung wackelt, beide Stückpreis-Karten mit goldener Kante, Kosmo verweist auf den Preis je Stück (kein Weiter, kein Stern); die günstige Packung: Stern, Kosmo lobt, „Weiter!“, der Chip zählt; zwei weitere Vergleiche mit anderen Waren → „Fertig!“ → Belohnung „Günstig gekauft!“ mit 2 Sternen, Kosmo jubelt; „Weiter“ führt zum Schnäppchen-Stern mit Häkchen, „Zwei Läden“ offen, der Angebots-Detektiv bleibt noch zu, der Fleißstern gesperrt – ohne Lesen, ohne Layout-Fehler, alle Touch-Ziele ≥ 48 dp, nichts überlappt, Kosmos Sätze passen in die Blase (AK1, AK2, AK3)',
+      'Große oder kleine Packung auf $groessenName: Mit 7 Jahren zeigt das Intro drei Waren-Fächer mit verschiedenen Waren, drei leere Sterne im Chip, in beiden Packungen dieselbe Ware als Stück-Symbole (groß vier, klein zwei), Gesamtpreise und Stückpreise als zählbare 1-€-Stücke ohne Ziffer (Stückpreis 0,50–2 €, Unterschied ab 50 ct, Gesamtpreis bis 5 €), keinen Text in den Karten, keinen Rechenausdruck, Kosmo sagt die Regel per Sprachausgabe, „Los!“ startet (Kosmo schweigt); im Intro lässt sich keine Packung wählen; die teure Packung wackelt, beide Stückpreis-Karten mit goldener Kante, Kosmo verweist auf den Preis je Stück (kein Weiter, kein Stern); die günstige Packung: Stern, Kosmo lobt, „Weiter!“, der Chip zählt; zwei weitere Vergleiche mit anderen Waren → „Fertig!“ → Belohnung „Günstig gekauft!“ mit 2 Sternen, Kosmo jubelt; „Weiter“ führt zum Schnäppchen-Stern mit Häkchen, „Zwei Läden“ und der Angebots-Detektiv offen (AP9), der Fleißstern gesperrt – ohne Lesen, ohne Layout-Fehler, alle Touch-Ziele ≥ 48 dp, nichts überlappt, Kosmos Sätze passen in die Blase (AK1, AK2, AK3)',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);

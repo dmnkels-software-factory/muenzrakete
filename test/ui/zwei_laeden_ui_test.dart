@@ -1002,8 +1002,8 @@ void main() {
 
   /// „Weiter“ in der Belohnung → Schnäppchen-Stern mit Häkchen auf der
   /// Zwei-Läden-Kachel; „Große oder kleine Packung“ ist seit AP8 offen (kein
-  /// Schloss), der „Angebots-Detektiv“ bleibt noch zu (Schloss), der
-  /// Fleißstern bleibt gesperrt.
+  /// Schloss), der „Angebots-Detektiv“ seit AP9 (kein Schloss), der
+  /// Fleißstern bleibt gesperrt, weil die beiden anderen Orte noch fehlen.
   Future<void> weiterZurKachel(
     WidgetTester tester, {
     required String wo,
@@ -1040,8 +1040,8 @@ void main() {
         of: find.byKey(const Key('ort_karte_angebotsDetektiv')),
         matching: find.byKey(const Key('ort_schloss')),
       ),
-      findsOneWidget,
-      reason: '$wo, Weiter: „Angebots-Detektiv“ ist noch zu – mit Schloss erkennbar.',
+      findsNothing,
+      reason: '$wo, Weiter: „Angebots-Detektiv“ ist seit AP9 offen – kein Schloss.',
     );
     expect(
       find.byKey(const Key('planet_gesperrt_fleissStern')),
@@ -1059,7 +1059,7 @@ void main() {
   for (final (name: groessenName, groesse: groesse) in zielAufloesungen) {
     final wo = 'Zwei Läden auf $groessenName';
     testWidgets(
-      'Zwei Läden auf $groessenName: Mit 7 Jahren zeigt das Intro drei Waren-Fächer mit verschiedenen Waren, drei leere Sterne im Chip, in beiden Läden dieselbe Ware als Bild und ihre Preise als zählbare 1-€-Stücke (1–5 €, Unterschied mindestens 1 €, keine Ziffer), Kosmo sagt die Regel per Sprachausgabe, „Los!“ startet (Kosmo schweigt); im Intro lässt sich kein Laden wählen; der teure Laden wackelt, beide Preise mit goldener Kante, Kosmo ruft zum Zählen auf (kein Weiter, kein Stern); der günstige Laden: Stern, Kosmo lobt, „Weiter!“, der Chip zählt; zwei weitere Vergleiche mit anderen Waren → „Fertig!“ → Belohnung „Schnäppchen gefunden!“ mit 2 Sternen, Kosmo jubelt; „Weiter“ führt zum Schnäppchen-Stern mit Häkchen, „Große oder kleine Packung“ ist offen (AP8), der Angebots-Detektiv bleibt noch zu, der Fleißstern gesperrt – ohne Lesen, ohne Layout-Fehler, alle Touch-Ziele ≥ 48 dp, nichts überlappt, Kosmos Sätze passen in die Blase (AK3, AK4, AK5)',
+      'Zwei Läden auf $groessenName: Mit 7 Jahren zeigt das Intro drei Waren-Fächer mit verschiedenen Waren, drei leere Sterne im Chip, in beiden Läden dieselbe Ware als Bild und ihre Preise als zählbare 1-€-Stücke (1–5 €, Unterschied mindestens 1 €, keine Ziffer), Kosmo sagt die Regel per Sprachausgabe, „Los!“ startet (Kosmo schweigt); im Intro lässt sich kein Laden wählen; der teure Laden wackelt, beide Preise mit goldener Kante, Kosmo ruft zum Zählen auf (kein Weiter, kein Stern); der günstige Laden: Stern, Kosmo lobt, „Weiter!“, der Chip zählt; zwei weitere Vergleiche mit anderen Waren → „Fertig!“ → Belohnung „Schnäppchen gefunden!“ mit 2 Sternen, Kosmo jubelt; „Weiter“ führt zum Schnäppchen-Stern mit Häkchen, „Große oder kleine Packung“ ist offen (AP8), der Angebots-Detektiv seit AP9 offen, der Fleißstern gesperrt – ohne Lesen, ohne Layout-Fehler, alle Touch-Ziele ≥ 48 dp, nichts überlappt, Kosmos Sätze passen in die Blase (AK3, AK4, AK5)',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);

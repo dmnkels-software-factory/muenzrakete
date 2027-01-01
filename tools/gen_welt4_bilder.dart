@@ -9,7 +9,9 @@
 // `laden_blau.png`; die Waren sind die vorhandenen Bilder des Einkaufsladens,
 // der Wunschliste und des Brauchwas); für die Kacheln der zwei noch nicht
 // gebauten Orte: die Packungen (`packung_gross.png`, `packung_klein.png`,
-// AP8) sowie Lupe und Prozent-Symbol (`lupe.png`, `prozent.png`, AP9) – wie
+// AP8) sowie Lupe und Prozent-Symbol (`lupe.png`, `prozent.png`, AP9); für
+// den Angebots-Detektiv (AP9) dazu die Urteils-Knöpfe (`detektiv_billig.png`,
+// `detektiv_schwindel.png`) und der Stempel (`detektiv_stempel.png`) – wie
 // tools/gen_welt3_bilder.dart mit eigenem PNG-Encoder (CRC32 + zlib aus
 // dart:io), ohne Paket-Abhängigkeit. In der App wird nichts im Code
 // gezeichnet (Issue „Eigene Symbole statt Material-Icons und keine
@@ -164,6 +166,8 @@ const _fenster = Farbe(170, 225, 255);
 const _holz = Farbe(200, 150, 95);
 const _grau = Farbe(120, 125, 140);
 const _steinDunkel = Farbe(90, 90, 110);
+const _erfolg = Farbe(96, 200, 120);
+const _erfolgDunkel = Farbe(50, 140, 75);
 
 // ---------- Zwei Läden (AP7) ----------
 
@@ -269,6 +273,60 @@ Float32List _prozent() {
   return l.bild;
 }
 
+/// Die Lupe mit grünem Haken – der Knopf „Wirklich billiger!“ (AP9): wie
+/// [_lupe], aber das Glas zeigt einen Haken („stimmt, billiger!“).
+Float32List _detektivBillig() {
+  final l = _Leinwand();
+  // Griff, Ring und Glas wie die Lupe.
+  l.form(_strichForm((150, 150), (222, 222), 34), _kontur);
+  l.form(_strichForm((150, 150), (222, 222), 24), _holz);
+  l.mitKontur(_kr(104, 104, 76), _grau);
+  l.form(_kreisForm(104, 104, 60), _fenster);
+  // Grüner Haken im Glas (mit dunkler Kontur).
+  l.form(_strichForm((68, 106), (94, 134), 28), _erfolgDunkel);
+  l.form(_strichForm((94, 134), (142, 76), 28), _erfolgDunkel);
+  l.form(_strichForm((68, 106), (94, 134), 18), _erfolg);
+  l.form(_strichForm((94, 134), (142, 76), 18), _erfolg);
+  return l.bild;
+}
+
+/// Das rote X – der Knopf „Schwindel!“ (AP9): zwei dicke rote Balken mit
+/// Kontur, deutlich ohne Lesen.
+Float32List _detektivSchwindel() {
+  final l = _Leinwand();
+  const a = (62.0, 62.0), b = (194.0, 194.0), c = (194.0, 62.0), d = (62.0, 194.0);
+  l.form(_strichForm(a, b, 54), _kontur);
+  l.form(_strichForm(c, d, 54), _kontur);
+  l.form(_strichForm(a, b, 38), _rot);
+  l.form(_strichForm(c, d, 38), _rot);
+  // Glanz oben links auf dem ersten Balken.
+  l.form(_strichForm((66, 62), (86, 62), 8), _glanz);
+  return l.bild;
+}
+
+/// Der Detektiv-Stempel (AP9): grüne Siegelscheibe mit Zackenrand, dunklem
+/// Ring und weißem Haken – springt nach einem richtigen Urteil auf den Fall.
+Float32List _detektivStempel() {
+  final l = _Leinwand();
+  double Function(double, double, double) zacke(int i) {
+    final a = i * math.pi / 6;
+    return _kr(128 + math.cos(a) * 92, 128 + math.sin(a) * 92, 26);
+  }
+  for (var i = 0; i < 12; i++) {
+    l.form((x, y) => zacke(i)(x, y, 5), _kontur);
+  }
+  l.form((x, y) => _kr(128, 128, 92)(x, y, 5), _kontur);
+  for (var i = 0; i < 12; i++) {
+    l.form((x, y) => zacke(i)(x, y, 0), _erfolg);
+  }
+  l.form((x, y) => _kr(128, 128, 92)(x, y, 0), _erfolg);
+  l.form(_kreisForm(128, 128, 70), _erfolgDunkel);
+  l.form(_kreisForm(128, 128, 62), _erfolg);
+  l.form(_strichForm((84, 130), (114, 160), 20), _weiss);
+  l.form(_strichForm((114, 160), (176, 92), 20), _weiss);
+  return l.bild;
+}
+
 // ---------- PNG-Encoder (wie tools/gen_welt2_bilder.dart) ----------
 
 final Uint32List _crcTabelle = _crcTabelleBauen();
@@ -342,9 +400,13 @@ void main() {
     // Große oder kleine Packung (AP8): die Kachel bis das Spiel kommt.
     'packung_gross.png': _packungGross(),
     'packung_klein.png': _packungKlein(),
-    // Angebots-Detektiv (AP9): Lupe und Prozent-Symbol.
+    // Angebots-Detektiv (AP9): Lupe und Prozent-Symbol der Kachel, die
+    // Urteils-Knöpfe (Lupe mit Haken, rotes X) und der Stempel.
     'lupe.png': _lupe(),
     'prozent.png': _prozent(),
+    'detektiv_billig.png': _detektivBillig(),
+    'detektiv_schwindel.png': _detektivSchwindel(),
+    'detektiv_stempel.png': _detektivStempel(),
   };
   final ziel = Directory('assets/images')..createSync(recursive: true);
   for (final eintrag in dateien.entries) {

@@ -13,7 +13,7 @@ import 'package:muenzrakete/core/state/game_state.dart';
 import 'package:muenzrakete/core/state/ort_fortschritt.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/core/welten/welt_katalog.dart';
-import 'package:muenzrakete/ui/screens/places/schnaepchenstern/noch_zu_orte.dart';
+import 'package:muenzrakete/ui/screens/places/schnaepchenstern/angebots_detektiv_screen.dart';
 import 'package:muenzrakete/ui/screens/places/schnaepchenstern/packung_screen.dart';
 import 'package:muenzrakete/ui/screens/places/schnaepchenstern/schnaepchenstern_orte.dart';
 import 'package:muenzrakete/ui/screens/places/schnaepchenstern/zwei_laeden_screen.dart';
@@ -318,24 +318,25 @@ void main() {
       expect(ZweiLaedenScreen.belohnungCent, 20);
     });
 
-    test('Die drei Orte des Schnäppchen-Sterns stehen in Katalog-Reihenfolge; der Angebots-Detektiv ist noch zu', () {
+    test('Die drei Orte des Schnäppchen-Sterns stehen in Katalog-Reihenfolge und sind seit AP7–AP9 alle spielbar', () {
       expect(
         schnaepchenSternOrte.map((o) => o.id).toList(),
         WeltKatalog.orte(WeltId.schnaepchenStern),
       );
       expect(
         schnaepchenSternOrte.where((o) => o.nochZu).map((o) => o.id).toList(),
-        ['angebotsDetektiv'],
-        reason: 'Bis AP9 noch zu; „Große oder kleine Packung“ ist seit AP8 spielbar.',
+        isEmpty,
+        reason:
+            'Seit AP9 ist auch der Angebots-Detektiv spielbar – keine „noch zu“-Kachel mehr.',
       );
       expect(placeRegistry.finde('zweiLaeden'), isA<ZweiLaedenOrt>());
       expect(placeRegistry.finde('packung'), isA<PackungOrt>());
-      expect(placeRegistry.finde('angebotsDetektiv'), isA<AngebotsDetektivNochZuOrt>());
+      expect(placeRegistry.finde('angebotsDetektiv'), isA<AngebotsDetektivOrt>());
       for (final bild in [
         PackungOrt.packungGrossBild,
         PackungOrt.packungKleinBild,
-        AngebotsDetektivNochZuOrt.lupeBild,
-        AngebotsDetektivNochZuOrt.prozentBild,
+        AngebotsDetektivOrt.lupeBild,
+        AngebotsDetektivOrt.prozentBild,
       ]) {
         expect(File(bild).existsSync(), isTrue, reason: 'Bild fehlt: $bild');
       }

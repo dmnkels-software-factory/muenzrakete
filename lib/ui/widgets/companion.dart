@@ -368,6 +368,28 @@ class KosmoTexte {
   static const String packungFertig =
       'Juhu! Du hast überall die günstigere Packung gefunden!';
 
+  /// Angebots-Detektiv auf dem Schnäppchen-Stern (Issue „Sechs neue Welten
+  /// mit 18 Minispielen“, AP9): Kosmo erklärt den Fall (Vorlage des
+  /// Konzept-Entwurfs: „Ist das Sonderangebot wirklich billiger?“) – das Kind
+  /// vergleicht die Münzen hinter dem Prozent-Schild mit dem normalen Preis
+  /// und urteilt mit Lupe oder X –, begleitet das Urteil und bewertet das
+  /// Ende – jeder Satz kurz genug für die vier Zeilen der Seitenpalte auf dem
+  /// Fire HD 10, ohne Vorwurf. Nach einem richtigen Urteil lobt Kosmo je nach
+  /// Art des Angebots ([detektivRichtigBillig], [detektivRichtigSchwindel]),
+  /// nach einem falschen ruft er zum Zählen der Münzen auf
+  /// ([detektivFalsch]); der nächste Fall hat keinen eigenen Satz (die Bilder
+  /// wechseln, Kosmo schweigt), am Ende jubelt Kosmo ([detektivFertig]).
+  static const String detektivAnleitung =
+      'Ist das Angebot wirklich billiger? Vergleich die Münzen! Lupe für ja, X für Schwindel!';
+  static const String detektivRichtigBillig =
+      'Stimmt! Weniger Münzen hinter dem Prozent-Zeichen – wirklich billiger!';
+  static const String detektivRichtigSchwindel =
+      'Stimmt! Hier sind nicht weniger Münzen – das war ein Schwindel!';
+  static const String detektivFalsch =
+      'Fast! Zähl die Münzen: Kostet das Angebot weniger als der normale Preis?';
+  static const String detektivFertig =
+      'Juhu! Du hast alle Schnäppchen gefunden und jeden Schwindel entlarvt!';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.
