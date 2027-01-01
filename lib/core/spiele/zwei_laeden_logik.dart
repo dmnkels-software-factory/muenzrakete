@@ -327,21 +327,24 @@ class ZweiLaedenZustand extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Legt die Vergleiche an: je Vergleich eine Ware (nie dieselbe wie im
-  /// Vergleich davor), ein günstiger Preis im Schritt der Stufe zwischen
-  /// [ZweiLaedenWerte.minCent] und einer zufälligen Spanne unter
-  /// [ZweiLaedenWerte.maxCent], dazu ein Unterschied von mindestens
-  /// [ZweiLaedenWerte.minUnterschiedCent] – und die Seite des günstigeren
-  /// Ladens zufällig.
+  /// Legt die Vergleiche an: je Vergleich eine andere Ware – der Vorrat wird
+  /// gemischt und ohne Zurücklegen gezogen, damit das Kind die Fächer der
+  /// Waren-Reihe paarweise ohne Lesen unterscheidet (ein Spiel braucht höchstens
+  /// so viele Vergleiche, wie der Vorrat Waren hat) –, ein günstiger Preis im
+  /// Schritt der Stufe zwischen [ZweiLaedenWerte.minCent] und einer zufälligen
+  /// Spanne unter [ZweiLaedenWerte.maxCent], dazu ein Unterschied von
+  /// mindestens [ZweiLaedenWerte.minUnterschiedCent] – und die Seite des
+  /// günstigeren Ladens zufällig.
   void _neueVergleiche() {
+    assert(
+      werte.vergleiche <= ZweiLaedenVorrat.alle.length,
+      'Mehr Vergleiche als Waren im Vorrat: ${werte.vergleiche} > '
+      '${ZweiLaedenVorrat.alle.length}',
+    );
+    final vorrat = List<Ware>.of(ZweiLaedenVorrat.alle)..shuffle(_random);
     final liste = <Vergleich>[];
-    Ware? letzteWare;
     for (var i = 0; i < werte.vergleiche; i++) {
-      var ware = ZweiLaedenVorrat.alle[_random.nextInt(ZweiLaedenVorrat.alle.length)];
-      while (ware == letzteWare) {
-        ware = ZweiLaedenVorrat.alle[_random.nextInt(ZweiLaedenVorrat.alle.length)];
-      }
-      letzteWare = ware;
+      final ware = vorrat[i];
       // Günstiger Preis: mindestens minCent, höchstens maxCent - Unterschied.
       // Der Unterschied: minUnterschied plus 0..x weitere Schritte, so dass
       // der teure Preis höchstens maxCent ist.

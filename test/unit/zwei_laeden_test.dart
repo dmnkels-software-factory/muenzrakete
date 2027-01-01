@@ -151,6 +151,45 @@ void main() {
       }
     });
 
+    test('Über viele Seeds: Jeder Vergleich bringt eine andere Ware – auch nach „Nochmal“ (AK3)', () {
+      for (final alter in [6, 8, 10]) {
+        final n = werte(alter).vergleiche;
+        var verschiedeneSpiele = <String>{};
+        for (var seed = 0; seed < 500; seed++) {
+          final s = spiel(alter, seed: seed);
+          final waren = s.vergleiche.map((v) => v.ware.id).toList();
+          expect(
+            waren.toSet(),
+            hasLength(n),
+            reason:
+                '$alter Jahre, Seed $seed: Die $n Vergleiche zeigen paarweise '
+                'verschiedene Waren – die Fächer der Waren-Reihe sind ohne Lesen '
+                'zu unterscheiden (gelesen: $waren).',
+          );
+          verschiedeneSpiele.add(waren.join(','));
+          // Nach dem Durchlauf legt „Nochmal“ ein neues Spiel an – ebenfalls
+          // mit paarweise verschiedenen Waren.
+          while (s.phase != ZweiLaedenPhase.geschafft) {
+            loesen(s);
+          }
+          s.nochmal();
+          final erneut = s.vergleiche.map((v) => v.ware.id).toList();
+          expect(
+            erneut.toSet(),
+            hasLength(n),
+            reason: '$alter Jahre, Seed $seed (Nochmal): verschiedene Waren '
+                '(gelesen: $erneut).',
+          );
+        }
+        expect(
+          verschiedeneSpiele.length,
+          greaterThan(100),
+          reason: '$alter Jahre: Der Zufall trägt die Waren vielfältig durch '
+              '(${verschiedeneSpiele.length} verschiedene Reihungen über 500 Seeds).',
+        );
+      }
+    });
+
     test('Über viele Seeds: Preise im Bereich, Unterschied ≥ Minimum, beide Seiten günstiger', () {
       for (final alter in [6, 8, 10]) {
         final w = werte(alter);
