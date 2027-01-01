@@ -1387,7 +1387,8 @@ lib/
                                 Ware als Bild und dem Preis als Münz-Reihe
                                 (Stufen 1–2 in 1-€-Stücken, ab Stufe 3 mit
                                 Ziffer), Stern auf dem günstigeren Laden nach
-                                der Wahl, Wackler und goldener Rand nach einem
+                                der Wahl, Wackler des getippten Ladens und
+                                goldener Rand an beiden Preiskarten nach einem
                                 Fehlversuch, Knöpfe „Los!“ / „Weiter!“ /
                                 „Fertig!“, Belohnung „Schnäppchen gefunden!“;
                                 Erfolg über `gibBelohnung`
@@ -1901,6 +1902,29 @@ test/ui/kosmo_hunger_ui_test.dart
                                 Übersicht und der Schnäppchen-Stern frei
                                 (AK4); in jeder Phase Touch-Ziele ≥ 48 dp,
                                 keine Überlappung, kein Overflow, ohne Lesen
+test/ui/zwei_laeden_ui_test.dart
+                                Zwei Läden (Issue „Sechs neue Welten“, AP7;
+                                Rolle Entwicklung): Ablauf auf 1280×800 und
+                                1920×1200 mit 7 Jahren – Intro (drei
+                                Waren-Fächer mit verschiedenen Waren, beide
+                                Läden mit derselben Ware als Bild, Preise als
+                                1-€-Stücke ohne Ziffer, Kosmo sagt die Regel,
+                                im Intro kein Laden wählbar), „Los!“, der
+                                teure Laden (wackelt, beide Preiskarten mit
+                                goldener Kante, Kosmo ruft zum Zählen), der
+                                günstige Laden (Stern, Kosmo lobt,
+                                „Weiter!“), dritter Vergleich „Fertig!“ →
+                                Belohnung „Schnäppchen gefunden!“ mit zwei
+                                Sternen, „Weiter“ zur Kachel mit Häkchen,
+                                die anderen zwei Orte noch zu; mit 9 Jahren
+                                vier Vergleiche, 1-€-Stücke in zwei Zeilen
+                                und „Nochmal“; mit 10 Jahren Ziffern in
+                                40 sp ab Stufe 3; größter Inhalt jeder Stufe
+                                (10 € als zehn Stücke, 20 € mit Ziffer) mit
+                                Systemleisten auf dem Fire HD 10 über einen
+                                Seed; in jeder Phase jede Münze in ihrer
+                                Karte, Touch-Ziele ≥ 48 dp, keine
+                                Überlappung, kein Overflow, ohne Lesen
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2354,6 +2378,33 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP7b – Schnäppchen-Stern betreten und zwei Läden vergleichen (Teil 2:
+  UI-Test des Screens)** (Issue „Sechs neue Welten mit 18 Minispielen“): Der
+  offene Rest von AP7 – `test/ui/zwei_laeden_ui_test.dart` (6 Abläufe, Rolle
+  Entwicklung) spielt Zwei Läden wie ein Kind durch die App (Brauchwas
+  geschafft → Schnäppchen-Stern → Kachel „Zwei Läden“): auf 1280×800 und
+  1920×1200 mit 7 Jahren den ganzen Ablauf (Intro mit drei verschiedenen
+  Waren und 1-€-Stücken, im Intro kein Laden wählbar, „Los!“, Fehlversuch mit
+  Wackler und goldener Kante, richtige Wahl mit Stern, „Weiter!“/„Fertig!“,
+  Belohnung „Schnäppchen gefunden!“ mit zwei Sternen, Häkchen auf der Kachel,
+  die anderen zwei Orte noch zu, Fleißstern gesperrt); mit 9 Jahren vier
+  Vergleiche, 1-€-Stücke in zwei Zeilen, „Nochmal“ (der Ort behält seine drei
+  Sterne, die Runde zählt zwei); mit 10 Jahren Ziffern in 40 sp ab Stufe 3;
+  dazu der größte Inhalt jeder Stufe (10 € als zehn 1-€-Stücke, 20 € mit
+  Ziffer) mit Systemleisten (32/48 dp) auf dem Fire HD 10, deterministisch
+  über einen Seed (die Tests suchen einen Seed, dessen erster Vergleich den
+  Höchstpreis der Stufe zieht, und bauen den Screen mit `random` direkt auf).
+  In jeder Phase: jede Münze und Ziffer liegt vollständig in ihrer
+  Preiskarte, Touch-Ziele ≥ 48 dp, treffbar, keine Überlappung, kein
+  Overflow, ohne Lesen, Kosmos Sätze (Anleitung, Falsch, Richtig, Fertig)
+  passen vollständig in die Blase. Einzige Änderung an der App: Der goldene
+  Rand nach einem Fehlversuch sitzt jetzt an beiden **Preiskarten**
+  (`zweiLaeden_preis_<seite>`) statt an der ganzen Laden-Karte – so hebt das
+  Spiel genau die beiden Preise hervor, die das Kind noch einmal zählen soll
+  (Entwurf Abschnitt 4: „beide Preise werden noch einmal hervorgehoben“); der
+  Abnahme-Kit der Rolle Test akzeptiert beide Orte und bleibt grün. Keine
+  neuen Abhängigkeiten; `test/abnahme` unverändert.
+
 - **AP7a – Nachbesserung zu PR #42: paarweise verschiedene Waren je Spiel**
   (Issue „Sechs neue Welten mit 18 Minispielen“): Der Abnahmetest der Rolle
   Test (`test/abnahme/sechs_welten_ap7_zwei_laeden_test.dart`) erwartet, dass
@@ -2368,8 +2419,8 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   vielfältige Reihungen). Die sechs AP7-Abnahmetests laufen jetzt auch ohne
   festen Seed grün. Die Einträge der AP7-Dateien (Welt-4-Werte, Logik,
   Screen-Ordner, Bild-Generator, Unit- und Abnahmetest) stehen im Abschnitt
-  Projektstruktur. Offen bleibt der UI-Test des Screens in `test/ui/`
-  (AP7b). Keine neuen Abhängigkeiten.
+  Projektstruktur. Der UI-Test des Screens in `test/ui/` ist mit AP7b
+  umgesetzt (siehe oben). Keine neuen Abhängigkeiten.
 
 - **AP7a – Schnäppchen-Stern betreten und zwei Läden vergleichen (Teil 1)**
   (Issue „Sechs neue Welten mit 18 Minispielen“): Der Schnäppchen-Stern ist
@@ -2403,10 +2454,9 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   je Stufe, Vorrat, Kosmo-Sätze, Logik über Seeds inkl. Verteilung der
   Laden-Seiten, Sterne, „Nochmal“, Ort und Kacheln, Altstand bleibt) und –
   seit der Rolle Test – `test/abnahme/sechs_welten_ap7_zwei_laeden_test.dart`
-  (6 Abläufe, siehe Projektstruktur). Offen im nächsten Lauf (AP7b): UI-Test
-  des Screens (`test/ui/zwei_laeden_ui_test.dart`: Ablauf auf 1280×800 und
-  1920×1200, Touch-Ziele ≥ 48 dp, keine Überlappung, ohne Lesen, Kosmo-Sätze
-  passen in die Blase). Keine neuen Abhängigkeiten.
+  (6 Abläufe, siehe Projektstruktur). Der mit Teil 1 offene UI-Test des
+  Screens (`test/ui/zwei_laeden_ui_test.dart`) ist mit AP7b umgesetzt (siehe
+  oben). Keine neuen Abhängigkeiten.
 
 - **AP6 – Kosmo hat Hunger** (Issue „Sechs neue Welten mit 18 Minispielen“):
   Der dritte Ort des Brauchwas ist offen (kein Schloss mehr) und öffnet das
