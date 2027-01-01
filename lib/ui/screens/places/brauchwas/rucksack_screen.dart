@@ -20,18 +20,10 @@ import '../../../widgets/reward.dart';
 import '../../../widgets/symbol_bild.dart';
 import '../../../widgets/wackler.dart';
 
-/// Die drei Orte des Brauchwas (Welt 3; Issue „Sechs neue Welten mit 18
-/// Minispielen“, AP4 bis AP6) in der Reihenfolge des Welt-Katalogs: Rucksack
-/// packen ist spielbar; Einkaufswagen und Kosmo hat Hunger kommen mit AP5
-/// und AP6 und stehen bis dahin als geschlossene Kacheln im Raster.
-const List<Place> brauchwasOrte = [
-  RucksackOrt(),
-  EinkaufswagenNochZuOrt(),
-  KosmoHungerNochZuOrt(),
-];
-
 /// Ort „Rucksack packen“ auf Brauchwas (AP4): Die Kachel öffnet direkt das
 /// Spiel ([RucksackScreen]) – ein Ort, ein Minispiel, kein Zwischenschritt.
+/// Die Liste der drei Brauchwas-Orte liegt in `brauchwas_orte.dart` (seit AP5
+/// mit dem spielbaren Einkaufswagen).
 class RucksackOrt extends Place {
   const RucksackOrt();
 
@@ -66,83 +58,6 @@ class RucksackOrt extends Place {
 
   @override
   Widget buildScreen(BuildContext context) => const RucksackScreen();
-}
-
-/// Der Ort „Einkaufswagen“ (AP5) als geschlossene Kachel: sichtbar, mit
-/// Schloss; Kosmo sagt beim Antippen, dass hier noch zu ist.
-class EinkaufswagenNochZuOrt extends Place {
-  const EinkaufswagenNochZuOrt();
-
-  @override
-  String get id => 'einkaufswagen';
-
-  @override
-  String get name => 'Einkaufswagen';
-
-  @override
-  String get unterzeile => 'Erst das Nötige';
-
-  /// Der Einkaufsladen (Waren-Regal) – ohne Lesen erkennbar.
-  @override
-  Widget get pictogram => const Image(
-    key: Key('einkaufswagen_piktogramm'),
-    image: AssetImage('assets/images/laden.png'),
-    width: 120,
-    height: 120,
-    fit: BoxFit.contain,
-    filterQuality: FilterQuality.medium,
-  );
-
-  @override
-  bool get nochZu => true;
-
-  @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
-}
-
-/// Der Ort „Kosmo hat Hunger“ (AP6) als geschlossene Kachel: sichtbar, mit
-/// Schloss; Kosmo sagt beim Antippen, dass hier noch zu ist.
-class KosmoHungerNochZuOrt extends Place {
-  const KosmoHungerNochZuOrt();
-
-  @override
-  String get id => 'kosmoHunger';
-
-  @override
-  String get name => 'Kosmo hat Hunger';
-
-  @override
-  String get unterzeile => 'Brot oder Bonbon?';
-
-  /// Kosmo mit einem Apfel – ohne Lesen erkennbar.
-  @override
-  Widget get pictogram => const Row(
-    key: Key('kosmoHunger_piktogramm'),
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Image(
-        image: AssetImage('assets/images/kosmo.png'),
-        width: 88,
-        height: 88,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-      ),
-      SizedBox(width: AppSpacing.s4),
-      Image(
-        image: AssetImage('assets/images/apfel.png'),
-        width: 64,
-        height: 64,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-      ),
-    ],
-  );
-
-  @override
-  bool get nochZu => true;
-
-  @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Ein Bild aus `assets/images/` in der Kantenlänge [groesse] – der gemeinsame

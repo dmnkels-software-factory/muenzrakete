@@ -281,6 +281,29 @@ class KosmoTexte {
   static String rucksackAnleitung(String ausflugAnsage) =>
       '$ausflugAnsage $rucksackAnleitungSuffix';
 
+  /// Einkaufswagen auf Brauchwas (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP5): Kosmo erklärt den Einkauf (Vorlage des Konzept-
+  /// Entwurfs: „Kauf erst das, was du wirklich brauchst. Pass auf dein Geld
+  /// auf!“), begleitet das Einlegen und Zurücklegen und bewertet die Kasse –
+  /// jeder Satz kurz genug für die vier Zeilen der Seitenpalte auf dem Fire
+  /// HD 10, ohne Vorwurf. Der Zettel zeigt ohne Worte, was nötig ist; Kosmo
+  /// sagt es bei einem Wunsch ([einkaufswagenWunsch]) und wenn das Geld
+  /// nicht reicht ([einkaufswagenZuTeuer]).
+  static const String einkaufswagenAnleitung =
+      'Willkommen im Laden! Kauf erst das auf dem Zettel und pass auf dein Geld auf!';
+  static const String einkaufswagenRein =
+      'Gut! Das steht auf dem Zettel.';
+  static const String einkaufswagenWunsch =
+      'Das ist ein Wunsch – das steht nicht auf dem Zettel.';
+  static const String einkaufswagenZuTeuer =
+      'Das Geld reicht nicht! Lege etwas zurück.';
+  static const String einkaufswagenZurueck =
+      'Wieder im Regal! Jetzt passt es wieder.';
+  static const String einkaufswagenFehltNoch =
+      'Da fehlt noch etwas vom Zettel! Schau nach.';
+  static const String einkaufswagenFertig =
+      'Juhu! Alles vom Zettel ist im Wagen – und das Geld reicht!';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

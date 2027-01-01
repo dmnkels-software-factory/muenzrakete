@@ -231,7 +231,7 @@ void main() {
   }
 
   testWidgets(
-    'Brauchwas betreten: Kind mit geschafftem Wunschmond tippt den Planeten an – Kosmo stellt ihn per Sprachausgabe vor, drei Orte als Kacheln mit verschiedenen Bildern, Rucksack offen, Einkaufswagen und Kosmo hat Hunger mit Schloss; ein Tipp darauf sagt Kosmo „noch zu“ und bleibt auf dem Brauchwas (AK1, AK2)',
+    'Brauchwas betreten: Kind mit geschafftem Wunschmond tippt den Planeten an – Kosmo stellt ihn per Sprachausgabe vor, drei Orte als Kacheln mit verschiedenen Bildern, Rucksack und Einkaufswagen offen (seit AP5), Kosmo hat Hunger mit Schloss; ein Tipp darauf sagt Kosmo „noch zu“ und bleibt auf dem Brauchwas (AK1, AK2)',
     (tester) async {
       final waechter = LayoutWaechter();
       addTearDown(waechter.stoppen);
@@ -293,16 +293,24 @@ void main() {
         findsNothing,
         reason: '$wo: Der Rucksack ist offen – kein Schloss.',
       );
-      for (final ort in const ['einkaufswagen', 'kosmoHunger']) {
+      for (final ort in const ['rucksack', 'einkaufswagen']) {
         expect(
           find.descendant(
             of: find.byKey(Key('ort_karte_$ort')),
             matching: find.byKey(const Key('ort_schloss')),
           ),
-          findsOneWidget,
-          reason: '$wo: „$ort“ kommt erst später – Schloss erkennbar.',
+          findsNothing,
+          reason: '$wo: „$ort“ ist offen – kein Schloss.',
         );
       }
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('ort_karte_kosmoHunger')),
+          matching: find.byKey(const Key('ort_schloss')),
+        ),
+        findsOneWidget,
+        reason: '$wo: „kosmoHunger“ kommt erst später – Schloss erkennbar.',
+      );
       pruefeKeineUeberlappung(tester, interaktiv: {
         'Rucksack': find.byKey(const Key('ort_karte_rucksack')),
         'Einkaufswagen': find.byKey(const Key('ort_karte_einkaufswagen')),
@@ -311,11 +319,11 @@ void main() {
       });
 
       // Ein Tipp auf einen noch zu gehenden Ort: Kosmo sagt es, die Welt bleibt.
-      await tippen(tester, find.byKey(const Key('ort_karte_einkaufswagen')));
+      await tippen(tester, find.byKey(const Key('ort_karte_kosmoHunger')));
       expect(
         sprache.aufrufe.last,
         KosmoTexte.ortNochZu,
-        reason: '$wo: Kosmo sagt, dass der Einkaufswagen noch zu ist.',
+        reason: '$wo: Kosmo sagt, dass Kosmo hat Hunger noch zu ist.',
       );
       expect(
         find.text('Brauchwas'),
@@ -488,11 +496,11 @@ void main() {
         );
         expect(
           find.descendant(
-            of: find.byKey(const Key('ort_karte_einkaufswagen')),
+            of: find.byKey(const Key('ort_karte_kosmoHunger')),
             matching: find.byKey(const Key('ort_schloss')),
           ),
           findsOneWidget,
-          reason: '$wo, Weiter: Die anderen Orte bleiben noch zu.',
+          reason: '$wo, Weiter: Kosmo hat Hunger bleibt noch zu.',
         );
         waechter.pruefen();
       },

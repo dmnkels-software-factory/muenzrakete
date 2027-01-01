@@ -11,7 +11,11 @@
 // `sandalen.png`, `badehose.png`, `jacke.png`, `muetze.png`,
 // `regenschirm.png`, `gummistiefel.png`; Ball, Kuscheltier, Buch und Apfel
 // nutzen die vorhandenen Bilder `ball.png`, `teddy.png`, `buch.png`,
-// `apfel.png`) – wie tools/gen_welt2_bilder.dart mit eigenem PNG-Encoder
+// `apfel.png`); für den Einkaufswagen (AP5): der Wagen (`einkaufswagen.png`)
+// und die Waren des Regals (`brot.png`, `milch.png`, `kaese.png`,
+// `banane.png`, `tomate.png`, `eier.png`, `saft.png`, `bonbon.png`,
+// `schokolade.png`, `keks.png`; Apfel, Ball und Eis nutzen die vorhandenen
+// Bilder) – wie tools/gen_welt2_bilder.dart mit eigenem PNG-Encoder
 // (CRC32 + zlib aus dart:io), ohne Paket-Abhängigkeit. In der App wird
 // nichts im Code gezeichnet (Issue „Eigene Symbole statt Material-Icons und
 // keine Zeichnungen im Code“): Die Formen entstehen hier, die App lädt die
@@ -473,6 +477,203 @@ Float32List _ausflugRegen() {
   return l.bild;
 }
 
+// ---------- Einkaufswagen (AP5) ----------
+
+const _braun = Farbe(190, 125, 60);
+const _dunkelbraun = Farbe(115, 70, 30);
+const _weiss = Farbe(255, 255, 255);
+const _rosa = Farbe(255, 140, 185);
+const _metall = Farbe(165, 175, 195);
+const _kaeseGelb = Farbe(255, 220, 90);
+
+/// Einkaufswagen: roter Korb mit Gitter, Griff, zwei Rädern; Münze und Apfel
+/// schauen heraus.
+Float32List _einkaufswagen() {
+  final l = _Leinwand();
+  // Das Vordergut über dem Korbrand: eine Münze und ein Apfel.
+  l.mitKontur(_kr(112, 98, 26), _gelb);
+  l.form(_kreisForm(112, 98, 14), _orange);
+  l.mitKontur(_kr(176, 92, 22), _rot);
+  l.form(_strichForm((176, 72), (182, 58), 6), _dunkelgruen);
+  // Griff und Verbindung zum Korb.
+  l.form(_strichForm((16, 64), (70, 64), 16), _kontur);
+  l.form(_strichForm((16, 64), (70, 64), 8), _metall);
+  l.form(_strichForm((66, 64), (92, 100), 14), _kontur);
+  l.form(_strichForm((66, 64), (92, 100), 6), _metall);
+  // Korb mit Gitter.
+  l.form((x, y) => _rr(56, 96, 236, 190, 18)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(56, 96, 236, 190, 18)(x, y, 0), _rot);
+  l.form(_strichForm((116, 104), (116, 182), 6), _dunkelrot);
+  l.form(_strichForm((176, 104), (176, 182), 6), _dunkelrot);
+  l.form(_strichForm((64, 144), (228, 144), 6), _dunkelrot);
+  l.formFlaeche(_rr(60, 100, 232, 112, 6), const Farbe(255, 255, 255, 0.35));
+  // Räder.
+  for (final cx in [96.0, 196.0]) {
+    l.form((x, y) => _kr(cx, 212, 20)(x, y, 5), _kontur);
+    l.form((x, y) => _kr(cx, 212, 20)(x, y, 0), _steinDunkel);
+    l.form(_kreisForm(cx, 212, 8), _metall);
+  }
+  return l.bild;
+}
+
+/// Brot: ein Laib in Braun mit hellerem Oberteil und drei Einschnitten.
+Float32List _brot() {
+  final l = _Leinwand();
+  l.form((x, y) => _rr(36, 96, 220, 212, 58)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(36, 96, 220, 212, 58)(x, y, 0), _braun);
+  l.form((x, y) => _oberhalb(_rr(36, 96, 220, 212, 58), 150)(x, y, 0), _sand);
+  for (final dx in [-36.0, 0.0, 36.0]) {
+    l.form(_strichForm((128 + dx - 10, 112), (128 + dx + 10, 140), 7), _dunkelbraun);
+  }
+  return l.bild;
+}
+
+/// Milch: weißer Karton mit blauem Band und blauem Deckel.
+Float32List _milch() {
+  final l = _Leinwand();
+  // Dach.
+  l.form((x, y) => _dr((84, 66), (172, 66), (128, 20))(x, y, 5), _kontur);
+  l.form((x, y) => _dr((84, 66), (172, 66), (128, 20))(x, y, 0), _weiss);
+  // Karton.
+  l.form((x, y) => _rr(84, 62, 172, 226, 10)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(84, 62, 172, 226, 10)(x, y, 0), _weiss);
+  l.formFlaeche(_rr(84, 134, 172, 176, 0), _blau);
+  l.form(_kreisForm(128, 155, 12), _weiss);
+  l.form(_strichForm((98, 80), (98, 214), 6), _glanz);
+  return l.bild;
+}
+
+/// Käse: ein gelb Keil mit Löchern.
+Float32List _kaese() {
+  final l = _Leinwand();
+  l.form((x, y) => _dr((40, 206), (220, 206), (220, 66))(x, y, 5), _kontur);
+  l.form((x, y) => _dr((40, 206), (220, 206), (220, 66))(x, y, 0), _kaeseGelb);
+  l.formFlaeche(_rr(44, 186, 216, 202, 6), const Farbe(0, 0, 0, 0.12));
+  for (final (cx, cy, r) in const [
+    (120.0, 160.0, 14.0),
+    (172.0, 120.0, 11.0),
+    (180.0, 170.0, 9.0),
+    (150.0, 188.0, 7.0),
+  ]) {
+    l.form(_kreisForm(cx, cy, r), _orange);
+  }
+  return l.bild;
+}
+
+/// Banane: ein gelber Bogen (in der Mitte dicker als an den Enden) mit
+/// braunen Enden.
+Float32List _banane() {
+  final l = _Leinwand();
+  // Punkte entlang eines Kreibogens (Mitte oben, öffnet nach oben), als
+  // Striche verbunden – die Breite wächst zur Mitte hin.
+  final punkte = <(double, double)>[
+    for (var i = 0; i <= 12; i++)
+      (
+        128 + 108 * math.cos(math.pi * (0.19 + 0.62 * i / 12)),
+        34 + 108 * math.sin(math.pi * (0.19 + 0.62 * i / 12)),
+      ),
+  ];
+  double breite(int i) => 22 + 24 * math.sin(math.pi * i / 12);
+  for (var i = 0; i < punkte.length - 1; i++) {
+    l.form(
+      _strichForm(punkte[i], punkte[i + 1], breite(i) + 12),
+      _kontur,
+    );
+  }
+  for (var i = 0; i < punkte.length - 1; i++) {
+    l.form(_strichForm(punkte[i], punkte[i + 1], breite(i)), _gelb);
+  }
+  l.form(_kreisForm(punkte.first.$1, punkte.first.$2, 13), _dunkelbraun);
+  l.form(_kreisForm(punkte.last.$1, punkte.last.$2, 11), _dunkelbraun);
+  return l.bild;
+}
+
+/// Tomate: rote Kugel mit grünem Stiel und Glanz.
+Float32List _tomate() {
+  final l = _Leinwand();
+  l.mitKontur(_kr(128, 148, 76), _rot);
+  l.form(_strichForm((128, 72), (128, 46), 8), _dunkelgruen);
+  for (final (a, b) in const [
+    ((128.0, 84.0), (84.0, 68.0)),
+    ((128.0, 84.0), (172.0, 68.0)),
+    ((128.0, 84.0), (102.0, 100.0)),
+    ((128.0, 84.0), (154.0, 100.0)),
+  ]) {
+    l.form(_strichForm(a, b, 16), _gruen);
+  }
+  l.form(_strichForm((92, 108), (104, 92), 10), _glanz);
+  return l.bild;
+}
+
+/// Eier: ein Karton mit drei Eiern.
+Float32List _eier() {
+  final l = _Leinwand();
+  for (final (cx, cy) in const [(84.0, 118.0), (128.0, 106.0), (172.0, 118.0)]) {
+    l.form((x, y) => _el(cx, cy, 24, 32)(x, y, 5), _kontur);
+    l.form((x, y) => _el(cx, cy, 24, 32)(x, y, 0), _creme);
+  }
+  l.form((x, y) => _rr(36, 126, 220, 212, 16)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(36, 126, 220, 212, 16)(x, y, 0), _sand);
+  l.formFlaeche(_rr(36, 126, 220, 150, 8), const Farbe(0, 0, 0, 0.12));
+  l.formFlaeche(_rr(56, 166, 240, 178, 4), _braun);
+  return l.bild;
+}
+
+/// Saft: orangeflasche mit gelbem Deckel und weißem Etikett.
+Float32List _saft() {
+  final l = _Leinwand();
+  l.mitKontur(_rr(106, 54, 150, 104, 10), _orange);
+  l.mitKontur(_rr(98, 30, 158, 60, 8), _gelb);
+  l.mitKontur(_rr(84, 96, 172, 226, 24), _orange);
+  l.formFlaeche(_rr(92, 138, 164, 192, 8), _weiss);
+  l.form(_kreisForm(128, 165, 14), _gelb);
+  l.form(_strichForm((98, 112), (98, 208), 8), _glanz);
+  return l.bild;
+}
+
+/// Bonbon: rosa Bonbon mit weißem Streifen und Wickel-Spitzen.
+Float32List _bonbon() {
+  final l = _Leinwand();
+  l.form((x, y) => _dr((88, 128), (30, 96), (30, 160))(x, y, 5), _kontur);
+  l.form((x, y) => _dr((88, 128), (30, 96), (30, 160))(x, y, 0), _rosa);
+  l.form((x, y) => _dr((168, 128), (226, 96), (226, 160))(x, y, 5), _kontur);
+  l.form((x, y) => _dr((168, 128), (226, 96), (226, 160))(x, y, 0), _rosa);
+  l.mitKontur(_kr(128, 128, 48), _rosa);
+  l.form(_strichForm((100, 100), (156, 156), 10), _weiss);
+  l.form(_strichForm((94, 150), (120, 176), 8), _weiss);
+  return l.bild;
+}
+
+/// Schokolade: brauner Riegel mit dunkler Unterteilung und Eck-Etikett.
+Float32List _schokolade() {
+  final l = _Leinwand();
+  l.form((x, y) => _rr(44, 52, 212, 204, 14)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(44, 52, 212, 204, 14)(x, y, 0), _braun);
+  for (final x0 in [100.0, 156.0]) {
+    l.form(_strichForm((x0, 60), (x0, 196), 6), _dunkelbraun);
+  }
+  l.form(_strichForm((52, 128), (204, 128), 6), _dunkelbraun);
+  l.formFlaeche(_rr(160, 60, 204, 100, 6), _gelb);
+  return l.bild;
+}
+
+/// Keks: heller runder Keks mit Schokostückchen.
+Float32List _keks() {
+  final l = _Leinwand();
+  l.mitKontur(_kr(128, 128, 80), _sand);
+  for (final (cx, cy) in const [
+    (96.0, 96.0),
+    (160.0, 90.0),
+    (128.0, 140.0),
+    (176.0, 156.0),
+    (86.0, 160.0),
+  ]) {
+    l.form(_kreisForm(cx, cy, 11), _dunkelbraun);
+  }
+  l.form(_strichForm((86, 84), (110, 68), 8), _glanz);
+  return l.bild;
+}
+
 // ---------- PNG-Encoder (wie tools/gen_welt2_bilder.dart) ----------
 
 final Uint32List _crcTabelle = _crcTabelleBauen();
@@ -552,6 +753,19 @@ void main() {
     'muetze.png': _muetze(),
     'regenschirm.png': _regenschirm(),
     'gummistiefel.png': _gummistiefel(),
+    // Einkaufswagen (AP5): der Wagen und die Waren des Regals; Apfel, Ball
+    // und Eis nutzen die vorhandenen Bilder.
+    'einkaufswagen.png': _einkaufswagen(),
+    'brot.png': _brot(),
+    'milch.png': _milch(),
+    'kaese.png': _kaese(),
+    'banane.png': _banane(),
+    'tomate.png': _tomate(),
+    'eier.png': _eier(),
+    'saft.png': _saft(),
+    'bonbon.png': _bonbon(),
+    'schokolade.png': _schokolade(),
+    'keks.png': _keks(),
   };
   final ziel = Directory('assets/images')..createSync(recursive: true);
   for (final eintrag in dateien.entries) {
