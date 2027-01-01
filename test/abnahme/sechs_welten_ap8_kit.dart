@@ -9,7 +9,8 @@ import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
 
 import 'ui_kit.dart' show pruefeBedienbarkeit, sammleInteraktive;
 import 'sechs_welten_ap1_kit.dart';
-import 'sechs_welten_ap6_kit.dart' show SechsWeltenAp6Schritte;
+import 'sechs_welten_ap6_kit.dart'
+    show SechsWeltenAp6Schritte, sterneFuerFehler;
 import 'sechs_welten_ap7_kit.dart' show SechsWeltenAp7Schritte;
 import 'welten_ap5_kit.dart';
 
@@ -36,6 +37,26 @@ import 'welten_ap5_kit.dart';
 ///   [SechsWeltenAp8Schritte.teurePackung]: wo je Stück weniger Münzen
 ///   liegen – so, wie das Kind die günstigere Packung findet (Münzreihen
 ///   vergleichen, nicht rechnen).
+/// - [SechsWeltenAp8Schritte.pruefeHalbeMuenze]: die halbe Münze (Review zu
+///   PR #45, Entwurf Abschnitt 2 „50 ct als halbe Münze“): Jedes 50-ct-Stück
+///   einer Preis-Karte ist die halbe Münze – nur die rechte Hälfte der
+///   50-ct-Münze als Halbkreis, halb so breit wie ein ganzes Stück bei
+///   gleicher Höhe –, jedes andere Stück ist ganz. So sehen nicht lesende
+///   Kinder am Stückpreis „ein Stück kostet“ unmittelbar „weniger Münze“,
+///   auch im feinsten Fall 50 ct gegen 1 € (vorher: eine ganze goldene
+///   50-ct-Münze, größer als die 1-€-Münze, nur über die Farbe zu
+///   unterscheiden);
+///   [SechsWeltenAp8Schritte.feinsterFall] /
+///   [SechsWeltenAp8Schritte.halbeMuenzeFall]: ob der laufende Vergleich
+///   diesen Fall zeigt;
+///   [SechsWeltenAp8Schritte.pruefeFeinsterFall] /
+///   [SechsWeltenAp8Schritte.pruefeHalbeMuenzeFall]: die Darstellung im
+///   Vergleich – halbe Münze neben ganzem 1-€-Stück, gleich hoch, deutlich
+///   schmaler;
+///   [SechsWeltenAp8Schritte.spielenBis]: spielt Runden mit der günstigen
+///   Packung, bis ein Vergleich den gesuchten Fall zeigt (der Zufall der App
+///   lässt sich in der echten App nicht setzen – gespielt wird, bis er
+///   kommt).
 /// - [SechsWeltenAp8Schritte.stueckeIn]: die Stück-Symbole im Inhalt einer
 ///   Packung; [SechsWeltenAp8Schritte.packungWare],
 ///   [SechsWeltenAp8Schritte.packungStueckBild]: die Ware als Bild in den
@@ -144,6 +165,18 @@ const List<PackungStufeWerte> packungWerteJeStufe = [
 /// Betrags in Reihenfolge (Cent) und – ab Stufe 3 – die Ziffer daneben.
 typedef PackungPreis = ({List<int> stuecke, String? ziffer, int cent});
 
+/// Ein Geldstück, wie es das Kind in einer Preis-Karte sieht: sein Wert, ob
+/// es die halbe Münze ist ([GeldStueckWidget.halb]), sein Rechteck auf dem
+/// Bildschirm und sein Finder.
+typedef PackungStueck = ({int cent, bool halb, Rect rect, Finder finder});
+
+/// Die halbe Münze ([GeldStueckWidget.halb], Schlüssel des Beschnitts).
+const Key halbeMuenzeSchluessel = Key('muenz_haelfte');
+
+/// Das Bild der 50-ct-Münze (`assets/images/muenze_c50.png`) – Kurzname wie
+/// ihn [SechsWeltenAp6Schritte.assetNamenIn] liest.
+const String muenzC50Bild = 'muenze_c50';
+
 /// Rechenausdruck, der auf dem Bildschirm nichts zu suchen hat: das Kind
 /// vergleicht nur Bilder (Münzreihen, Stück-Symbole), es rechnet nicht.
 final RegExp rechenAusdruck = RegExp(
@@ -191,10 +224,14 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
     expect(
       kachel,
       findsOneWidget,
-      reason: '$wo: Die Kachel „Große oder kleine Packung“ steht auf dem Bildschirm.',
+      reason:
+          '$wo: Die Kachel „Große oder kleine Packung“ steht auf dem Bildschirm.',
     );
     expect(
-      find.descendant(of: kachel, matching: find.byKey(const Key('ort_schloss'))),
+      find.descendant(
+        of: kachel,
+        matching: find.byKey(const Key('ort_schloss')),
+      ),
       findsNothing,
       reason:
           '$wo: Die Kachel „Große oder kleine Packung“ ist offen – kein '
@@ -210,7 +247,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
     expect(
       find.byKey(const Key('ort_screen_packung')),
       findsOneWidget,
-      reason: '$wo: Ein Tipp auf die Kachel öffnet „Große oder kleine Packung“.',
+      reason:
+          '$wo: Ein Tipp auf die Kachel öffnet „Große oder kleine Packung“.',
     );
   }
 
@@ -250,11 +288,14 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
   /// Der Bild-Name des einzelnen Stücks vor dem Stückpreis der Packung [name]
   /// (`packung_stueckpreis_bild_<name>`) – die Zeile „ein Stück kostet“.
   String packungStueckBild(String name) {
-    final bilder = assetNamenIn(find.byKey(Key('packung_stueckpreis_bild_$name')));
+    final bilder = assetNamenIn(
+      find.byKey(Key('packung_stueckpreis_bild_$name')),
+    );
     expect(
       bilder,
       hasLength(1),
-      reason: 'Vor dem Stückpreis der $name Packung steht genau ein Stück als Bild '
+      reason:
+          'Vor dem Stückpreis der $name Packung steht genau ein Stück als Bild '
           '(gelesen: $bilder).',
     );
     return bilder.single;
@@ -277,7 +318,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
     expect(
       stuecke,
       isNotEmpty,
-      reason: '„$was“ steht als Münzen da – das Kind zählt sie, statt zu lesen.',
+      reason:
+          '„$was“ steht als Münzen da – das Kind zählt sie, statt zu lesen.',
     );
     final ziffer = find.descendant(
       of: bereich,
@@ -325,6 +367,386 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
   /// Die Packung mit dem teureren Preis je Stück (die größere Münzsumme).
   String teurePackung() => guenstigePackung() == 'gross' ? 'klein' : 'gross';
 
+  // -------------------------------------------------------------------------
+  // Die halbe Münze: 50 ct als halbe Münze (Review zu PR #45)
+  // -------------------------------------------------------------------------
+
+  /// Die Geldstücke der Preis-Karte [bereich] in Reihenfolge (`muenz_0`,
+  /// `muenz_1`, …): Wert, halbe Münze ja/nein und Rechteck auf dem
+  /// Bildschirm.
+  List<PackungStueck> stueckeInKarte(Finder bereich) {
+    final stuecke = <PackungStueck>[];
+    for (var i = 0; ; i++) {
+      final muenze = find.descendant(
+        of: bereich,
+        matching: find.byKey(Key('muenz_$i')),
+      );
+      if (muenze.evaluate().isEmpty) break;
+      final stueck = tester.widget<GeldStueckWidget>(muenze);
+      stuecke.add((
+        cent: stueck.cent,
+        halb: stueck.halb,
+        rect: tester.getRect(muenze),
+        finder: muenze,
+      ));
+    }
+    return stuecke;
+  }
+
+  /// Die Geldstücke der Stückpreis-Zeile „ein Stück kostet“ der Packung
+  /// [name] (`packung_stueckpreis_<name>`).
+  List<PackungStueck> stueckpreisStuecke(String name) =>
+      stueckeInKarte(find.byKey(Key('packung_stueckpreis_$name')));
+
+  /// Prüft das Geldstück [stueck] in der Karte „[was]“ (der Packung [name]):
+  /// Ein 50-ct-Stück ist die **halbe Münze** – [GeldStueckWidget.halb], der
+  /// Beschnitt `muenz_haelfte` ([ClipRect]) darunter, das Bild der
+  /// 50-ct-Münze in voller Größe (breiter als das Stück: beschnitten, nicht
+  /// verkleinert), das Stück etwa halb so breit wie hoch (ein ganzes Stück
+  /// ist quadratisch) –; jedes andere Stück ist ganz (kein `halb`, kein
+  /// Beschnitt, quadratisch). Das Stück liegt vollständig in seiner Karte.
+  void _pruefeStueck(
+    PackungStueck stueck, {
+    required String name,
+    required String was,
+    required String wo,
+  }) {
+    final karte = find.byKey(Key('${was}_$name'));
+    final clip = find.descendant(
+      of: stueck.finder,
+      matching: find.byKey(halbeMuenzeSchluessel),
+    );
+    final bild = assetNamenIn(stueck.finder);
+    expect(
+      _liegtIn(stueck.rect, tester.getRect(karte)),
+      isTrue,
+      reason:
+          '$wo: Das ${stueck.cent}-ct-Stück der $name Packung liegt '
+          'vollständig in seiner Karte (${stueck.rect}).',
+    );
+    if (stueck.cent == 50) {
+      expect(
+        stueck.halb,
+        isTrue,
+        reason:
+            '$wo: Das 50-ct-Stück in der $name Packung ist die halbe Münze '
+            '(Darstellung, nicht nur der Cent-Wert) – Entwurf: „50 ct als halbe '
+            'Münze“.',
+      );
+      expect(
+        clip,
+        findsOneWidget,
+        reason: '$wo: Die halbe Münze ist beschnitten (`muenz_haelfte`).',
+      );
+      expect(
+        tester.widget(clip),
+        isA<ClipRect>(),
+        reason: '$wo: Der Beschnitt der halben Münze ist ein ClipRect.',
+      );
+      expect(bild, {
+        muenzC50Bild,
+      }, reason: '$wo: Die halbe Münze zeigt das Bild der 50-ct-Münze.');
+      expect(
+        stueck.rect.width,
+        lessThan(stueck.rect.height * 0.6),
+        reason:
+            '$wo: Die halbe Münze ist etwa halb so breit wie hoch '
+            '(${stueck.rect.width} × ${stueck.rect.height} dp) – neben einem '
+            'ganzen Stück „weniger Münze“, nicht eine andere Münze.',
+      );
+      expect(
+        stueck.rect.width,
+        greaterThan(stueck.rect.height * 0.3),
+        reason:
+            '$wo: Die halbe Münze ist ein Halbkreis, kein schmaler Splitter '
+            '(${stueck.rect.width} × ${stueck.rect.height} dp).',
+      );
+      final bildRect = tester.getRect(
+        find.descendant(of: stueck.finder, matching: find.byType(Image)),
+      );
+      expect(
+        bildRect.width,
+        greaterThan(stueck.rect.width * 1.8),
+        reason:
+            '$wo: Das Bild der halben Münze (${bildRect.width} dp) ist die '
+            'ganze 50-ct-Münze in voller Größe und wird beschnitten – nicht '
+            'eine verkleinerte ganze Münze (${stueck.rect.width} dp breit).',
+      );
+      return;
+    }
+    expect(
+      stueck.halb,
+      isFalse,
+      reason:
+          '$wo: Das ${stueck.cent}-ct-Stück in der $name Packung ist ganz – '
+          'nur 50 ct sind die halbe Münze.',
+    );
+    expect(
+      clip,
+      findsNothing,
+      reason: '$wo: Das ${stueck.cent}-ct-Stück ist nicht beschnitten.',
+    );
+    expect(
+      stueck.rect.width,
+      greaterThanOrEqualTo(stueck.rect.height * 0.9),
+      reason:
+          '$wo: Das ${stueck.cent}-ct-Stück ist quadratisch wie die ganze '
+          'Münze (${stueck.rect.width} × ${stueck.rect.height} dp).',
+    );
+  }
+
+  /// Prüft beide Preis-Karten (Gesamtpreis und Stückpreis) der Packung [name]
+  /// auf die halbe Münze: jedes 50-ct-Stück halb, jedes andere ganz.
+  void pruefeHalbeMuenze(String name, {required String wo}) {
+    for (final was in ['packung_preis', 'packung_stueckpreis']) {
+      final bereich = find.byKey(Key('${was}_$name'));
+      expect(
+        bereich,
+        findsOneWidget,
+        reason: '$wo: Die Karte „${was}_$name“ steht auf dem Bildschirm.',
+      );
+      final stuecke = stueckeInKarte(bereich);
+      expect(
+        stuecke,
+        isNotEmpty,
+        reason: '$wo: In der Karte „${was}_$name“ liegen Münzen.',
+      );
+      for (final stueck in stuecke) {
+        _pruefeStueck(stueck, name: name, was: was, wo: wo);
+      }
+    }
+  }
+
+  /// Ist der laufende Vergleich der **feinste Fall** der Stufe – ein Stück
+  /// kostet in der einen Packung genau 50 ct (die halbe Münze) und in der
+  /// anderen genau 1 € (ein ganzes 1-€-Stück), ohne weitere Stücke in den
+  /// Stückpreis-Zeilen? Mit der ganzen 50-ct-Münze zeigten beide Zeilen je
+  /// genau eine ganze Münze (Review zu PR #45).
+  bool feinsterFall() {
+    final gross = stueckpreisStuecke('gross');
+    final klein = stueckpreisStuecke('klein');
+    if (gross.length != 1 || klein.length != 1) return false;
+    return {gross.single.cent, klein.single.cent}.containsAll(const [50, 100]);
+  }
+
+  /// Zeigt der laufende Vergleich die halbe Münze **neben einem ganzen
+  /// 1-€-Stück** – in den Stückpreis-Zeilen je mindestens ein 50-ct-Stück
+  /// (die halbe Münze) und ein 1-€-Stück (ganz)?
+  bool halbeMuenzeFall() {
+    final stuecke = [
+      ...stueckpreisStuecke('gross'),
+      ...stueckpreisStuecke('klein'),
+    ];
+    return stuecke.any((s) => s.cent == 50) &&
+        stuecke.any((s) => s.cent == 100);
+  }
+
+  /// Prüft die Darstellung im feinsten Fall ([feinsterFall]): Die günstige
+  /// Packung zeigt in der Zeile „ein Stück kostet“ genau die halbe Münze
+  /// (50 ct), die teure genau ein ganzes 1-€-Stück; beide gleich hoch, die
+  /// halbe deutlich schmaler (etwa die Hälfte); beide vollständig in ihrer
+  /// Karte. Liefert die Namen der günstigen (halben) und der teuren (ganzen)
+  /// Packung.
+  ({String halbe, String ganze}) pruefeFeinsterFall({required String wo}) {
+    expect(
+      feinsterFall(),
+      isTrue,
+      reason:
+          '$wo: Der laufende Vergleich ist der feinste Fall – ein Stück '
+          'kostet 50 ct gegen 1 € (gelesen: ${stueckpreisStuecke('gross').map((s) => s.cent)} / '
+          '${stueckpreisStuecke('klein').map((s) => s.cent)}).',
+    );
+    final halbeName = guenstigePackung();
+    final ganzeName = teurePackung();
+    final halbe = stueckpreisStuecke(halbeName).single;
+    final ganze = stueckpreisStuecke(ganzeName).single;
+    expect(
+      halbe.cent,
+      50,
+      reason: '$wo: Die günstige Packung kostet je Stück 50 ct.',
+    );
+    expect(
+      ganze.cent,
+      100,
+      reason: '$wo: Die teure Packung kostet je Stück 1 €.',
+    );
+    _pruefeStueck(halbe, name: halbeName, was: 'packung_stueckpreis', wo: wo);
+    _pruefeStueck(ganze, name: ganzeName, was: 'packung_stueckpreis', wo: wo);
+    expect(
+      halbe.rect.height,
+      ganze.rect.height,
+      reason:
+          '$wo: Die halbe Münze ist so hoch wie das ganze 1-€-Stück – die '
+          'Stückpreis-Zeilen stehen in einer Höhe '
+          '(${halbe.rect.height} vs. ${ganze.rect.height} dp).',
+    );
+    expect(
+      halbe.rect.width,
+      lessThan(ganze.rect.width * 0.6),
+      reason:
+          '$wo: Die halbe Münze (${halbe.rect.width} dp) ist deutlich schmaler '
+          'als das 1-€-Stück (${ganze.rect.width} dp) – „weniger Münze“ ohne '
+          'Lesen, nicht nur eine andere Münzfarbe.',
+    );
+    expect(
+      halbe.rect.width,
+      greaterThan(ganze.rect.width * 0.35),
+      reason:
+          '$wo: Die halbe Münze (${halbe.rect.width} dp) ist etwa die Hälfte '
+          'des 1-€-Stücks (${ganze.rect.width} dp) – kein schmaler Splitter.',
+    );
+    expect(
+      (halbe.rect.center.dy - ganze.rect.center.dy).abs(),
+      lessThan(ganze.rect.height),
+      reason:
+          '$wo: Halbe Münze und ganzes Stück stehen nebeneinander auf einer '
+          'Höhe – das Kind vergleicht sie auf einen Blick.',
+    );
+    return (halbe: halbeName, ganze: ganzeName);
+  }
+
+  /// Prüft die Darstellung, wenn die halbe Münze neben einem ganzen 1-€-Stück
+  /// steht ([halbeMuenzeFall]): Jedes 50-ct-Stück der Stückpreis-Zeilen ist
+  /// halb (und schmaler als jedes ganze 1-€-Stück, gleiche Höhe), jedes
+  /// 1-€-Stück ganz; alle Stücke beider Zeilen nach der Regel geprüft.
+  void pruefeHalbeMuenzeFall({required String wo}) {
+    expect(
+      halbeMuenzeFall(),
+      isTrue,
+      reason:
+          '$wo: Der laufende Vergleich zeigt die halbe Münze neben einem '
+          'ganzen 1-€-Stück (gelesen: '
+          '${stueckpreisStuecke('gross').map((s) => s.cent)} / '
+          '${stueckpreisStuecke('klein').map((s) => s.cent)}).',
+    );
+    for (final n in packungsNamen) {
+      pruefeHalbeMuenze(n, wo: wo);
+    }
+    final halbe = [
+      for (final n in packungsNamen)
+        ...stueckpreisStuecke(n).where((s) => s.cent == 50),
+    ];
+    final ganze = [
+      for (final n in packungsNamen)
+        ...stueckpreisStuecke(n).where((s) => s.cent == 100),
+    ];
+    expect(halbe, isNotEmpty, reason: '$wo: Ein 50-ct-Stück steht da.');
+    expect(ganze, isNotEmpty, reason: '$wo: Ein 1-€-Stück steht da.');
+    for (final h in halbe) {
+      for (final g in ganze) {
+        expect(
+          h.rect.height,
+          g.rect.height,
+          reason:
+              '$wo: Die halbe Münze ist so hoch wie das 1-€-Stück '
+              '(${h.rect.height} vs. ${g.rect.height} dp).',
+        );
+        expect(
+          h.rect.width,
+          lessThan(g.rect.width * 0.6),
+          reason:
+              '$wo: Die halbe Münze (${h.rect.width} dp) ist deutlich schmaler '
+              'als das 1-€-Stück (${g.rect.width} dp) – „weniger Münze“.',
+        );
+      }
+    }
+  }
+
+  /// Prüft die Bild-Demo neben Kosmo (`packung_demo`, im Intro und nach
+  /// „Nochmal“): Stück → 1,50 € als 1-€-Stück und halbe Münze → 1 € als
+  /// 1-€-Stück → Stern – die halbe Münze schmaler als die 1-€-Stücke daneben,
+  /// gleich hoch.
+  void pruefeDemoHalbeMuenze({required String wo}) {
+    final demo = find.byKey(const Key('packung_demo'));
+    expect(
+      demo,
+      findsOneWidget,
+      reason: '$wo: Die Bild-Demo steht neben Kosmo.',
+    );
+    final elemente = find
+        .descendant(of: demo, matching: find.byType(GeldStueckWidget))
+        .evaluate()
+        .toList();
+    final stuecke = [for (final e in elemente) e.widget as GeldStueckWidget];
+    expect(
+      [for (final s in stuecke) s.cent],
+      [100, 50, 100],
+      reason: '$wo: Die Demo zeigt Stück → 1 € und halbe Münze → 1 € → Stern.',
+    );
+    expect(
+      [for (final s in stuecke) s.halb],
+      [false, true, false],
+      reason: '$wo: In der Demo ist nur das 50-ct-Stück die halbe Münze.',
+    );
+    final rechtecke = [
+      for (final e in elemente)
+        tester.getRect(find.byElementPredicate((x) => identical(x, e))),
+    ];
+    final halbe = rechtecke[1];
+    for (final ganze in [rechtecke[0], rechtecke[2]]) {
+      expect(
+        halbe.height,
+        ganze.height,
+        reason:
+            '$wo: In der Demo ist die halbe Münze so hoch wie ein 1-€-Stück.',
+      );
+      expect(
+        halbe.width,
+        lessThan(ganze.width * 0.6),
+        reason:
+            '$wo: In der Demo ist die halbe Münze (${halbe.width} dp) '
+            'schmaler als das 1-€-Stück (${ganze.width} dp).',
+      );
+    }
+  }
+
+  /// Spielt Runden mit der günstigen Packung weiter, bis der laufende Vergleich
+  /// [bedingung] erfüllt (gelesen vom Bildschirm) – höchstens [runden] Runden;
+  /// jeder gespielte Vergleich nach den Werten der Stufe geprüft. Liefert die
+  /// Nummer (1-basiert) des Vergleichs, in dem [bedingung] zutrifft; das
+  /// Spiel steht dann in diesem Vergleich, beide Packungen wählbar, und der
+  /// Aufrufer spielt ihn weiter (Fehlversuch, richtige Wahl …). Findet sich
+  /// der Fall in [runden] Runden nicht, scheitert der Test mit [was].
+  Future<int> spielenBis(
+    bool Function() bedingung, {
+    required PackungStufeWerte stufe,
+    required String satzIntro,
+    required String was,
+    required String wo,
+    int runden = 15,
+  }) async {
+    for (var runde = 1; runde <= runden; runde++) {
+      final woRunde = '$wo (Runde $runde)';
+      for (var vergleich = 1; vergleich <= stufe.vergleiche; vergleich++) {
+        if (bedingung()) {
+          expect(
+            packungsWaehlbar('gross') && packungsWaehlbar('klein'),
+            isTrue,
+            reason: '$woRunde: Vergleich $vergleich steht zum Spielen bereit.',
+          );
+          return vergleich;
+        }
+        pruefePackungVergleich(stufe, wo: '$woRunde, Vergleich $vergleich');
+        await packungRichtigTippen(
+          vergleich: vergleich,
+          wo: '$woRunde, Vergleich $vergleich',
+        );
+        await packungWeiterTippen(
+          vergleich: vergleich,
+          vergleiche: stufe.vergleiche,
+          sterne: sterneFuerFehler(0),
+          wo: '$woRunde, Vergleich $vergleich',
+        );
+      }
+      await packungNochmalTippen(
+        vergleiche: stufe.vergleiche,
+        satzIntro: satzIntro,
+        wo: '$woRunde, Nochmal',
+      );
+    }
+    fail('$wo: In $runden Runden zeigte kein Vergleich $was.');
+  }
+
   /// Zeigt die Packung [name] den Stern der richtigen Wahl
   /// (`packung_stern_<name>`)?
   bool sternAufPackung(String name) => sichtbar('packung_stern_$name');
@@ -332,8 +754,7 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
   /// Lässt sich die Packung [name] gerade antippen (im Spiel, bevor der
   /// Vergleich gelöst ist – die Tippfläche), oder steht sie nur da (Intro,
   /// nach der richtigen Wahl)?
-  bool packungsWaehlbar(String name) =>
-      tester.widget(packung(name)) is InkWell;
+  bool packungsWaehlbar(String name) => tester.widget(packung(name)) is InkWell;
 
   /// Trägt die Stückpreis-Karte der Packung [name]
   /// (`packung_stueckpreis_<name>`) den goldenen Rand? Nach einem Fehlversuch
@@ -520,7 +941,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
       expect(
         stueckpreisAn(n).stuecke,
         stueckpreisDavor[n],
-        reason: '$wo: Der Stückpreis der $n Packung ist unverändert – derselbe Vergleich.',
+        reason:
+            '$wo: Der Stückpreis der $n Packung ist unverändert – derselbe Vergleich.',
       );
       expect(
         sternAufPackung(n),
@@ -530,7 +952,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
       expect(
         packungsWaehlbar(n),
         isTrue,
-        reason: '$wo: Die $n Packung bleibt wählbar – das Kind versucht es noch einmal.',
+        reason:
+            '$wo: Die $n Packung bleibt wählbar – das Kind versucht es noch einmal.',
       );
     }
     expect(
@@ -541,7 +964,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
     expect(
       packungFortschrittVoll(),
       vollDavor,
-      reason: '$wo: Der Fortschritts-Chip zählt den Fehlversuch nicht als gelöst.',
+      reason:
+          '$wo: Der Fortschritts-Chip zählt den Fehlversuch nicht als gelöst.',
     );
     expect(
       sichtbar('packung_weiter'),
@@ -632,12 +1056,14 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
       expect(
         packungsWaehlbar(n),
         isFalse,
-        reason: '$wo: Die $n Packung lässt sich nach der Lösung nicht mehr antippen.',
+        reason:
+            '$wo: Die $n Packung lässt sich nach der Lösung nicht mehr antippen.',
       );
       expect(
         stueckpreisHervorgehoben(n),
         isFalse,
-        reason: '$wo: Die Stückpreis-Karte der $n Packung ist nicht mehr hervorgehoben.',
+        reason:
+            '$wo: Die Stückpreis-Karte der $n Packung ist nicht mehr hervorgehoben.',
       );
     }
     pruefeKosmoSpricht(zuvor, wo: wo);
@@ -708,7 +1134,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
       expect(
         gesprochen.length,
         zuvor,
-        reason: '$wo: Der nächste Vergleich hat keinen eigenen Satz – Kosmo schweigt.',
+        reason:
+            '$wo: Der nächste Vergleich hat keinen eigenen Satz – Kosmo schweigt.',
       );
       final neueWare = packungWareImFach(vergleich);
       expect(
@@ -722,23 +1149,27 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
         expect(
           packungWare(n),
           {neueWare},
-          reason: '$wo: In der $n Packung liegt die neue Ware als Stück-Symbole – '
+          reason:
+              '$wo: In der $n Packung liegt die neue Ware als Stück-Symbole – '
               'in beiden Packungen dieselbe.',
         );
         expect(
           packungStueckBild(n),
           neueWare,
-          reason: '$wo: Vor dem Stückpreis der $n Packung steht die neue Ware als Bild.',
+          reason:
+              '$wo: Vor dem Stückpreis der $n Packung steht die neue Ware als Bild.',
         );
         expect(
           sternAufPackung(n),
           isFalse,
-          reason: '$wo: Kein Stern auf der $n Packung – der neue Vergleich ist offen.',
+          reason:
+              '$wo: Kein Stern auf der $n Packung – der neue Vergleich ist offen.',
         );
         expect(
           stueckpreisHervorgehoben(n),
           isFalse,
-          reason: '$wo: Die Stückpreis-Karte der $n Packung ist nicht mehr hervorgehoben.',
+          reason:
+              '$wo: Die Stückpreis-Karte der $n Packung ist nicht mehr hervorgehoben.',
         );
         expect(
           packungsWaehlbar(n),
@@ -774,7 +1205,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
       expect(
         sichtbar('belohnung'),
         isFalse,
-        reason: '$wo: Noch keine Belohnung – Vergleich ${vergleich + 1} von $vergleiche.',
+        reason:
+            '$wo: Noch keine Belohnung – Vergleich ${vergleich + 1} von $vergleiche.',
       );
       return;
     }
@@ -874,7 +1306,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
       expect(
         stueckpreisHervorgehoben(n),
         isFalse,
-        reason: '$wo: Die Stückpreis-Karte der $n Packung ist nicht hervorgehoben.',
+        reason:
+            '$wo: Die Stückpreis-Karte der $n Packung ist nicht hervorgehoben.',
       );
       expect(
         packungsWaehlbar(n),
@@ -919,6 +1352,11 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
     final stueck = {for (final n in packungsNamen) n: stueckpreisAn(n)};
     final gesamt = {for (final n in packungsNamen) n: gesamtpreisAn(n)};
     final stuecke = {for (final n in packungsNamen) n: stueckeIn(n)};
+    // Die halbe Münze (Review zu PR #45): jedes 50-ct-Stück der vier
+    // Preis-Karten halb, jedes andere ganz – in jedem Vergleich.
+    for (final n in packungsNamen) {
+      pruefeHalbeMuenze(n, wo: wo);
+    }
     expect(
       stuecke['gross'],
       greaterThan(stuecke['klein']!),
@@ -1031,7 +1469,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
     expect(
       gross,
       isNot(klein),
-      reason: '$wo: Die beiden Packungen kosten je Stück verschiedenes ($gross / $klein).',
+      reason:
+          '$wo: Die beiden Packungen kosten je Stück verschiedenes ($gross / $klein).',
     );
     expect(
       (gross - klein).abs(),
@@ -1088,7 +1527,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
       expect(
         knopfTraegtBild(schluessel),
         isTrue,
-        reason: '$wo: Der Knopf „$schluessel“ trägt ein Bild – ohne Lesen erkennbar.',
+        reason:
+            '$wo: Der Knopf „$schluessel“ trägt ein Bild – ohne Lesen erkennbar.',
       );
     }
     expect(knoepfe, greaterThan(0), reason: '$wo: Es steht ein Knopf da.');
@@ -1178,9 +1618,12 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
     );
     for (var i = 0; i < packungFortschrittSterne(); i++) {
       expect(
-        tester.widget<SymbolBild>(find.byKey(Key('packung_fortschritt_$i'))).symbol,
+        tester
+            .widget<SymbolBild>(find.byKey(Key('packung_fortschritt_$i')))
+            .symbol,
         anyOf(Symbol.stern, Symbol.sternLeer),
-        reason: '$wo: Der Fortschritts-Chip zeigt im Fach $i einen Stern – voll '
+        reason:
+            '$wo: Der Fortschritts-Chip zeigt im Fach $i einen Stern – voll '
             'oder leer, ohne Text.',
       );
     }
@@ -1193,7 +1636,8 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
       expect(
         find.descendant(of: bereich, matching: find.byType(Text)),
         findsNothing,
-        reason: '$wo: „$schluessel“ kommt ohne Text aus – nur Bilder und Symbole.',
+        reason:
+            '$wo: „$schluessel“ kommt ohne Text aus – nur Bilder und Symbole.',
       );
     }
     final demo = find.byKey(const Key('packung_demo'));
@@ -1211,8 +1655,10 @@ extension SechsWeltenAp8Schritte on Ap5Lauf {
           ),
         ),
         findsWidgets,
-        reason: '$wo: Die Bild-Demo zeigt Bilder (Stück → teurer → billiger → Stern).',
+        reason:
+            '$wo: Die Bild-Demo zeigt Bilder (Stück → teurer → billiger → Stern).',
       );
+      pruefeDemoHalbeMuenze(wo: wo);
     }
     // Kein Rechenausdruck auf dem ganzen Bildschirm (auch Kosmos Satz und die
     // Knöpfe nicht): Das Kind vergleicht nur Bilder.
