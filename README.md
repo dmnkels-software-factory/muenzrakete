@@ -881,15 +881,32 @@ lib/
                                 `RennenWerte.raketeMassstab` (Rakete wächst um
                                 15 % je gespartem Euro); die Wunschliste-Werte
                                 (AP3) kommen dazu, wenn das Paket gebaut wird
-    spiele/welt3_schwierigkeit.dart  Schwierigkeit des Rucksack-Packens auf
-                                dem Brauchwas nach Alter (Issue „Sechs neue
-                                Welten“, AP4): `RucksackWerte` je Altersstufe
-                                (4/6/8 Gegenstände, davon 2/3/4 nötig) und
-                                `EinkaufswagenWerte` je Altersstufe (AP5:
-                                5/8/12 € Budget, 4/6/8 Artikel, davon 3/4/5
-                                auf dem Zettel); die Werte von Kosmo hat
-                                Hunger (AP6) kommen dazu, wenn das Paket
-                                gebaut wird
+    spiele/welt3_schwierigkeit.dart  Schwierigkeit der Minispiele des
+                                Brauchwas nach Alter (Issue „Sechs neue
+                                Welten“, AP4 bis AP6): `RucksackWerte` je
+                                Altersstufe (4/6/8 Gegenstände, davon 2/3/4
+                                nötig), `EinkaufswagenWerte` je Altersstufe
+                                (AP5: 5/8/12 € Budget, 4/6/8 Artikel, davon
+                                3/4/5 auf dem Zettel) und `KosmoHungerWerte`
+                                je Altersstufe (AP6: 3/4/4 Runden, 2/2/3
+                                Teller, davon 1/1/2 gesund)
+    spiele/kosmo_hunger_logik.dart
+                                Zustand und Regeln von Kosmo hat Hunger (AP6):
+                                `KosmoHungerZustand` (ChangeNotifier; Phasen
+                                intro, spielen, geschafft) – Vorrat an zwei
+                                gesunden Tellern (Brot, Apfel) und zwei
+                                Süßigkeiten (Bonbon, Schokolade,
+                                `KosmoHungerVorrat`); je Runde per
+                                injiziertem Random so viele gesunde und süße
+                                Teller, wie die Stufe verlangt, gemischt;
+                                `waehlen` (gesund → Kosmo froh; süß → erst
+                                froh, Teil 1, dann `folgeTeil2` Zahnweh, ein
+                                Fehlversuch), `weiter` (nächste Runde oder
+                                nach der letzten Runde geschafft mit Sternen
+                                nach Fehlversuchen), Stimmungs-Reihe
+                                (`stimmungen`) und `endStimmung`, „Nochmal“;
+                                Werte in `KosmoHungerWerte`
+                                (welt3_schwierigkeit)
     spiele/einkaufswagen_logik.dart
                                 Zustand und Regeln des Einkaufswagens (AP5):
                                 `EinkaufswagenZustand` (ChangeNotifier; Phasen
@@ -1306,11 +1323,20 @@ lib/
                                 „Ausgeben“ / „Nochmal“; Erfolg über
                                 `gibBelohnung`
     screens/places/brauchwas/    Orte des Brauchwas (Welt 3, Issue „Sechs
-                                neue Welten“, AP4/AP5): `brauchwas_orte.dart`
+                                neue Welten“, AP4 bis AP6): `brauchwas_orte.dart`
                                 meldet die drei Orte des Welt-Katalogs an
-                                (`brauchwasOrte`: Rucksack packen und
-                                Einkaufswagen spielbar, Kosmo hat Hunger als
-                                `nochZu` bis AP6); `einkaufswagen_screen.dart`
+                                (`brauchwasOrte`: Rucksack packen,
+                                Einkaufswagen und Kosmo hat Hunger – alle
+                                drei spielbar seit AP6);
+                                `kosmo_hunger_screen.dart` baut „Kosmo hat
+                                Hunger“ (`KosmoHungerScreen`, Key
+                                `ort_screen_kosmoHunger`: Kosmo in seiner
+                                Stimmung als Bild mit Folge-Symbol Herz/Zahn,
+                                Stimmungs-Reihe als Fächer, Teller mit den
+                                Snacks als Bilder, Knöpfe „Los!“ / „Weiter!“ /
+                                „Fertig!“; die Folge einer Süßigkeit als
+                                endliche Animation: lachen → Zahnweh);
+                                `einkaufswagen_screen.dart`
                                 baut den Einkaufswagen (`EinkaufswagenScreen`,
                                 Key `ort_screen_einkaufswagen`: Zettel, Wagen,
                                 Geld-Zeile, Regal, „Los!“ / „Zur Kasse!“);
@@ -1422,7 +1448,7 @@ tools/gen_welt2_bilder.dart     Zeichnet die kleinen Grafiken der Welt 2
                                 committet, nicht Teil des Builds
 tools/gen_welt3_bilder.dart     Zeichnet die kleinen Grafiken der Welt 3
                                 (Brauchwas, Issue „Sechs neue Welten“,
-                                AP4/AP5) als 256-px-PNG nach assets/images/
+                                AP4 bis AP6) als 256-px-PNG nach assets/images/
                                 (`rucksack.png`; die Ausflugs-Szenen
                                 `ausflug_see.png`, `ausflug_berge.png`,
                                 `ausflug_regen.png`; acht Sachen zum
@@ -1436,7 +1462,12 @@ tools/gen_welt3_bilder.dart     Zeichnet die kleinen Grafiken der Welt 3
                                 Einkaufswagens: `brot.png`, `milch.png`,
                                 `kaese.png`, `banane.png`, `tomate.png`,
                                 `eier.png`, `saft.png`, `bonbon.png`,
-                                `schokolade.png`, `keks.png`); reines Dart
+                                `schokolade.png`, `keks.png`; seit AP6 für
+                                Kosmo hat Hunger: Kosmo in drei Stimmungen
+                                `kosmo_hunger.png`, `kosmo_satt.png`,
+                                `kosmo_zahnweh.png`, der `teller.png` und das
+                                Zahnweh-Symbol `zahnweh.png` – das Herz nutzt
+                                das vorhandene `herz.png`); reines Dart
                                 wie gen_welt2_bilder.dart mit Kreis, Ellipse,
                                 rundem Rechteck, Dreieck und Strich; Aufruf
                                 `dart run tools/gen_welt3_bilder.dart`,
@@ -1518,7 +1549,7 @@ test/unit/rucksack_test.dart    Rucksack packen (Issue „Sechs neue Welten“, 
                                 Feier; deterministisch mit Seed, alle Ausflüge
                                 und Sachen über viele Seeds), Ort und
                                 Kacheln des Brauchwas (Katalog-Reihenfolge;
-                                seit AP5 nur Kosmo hat Hunger noch zu)
+                                seit AP6 alle drei Orte des Brauchwas offen)
 test/unit/einkaufswagen_test.dart
                                 Einkaufswagen (Issue „Sechs neue Welten“, AP5):
                                 Werte je Altersstufe gegen Tabelle 1 (5/8/12 €
@@ -1534,8 +1565,29 @@ test/unit/einkaufswagen_test.dart
                                 Sterne nach Fehlversuchen, „Nochmal“ nur aus
                                 der Feier; deterministisch mit Seed, alle
                                 Waren über viele Seeds; assert der Werte),
-                                Ort und Kacheln des Brauchwas (offen, nur
-                                Kosmo hat Hunger noch zu, Piktogramm mit Bild)
+                                Ort und Kacheln des Brauchwas (offen; seit
+                                AP6 kein Ort des Brauchwas mehr „noch zu“,
+                                Piktogramm mit Bild)
+test/unit/kosmo_hunger_test.dart
+                                Kosmo hat Hunger (Issue „Sechs neue Welten“,
+                                AP6): Werte je Altersstufe gegen Tabelle 1
+                                (3/4/4 Runden, 2/2/3 Teller, davon 1/1/2
+                                gesund), Vorrat (eindeutige IDs, Bilder
+                                vorhanden, Brot und Apfel gesund, Bonbon und
+                                Schokolade süß), Kosmo-Sätze (kurz genug für
+                                die Seitenpalte, ohne Vorwurf), Logik über
+                                Seeds (Teller je Runde, keine Doppelten;
+                                gesund → froh; süß → erst froh ohne Weiter,
+                                dann Zahnweh als Fehlversuch; nach der
+                                letzten Runde geschafft mit Sternen nach
+                                Fehlversuchen und `endStimmung`;
+                                „Nochmal“ nur aus der Feier; assert der
+                                Werte), Ort und Kachel (offen, Piktogramm mit
+                                Bild, alle drei Orte des Brauchwas offen) und
+                                der Abschluss des Brauchwas (AK4: der dritte
+                                Ort schaltet den Schnäppchen-Stern frei,
+                                Raketenteil und Feier vorgemerkt; ein
+                                bestehender Spielstand bleibt erhalten)
 test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 neue Welten“, AP2; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 – Intro, „Los!“,
@@ -1759,6 +1811,27 @@ test/ui/einkaufswagen_ui_test.dart  Einkaufswagen (Issue „Sechs neue
                                 jeder Phase alle Münzen in ihren Karten,
                                 Touch-Ziele ≥ 48 dp, keine Überlappung,
                                 kein Overflow
+test/ui/kosmo_hunger_ui_test.dart
+                                Kosmo hat Hunger (Issue „Sechs neue Welten“,
+                                AP6; Rolle Entwicklung): Ablauf auf
+                                1280×800 und 1920×1200 mit 7 Jahren – Intro
+                                (Kosmo hungrig, zwei Teller mit Bildern, drei
+                                Fächer mit Fragezeichen, Kosmo sagt die
+                                Regel), „Los!“, die Süßigkeit (Kosmo lacht
+                                erst, kein Weiter – dann Zahnweh mit
+                                Zahn-Symbol und zweitem Satz, Fach zeigt den
+                                Zahn), „Weiter!“ (Kosmo hat wieder Hunger,
+                                frische Teller), der gesunde Teller (Herz,
+                                Lob beim Namen), dritte Runde „Fertig!“ →
+                                Belohnung „Kosmo ist satt!“ mit zwei Sternen,
+                                „Weiter“ zur Kachel mit Häkchen; mit 10
+                                Jahren drei Teller und vier Fächer, „Nochmal“
+                                und nur Süßigkeiten (ein Stern, Belohnung mit
+                                Kosmo mit Zahnweh, freundlicher Satz); als
+                                dritter Ort des Brauchwas die Feier in der
+                                Übersicht und der Schnäppchen-Stern frei
+                                (AK4); in jeder Phase Touch-Ziele ≥ 48 dp,
+                                keine Überlappung, kein Overflow, ohne Lesen
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2198,6 +2271,45 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP6 – Kosmo hat Hunger** (Issue „Sechs neue Welten mit 18 Minispielen“):
+  Der dritte Ort des Brauchwas ist offen (kein Schloss mehr) und öffnet das
+  Spiel (`lib/ui/screens/places/brauchwas/kosmo_hunger_screen.dart`, Key
+  `ort_screen_kosmoHunger`) – der Brauchwas ist damit vollständig; schließt
+  das Kind ihn mit diesem Ort ab, schaltet das über den bestehenden
+  Mechanismus den Schnäppchen-Stern frei (Sterne, Fortschrittsring,
+  Raketenteil, Feier). Spiel (Entwurf Abschnitt 4 „Kosmo hat Hunger“): Kosmo
+  steht mit knurrendem Bauch da (`kosmo_hunger.png`); auf dem Tisch stehen
+  zwei Teller (ab Stufe 3: drei) – gesunde Snacks (Brot, Apfel) und eine
+  Süßigkeit (Bonbon, Schokolade) als Bilder auf Tellern (`teller.png`). Ein
+  Tipp: Kosmo isst. Gesund → Kosmo lacht (`kosmo_satt.png`), ein Herz
+  erscheint, Kosmo lobt den Teller beim Namen; Süßigkeit → Kosmo lacht erst
+  („Mmh, süß!“), nach 1,1 s bekommt er Zahnweh (`kosmo_zahnweh.png`,
+  Zahn-Symbol `zahnweh.png`, „Au, au! …“) – ein Fehlversuch, ohne Vorwurf.
+  Die Stimmungs-Reihe (im Kopf und neben Kosmo, ein Fach je Runde:
+  Fragezeichen offen, Herz froh, Zahn Zahnweh) zeigt den Fortschritt ohne
+  Lesen; „Weiter!“ (letzte Runde „Fertig!“) bringt die nächste Runde mit
+  frischen Tellern; nach der letzten Runde Belohnung „Kosmo ist satt!“ mit
+  Sternen nach den Fehlversuchen und Kosmos End-Stimmung als Bild; „Nochmal“
+  legt ein neues Spiel auf. Werte je Altersstufe (`KosmoHungerWerte` in
+  `welt3_schwierigkeit.dart`, Tabelle 1 Spalten 1–3): 3 / 4 / 4 Runden,
+  2 / 2 / 3 Teller, davon 1 / 1 / 2 gesund. Logik
+  `lib/core/spiele/kosmo_hunger_logik.dart` (`KosmoHungerZustand`,
+  ChangeNotifier; Zufall ausschließlich aus dem injizierten `Random`). Kosmo-
+  Sätze in `KosmoTexte.kosmoHunger…` (wie bei AP1 bis AP5 ohne Sprachdateien
+  im generierten Index – System-Sprachausgabe, wie beim Review zu #36
+  notiert). Neue Grafiken über `dart run tools/gen_welt3_bilder.dart`:
+  `kosmo_hunger.png`, `kosmo_satt.png`, `kosmo_zahnweh.png`, `teller.png`,
+  `zahnweh.png`. Tests: `test/unit/kosmo_hunger_test.dart` (24 Tests: Werte
+  je Stufe, Vorrat, Kosmo-Sätze, Logik über Seeds, Sterne, „Nochmal“, Ort
+  und Kachel, Abschluss des Brauchwas mit Freischaltung des
+  Schnäppchen-Sterns, Altstand bleibt) und `test/ui/kosmo_hunger_ui_test.dart`
+  (4 Tests: Ablauf mit 7 Jahren auf 1280×800 und 1920×1200, 10 Jahre mit
+  drei Tellern, „Nochmal“ und Zahnweh-Ende, Feier des Brauchwas und
+  Schnäppchen-Stern frei – in jeder Phase Touch-Ziele ≥ 48 dp, keine
+  Überlappung, kein Overflow, ohne Lesen); die Unit- und UI-Tests von
+  Rucksack und Einkaufswagen erwarten seit AP6 einen offenen Brauchwas. Keine
+  neuen Abhängigkeiten.
 
 - **AP5 – Einkaufswagen mit begrenztem Geld (Teil 2: Hüpfen als Rückmeldung,
   RepaintBoundary)** (Issue „Sechs neue Welten mit 18 Minispielen“; Rest des

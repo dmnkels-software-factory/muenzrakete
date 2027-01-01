@@ -304,6 +304,33 @@ class KosmoTexte {
   static const String einkaufswagenFertig =
       'Juhu! Alles vom Zettel ist im Wagen – und das Geld reicht!';
 
+  /// Kosmo hat Hunger auf Brauchwas (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP6): Kosmo erklärt das Spiel (Vorlage des Konzept-
+  /// Entwurfs: „Kosmo hat Hunger. Was ist gut für ihn?“), begleitet die
+  /// Runden und bewertet die Folgen – jeder Satz kurz genug für die vier
+  /// Zeilen der Seitenpalte auf dem Fire HD 10, ohne Vorwurf. Ein gesunder
+  /// Teller lobt Kosmo beim Namen ([kosmoHungerGesund]); eine Süßigkeit hat
+  /// zwei Teile – das Lachen ([kosmoHungerSuess]) und die Zahnweh
+  /// ([kosmoHungerZahnweh]). Am Ende jubelt Kosmo ohne Zahnweh-Runde
+  /// ([kosmoHungerFertig]) oder bleibt freundlich mit
+  /// ([kosmoHungerFertigZahnweh]).
+  static const String kosmoHungerAnleitung =
+      'Kosmo hat Hunger! Was ist gut für ihn? Tippe einen Teller an!';
+
+  /// Das Kind hat gesund gewählt: [name] ist der Snack („Brot“, „Apfel“).
+  static String kosmoHungerGesund(String name) =>
+      'Mmh, lecker! Vom $name wird Kosmo satt und stark.';
+  static const String kosmoHungerSuess =
+      'Mmh, süß! Das hat Kosmo gut geschmeckt.';
+  static const String kosmoHungerZahnweh =
+      'Au, au! Von der Süßigkeit bekommt Kosmo Zahnweh. Gesundes macht ihn stark!';
+  static const String kosmoHungerNaechsteRunde =
+      'Kosmo hat schon wieder Hunger! Was ist diesmal gut für ihn?';
+  static const String kosmoHungerFertig =
+      'Juhu! Kosmo ist satt und hat starke Zähne!';
+  static const String kosmoHungerFertigZahnweh =
+      'Kosmo ist satt, aber die Zähne tun weh. Gesundes wäre besser gewesen!';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

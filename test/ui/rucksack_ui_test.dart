@@ -231,7 +231,7 @@ void main() {
   }
 
   testWidgets(
-    'Brauchwas betreten: Kind mit geschafftem Wunschmond tippt den Planeten an – Kosmo stellt ihn per Sprachausgabe vor, drei Orte als Kacheln mit verschiedenen Bildern, Rucksack und Einkaufswagen offen (seit AP5), Kosmo hat Hunger mit Schloss; ein Tipp darauf sagt Kosmo „noch zu“ und bleibt auf dem Brauchwas (AK1, AK2)',
+    'Brauchwas betreten: Kind mit geschafftem Wunschmond tippt den Planeten an – Kosmo stellt ihn per Sprachausgabe vor, drei Orte als Kacheln mit verschiedenen Bildern, alle drei offen (Rucksack und Einkaufswagen seit AP5, Kosmo hat Hunger seit AP6); ein Tipp auf Kosmo hat Hunger öffnet das Spiel, der Zurück-Pfeil führt zurück (AK1, AK2)',
     (tester) async {
       final waechter = LayoutWaechter();
       addTearDown(waechter.stoppen);
@@ -293,7 +293,7 @@ void main() {
         findsNothing,
         reason: '$wo: Der Rucksack ist offen – kein Schloss.',
       );
-      for (final ort in const ['rucksack', 'einkaufswagen']) {
+      for (final ort in const ['rucksack', 'einkaufswagen', 'kosmoHunger']) {
         expect(
           find.descendant(
             of: find.byKey(Key('ort_karte_$ort')),
@@ -303,14 +303,6 @@ void main() {
           reason: '$wo: „$ort“ ist offen – kein Schloss.',
         );
       }
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('ort_karte_kosmoHunger')),
-          matching: find.byKey(const Key('ort_schloss')),
-        ),
-        findsOneWidget,
-        reason: '$wo: „kosmoHunger“ kommt erst später – Schloss erkennbar.',
-      );
       pruefeKeineUeberlappung(tester, interaktiv: {
         'Rucksack': find.byKey(const Key('ort_karte_rucksack')),
         'Einkaufswagen': find.byKey(const Key('ort_karte_einkaufswagen')),
@@ -318,17 +310,19 @@ void main() {
         'Zurück': find.byKey(const Key('welt_zurueck_button')),
       });
 
-      // Ein Tipp auf einen noch zu gehenden Ort: Kosmo sagt es, die Welt bleibt.
+      // Ein Tipp auf Kosmo hat Hunger öffnet das Spiel (seit AP6); der
+      // Zurück-Pfeil führt zurück auf den Brauchwas.
       await tippen(tester, find.byKey(const Key('ort_karte_kosmoHunger')));
       expect(
-        sprache.aufrufe.last,
-        KosmoTexte.ortNochZu,
-        reason: '$wo: Kosmo sagt, dass Kosmo hat Hunger noch zu ist.',
+        find.byKey(const Key('ort_screen_kosmoHunger')),
+        findsOneWidget,
+        reason: '$wo: Ein Tipp auf die Kachel öffnet Kosmo hat Hunger.',
       );
+      await tippen(tester, find.byKey(const Key('spiel_zurueck_button')));
       expect(
         find.text('Brauchwas'),
         findsOneWidget,
-        reason: '$wo: Das Kind steht weiter auf dem Brauchwas.',
+        reason: '$wo: Der Zurück-Pfeil führt zurück auf den Brauchwas.',
       );
       expect(
         find.byWidgetPredicate(
@@ -336,7 +330,7 @@ void main() {
               (w.key as ValueKey<String>).value.startsWith('ort_screen_'),
         ),
         findsNothing,
-        reason: '$wo: Kein Spiel hat sich geöffnet.',
+        reason: '$wo: Kein Spiel ist mehr offen.',
       );
       waechter.pruefen();
     },
@@ -499,8 +493,8 @@ void main() {
             of: find.byKey(const Key('ort_karte_kosmoHunger')),
             matching: find.byKey(const Key('ort_schloss')),
           ),
-          findsOneWidget,
-          reason: '$wo, Weiter: Kosmo hat Hunger bleibt noch zu.',
+          findsNothing,
+          reason: '$wo, Weiter: Kosmo hat Hunger ist offen (seit AP6), noch ohne Häkchen.',
         );
         waechter.pruefen();
       },
