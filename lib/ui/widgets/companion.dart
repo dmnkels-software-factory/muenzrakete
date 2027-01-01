@@ -331,6 +331,24 @@ class KosmoTexte {
   static const String kosmoHungerFertigZahnweh =
       'Kosmo ist satt, aber die Zähne tun weh. Gesundes wäre besser gewesen!';
 
+  /// Zwei Läden auf dem Schnäppchen-Stern (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP7): Kosmo erklärt den Vergleich (Vorlage des Konzept-
+  /// Entwurfs: „Beide Läden verkaufen dasselbe. Wo ist es billiger?“),
+  /// begleitet die Wahl und bewertet das Ende – jeder Satz kurz genug für
+  /// die vier Zeilen der Seitenpalte auf dem Fire HD 10, ohne Vorwurf. Nach
+  /// einem richtigen Vergleich lobt Kosmo ([zweiLaedenRichtig]), nach einem
+  /// falschen ruft er zum Zählen der Münzen auf ([zweiLaedenFalsch]); der
+  /// nächste Vergleich hat keinen eigenen Satz (die Bilder wechseln, Kosmo
+  /// schweigt), am Ende jubelt Kosmo ([zweiLaedenFertig]).
+  static const String zweiLaedenAnleitung =
+      'Beide Läden verkaufen dasselbe. Wo ist es billiger? Tippe den Laden mit weniger Münzen!';
+  static const String zweiLaedenRichtig =
+      'Stimmt! Hier sind es weniger Münzen – ein Schnäppchen!';
+  static const String zweiLaedenFalsch =
+      'Fast! Zähl die Münzen: Hier sind es mehr. Such den Laden mit den wenigsten!';
+  static const String zweiLaedenFertig =
+      'Juhu! Du hast überall den günstigeren Laden gefunden!';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

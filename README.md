@@ -2272,6 +2272,43 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP7a – Schnäppchen-Stern betreten und zwei Läden vergleichen (Teil 1)**
+  (Issue „Sechs neue Welten mit 18 Minispielen“): Der Schnäppchen-Stern ist
+  nach dem Brauchwas betretbar und zeigt drei Orte: „Zwei Läden“ ist offen
+  und öffnet das Spiel (`lib/ui/screens/places/schnaepchenstern/
+  zwei_laeden_screen.dart`, Key `ort_screen_zweiLaeden`); „Große oder kleine
+  Packung“ und „Angebots-Detektiv“ stehen bis AP8/AP9 als geschlossene
+  Kacheln mit eigenen Bildern da (`noch_zu_orte.dart`, Schloss, Kosmo sagt
+  „Hier ist noch zu!“); die Liste steht in `schnaepchenstern_orte.dart` und
+  ist in der Ort-Registry angemeldet. Kosmo stellt den Stern mit dem
+  bereits vorhandenen Intro-Satz vor (`KosmoTexte.weltIntroSchnaepchenStern`,
+  mit Sprachdatei). Spiel (Entwurf Abschnitt 4 „Zwei Läden“): roter und
+  blauer Laden nebeneinander mit derselben Ware als Bild und ihrem Preis als
+  Münz-Reihe (Stufen 1–2 in 1-€-Stücken, ab Stufe 3 mit Ziffer); der
+  günstigere Laden → Kasse-Ton, Stern auf dem Laden, Kosmo lobt, „Weiter!“
+  (letzter Vergleich „Fertig!“); der teurere → Laden wackelt, beide Preise
+  mit goldener Kante hervorgehoben, Kosmo ruft zum Zählen der Münzen – ein
+  Fehlversuch ohne Vorwurf, noch einmal; nach dem letzten Vergleich Belohnung
+  „Schnäppchen gefunden!“ mit Sternen nach den Fehlversuchen, Fortschritt
+  und Raketenteil über den bestehenden Mechanismus; „Nochmal“ legt neue
+  Vergleiche an. Werte je Altersstufe (`ZweiLaedenWerte` in
+  `lib/core/spiele/welt4_schwierigkeit.dart`, Tabelle 1 Spalten 1–3): 3 / 4 /
+  4 Vergleiche, 1–5 / 1–10 / 1–20 €, Unterschied ab 1 / 1 / 0,50 €. Logik
+  `lib/core/spiele/zwei_laeden_logik.dart` (`ZweiLaedenZustand`,
+  ChangeNotifier; Waren, Preise und Laden-Seite ausschließlich aus dem
+  injizierten `Random`). Kosmo-Sätze in `KosmoTexte.zweiLaeden…` (ohne
+  Sprachdateien im Index, System-Sprachausgabe wie bei AP1 bis AP6). Neue
+  Grafiken über `dart run tools/gen_welt4_bilder.dart`: `laden_rot.png`,
+  `laden_blau.png`, `packung_gross.png`, `packung_klein.png`, `lupe.png`,
+  `prozent.png`. Tests: `test/unit/zwei_laeden_test.dart` (16 Tests: Werte
+  je Stufe, Vorrat, Kosmo-Sätze, Logik über Seeds inkl. Verteilung der
+  Laden-Seiten, Sterne, „Nochmal“, Ort und Kacheln, Altstand bleibt). Offen
+  im nächsten Lauf (AP7b): UI-Test des Screens (`test/ui/
+  zwei_laeden_ui_test.dart`: Ablauf auf 1280×800 und 1920×1200, Touch-Ziele
+  ≥ 48 dp, keine Überlappung, ohne Lesen, Kosmo-Sätze passen in die Blase),
+  Einträge der neuen Dateien im Abschnitt Projektstruktur. Keine neuen
+  Abhängigkeiten.
+
 - **AP6 – Kosmo hat Hunger** (Issue „Sechs neue Welten mit 18 Minispielen“):
   Der dritte Ort des Brauchwas ist offen (kein Schloss mehr) und öffnet das
   Spiel (`lib/ui/screens/places/brauchwas/kosmo_hunger_screen.dart`, Key
