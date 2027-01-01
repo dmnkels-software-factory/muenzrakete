@@ -1743,17 +1743,22 @@ test/ui/rucksack_ui_test.dart   Brauchwas betreten und Rucksack packen (Issue
 test/ui/einkaufswagen_ui_test.dart  Einkaufswagen (Issue „Sechs neue
                                 Welten“, AP5; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 mit 7 Jahren –
-                                Intro, „Los!“, Kasse zu früh, Wunsch im
-                                Wagen, Zettel-Waren bis „zu teuer“ (rote
-                                Karte, rote Münzen), Umplanen, Belohnung
-                                mit einem Stern, „Weiter“ zur Kachel mit
-                                Häkchen; mit 9 Jahren acht 1-€-Stücke
-                                unter dem Geldsack (jede Münze in der
-                                Karte und ≥ 28 dp – Nachbericht zu
-                                PR #39), mit 10 Jahren Ziffern ab Stufe 3
-                                und „Nochmal“; in jeder Phase alle Münzen
-                                in ihren Karten, Touch-Ziele ≥ 48 dp,
-                                keine Überlappung, kein Overflow
+                                Intro, „Los!“, Kasse zu früh (die
+                                fehlenden Zettel-Bilder hüpfen), Wunsch im
+                                Wagen, Zettel-Waren bis „zu teuer“ (rote,
+                                hüpfende Karte, rote Münzen), Umplanen
+                                (kein Hüpfen mehr), Belohnung mit einem
+                                Stern, „Weiter“ zur Kachel mit Häkchen;
+                                mit 9 Jahren acht 1-€-Stücke unter dem
+                                Geldsack (jede Münze in der Karte und
+                                ≥ 28 dp – Nachbericht zu PR #39), Kasse
+                                zu teuer (mitten im Hüpfer liegen alle
+                                Münzen in der Karte), „Nochmal“ ohne
+                                Hüpfen und zweite Runde; mit 10 Jahren
+                                Ziffern ab Stufe 3 und „Nochmal“; in
+                                jeder Phase alle Münzen in ihren Karten,
+                                Touch-Ziele ≥ 48 dp, keine Überlappung,
+                                kein Overflow
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2193,6 +2198,29 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP5 – Einkaufswagen mit begrenztem Geld (Teil 2: Hüpfen als Rückmeldung,
+  RepaintBoundary)** (Issue „Sechs neue Welten mit 18 Minispielen“; Rest des
+  Pakets nach PR #39): Die Rückmeldungen des Einkaufswagens folgen jetzt
+  vollständig dem Entwurf (Abschnitt 5 „Fehler: Wackler“) und dem Konzept
+  („zu Teures hüpft mit rotem Puls und Ton“): Wird der Wagen zu teuer, hüpft
+  die Summen-Karte (`einkaufswagen_summe`, roter Rand) mit Hinweis-Ton –
+  auch bei der Kasse mit dem zu teuren Wagen –, und sie hört auf zu hüpfen,
+  sobald das Geld wieder reicht (Umplanen) oder „Nochmal“ einen neuen Einkauf
+  anlegt. Kommt das Kind mit fehlenden Zettel-Waren zur Kasse, hüpfen die
+  Bilder der fehlenden Waren auf dem Zettel (`einkaufswagen_zettel_<id>`) –
+  Kosmo zeigt damit auf die Lücke; jede gelegte Ware hört auf zu hüpfen.
+  Zuvor spielte bei einer Zettel-Ware, die den Wagen zu teuer machte, der
+  Münz-Ton, obwohl Kosmo „Das Geld reicht nicht!“ sagte – jetzt der
+  Hinweis-Ton. Das Spielfeld liegt in einem `RepaintBoundary` (Entwurf
+  Abschnitt 6, wie die Minispiele der ersten Welt): Kosmos Schweben in der
+  Fußzeile zeichnet das Feld nicht mit neu, die Hüpfer zeichnen nur das Feld.
+  Tests: `test/ui/einkaufswagen_ui_test.dart` prüft das Hüpfen in jedem
+  Schritt (7 Jahre auf 1280×800 und 1920×1200; 9 Jahre mit der Kasse zu
+  teuer – mitten im Hüpfer liegen alle Münzen in der Karte –, „Nochmal“ ohne
+  Hüpfen und zweiter Runde; 10 Jahre unverändert); die AP5-Abnahme
+  (`test/abnahme/sechs_welten_ap5_einkaufswagen_test.dart`, 5 Tests) bleibt
+  grün. Keine neuen Abhängigkeiten.
 
 - **AP5b – Einkaufswagen: Budget-Reihe verkleinert sich statt überzulaufen,
   UI-Test des Screens** (Issue „Sechs neue Welten mit 18 Minispielen“;

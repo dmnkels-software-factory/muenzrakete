@@ -250,6 +250,23 @@ extension SechsWeltenAp5Schritte on Ap5Lauf {
     return stuecke;
   }
 
+  /// Wie weit sich [ziel] in den nächsten [frames] (je 60 ms) seitlich von
+  /// seiner jetzigen Position entfernt (dp) – die größte Abweichung; 0, wenn
+  /// es still steht. Pumpt die Frames dabei. Erwartet wird direkt nach dem
+  /// Tipp und einem `pump()` aufgerufen zu werden (die Rückmeldung startet
+  /// im darauffolgenden Frame).
+  Future<double> huepft(Finder ziel, {int frames = 3}) async {
+    final start = tester.getRect(ziel).left;
+    var hoechste = 0.0;
+    for (var i = 0; i < frames; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+      if (ziel.evaluate().isEmpty) break;
+      final abweichung = (tester.getRect(ziel).left - start).abs();
+      if (abweichung > hoechste) hoechste = abweichung;
+    }
+    return hoechste;
+  }
+
   /// Der Preis der Regal-Ware [id] als Summe der Münzen auf ihrer Kachel
   /// (Cent) – wie das Kind ihn zählt.
   int preisCent(String id) {
@@ -430,7 +447,7 @@ extension SechsWeltenAp5Schritte on Ap5Lauf {
   /// zählt; Kosmo sagt genau einen kindgerechten Satz – [erwartet] sagt, welchen:
   /// `rein` („Gut! Das steht auf dem Zettel.“), `wunsch` (ein Wunsch, nicht auf
   /// dem Zettel) oder `zuTeuer` (der Wagen kostet jetzt mehr als das Budget –
-  /// die Summen-Karte wird rot, rote Münzen stehen neben dem Budget).
+  /// die Summen-Karte wird rot und hüpft, rote Münzen stehen neben dem Budget).
   Future<void> wareLegen(
     String id, {
     required String wo,
@@ -454,6 +471,12 @@ extension SechsWeltenAp5Schritte on Ap5Lauf {
     final aufDemZettel = sichtbar('$_zettelPraefix$id');
     final zuvor = gesprochen.length;
     await tester.tap(kachel);
+    await tester.pump();
+    // Zu teuer: Die Summen-Karte hüpft – die Rückmeldung, ohne Lesen zu sehen
+    // (jetzt umplanen); nach dem Hüpfer (endlich) steht sie wieder still.
+    final huepfer = erwartet == 'zuTeuer'
+        ? await huepft(find.byKey(const Key('einkaufswagen_summe')))
+        : null;
     await tester.pumpAndSettle();
     expect(
       find.byKey(Key('$_korbPraefix$id')),
@@ -556,6 +579,14 @@ extension SechsWeltenAp5Schritte on Ap5Lauf {
           isTrue,
           reason:
               '$wo: Die Summen-Karte ist rot umrandet – ohne Lesen: zu teuer.',
+        );
+        expect(
+          huepfer,
+          greaterThan(0.5),
+          reason:
+              '$wo: Die Summen-Karte hüpft nach dem Tipp – die Rückmeldung '
+              'ohne Lesen: Das Geld reicht nicht, jetzt umplanen '
+              '(gemessen: $huepfer dp).',
         );
         expect(
           budgetAnzeige().rot,
@@ -683,9 +714,12 @@ extension SechsWeltenAp5Schritte on Ap5Lauf {
   /// Das Kind tippt den Kassen-Knopf – [erwartet] sagt, was passiert:
   /// `fehltNoch` (es fehlt etwas vom Zettel) oder `zuTeuer` (der Wagen kostet
   /// mehr als das Budget): Der Knopf wackelt, keine Belohnung, Kosmo zeigt mit
-  /// genau einem kindgerechten Satz auf die Lücke oder das fehlende Geld;
-  /// `geschafft`: Die Belohnung „Einkauf geschafft!“ mit dem Wagen-Bild und
-  /// [sterne] Sternen erscheint, der Kassen-Knopf ist weg, Kosmo jubelt.
+  /// genau einem kindgerechten Satz auf die Lücke oder das fehlende Geld –
+  /// ohne Lesen sieht das Kind beides auch: bei `fehltNoch` hüpfen die Bilder
+  /// der fehlenden Zettel-Waren (die Lücke), bei `zuTeuer` hüpft die rote
+  /// Summen-Karte; `geschafft`: Die Belohnung „Einkauf geschafft!“ mit dem
+  /// Wagen-Bild und [sterne] Sternen erscheint, der Kassen-Knopf ist weg,
+  /// Kosmo jubelt.
   Future<void> kasse({
     required String wo,
     required String erwartet,
@@ -709,18 +743,38 @@ extension SechsWeltenAp5Schritte on Ap5Lauf {
     );
     final zuvor = gesprochen.length;
     final vorher = tester.getRect(knopf);
+    // Die Lücke vor dem Tipp: die Zettel-Waren ohne Haken (noch nicht im
+    // Wagen) – ihre Bilder hüpfen, wenn die Kasse zu früh kommt.
+    final fehlende = zettelIds().where((id) => !zettelHaken(id)).toList();
+    final summeKarte = find.byKey(const Key('einkaufswagen_summe'));
+    final karteVorher = tester.getRect(summeKarte).left;
+    final zettelVorher = {
+      for (final id in fehlende)
+        id: tester.getRect(find.byKey(Key('$_zettelPraefix$id'))).left,
+    };
     await tester.tap(knopf);
     await tester.pump();
     var wackelt = false;
+    var huepftKarte = 0.0;
+    var huepftZettel = 0.0;
     if (erwartet != 'geschafft') {
-      // Das Wackeln: Der Knopf bewegt sich seitlich (ein paar Frames lang).
-      for (var frame = 0; frame < 8 && !wackelt; frame++) {
+      // Das Wackeln: Der Knopf bewegt sich seitlich (ein paar Frames lang);
+      // gleichzeitig hüpfen die Summen-Karte oder die Zettel-Bilder.
+      for (var frame = 0; frame < 8; frame++) {
         await tester.pump(const Duration(milliseconds: 60));
         if (!sichtbar('einkaufswagen_kasse')) break;
         final rect = tester.getRect(
           find.byKey(const Key('einkaufswagen_kasse')),
         );
         if ((rect.left - vorher.left).abs() > 0.5) wackelt = true;
+        final karteAb = (tester.getRect(summeKarte).left - karteVorher).abs();
+        if (karteAb > huepftKarte) huepftKarte = karteAb;
+        for (final id in fehlende) {
+          final ziel = find.byKey(Key('$_zettelPraefix$id'));
+          if (ziel.evaluate().isEmpty) continue;
+          final ab = (tester.getRect(ziel).left - zettelVorher[id]!).abs();
+          if (ab > huepftZettel) huepftZettel = ab;
+        }
       }
     }
     await tester.pumpAndSettle();
@@ -737,6 +791,18 @@ extension SechsWeltenAp5Schritte on Ap5Lauf {
           wackelt,
           isTrue,
           reason: '$wo: Der Kassen-Knopf wackelt – ohne Lesen: noch nicht.',
+        );
+        expect(
+          fehlende,
+          isNotEmpty,
+          reason: '$wo: Es fehlt mindestens eine Zettel-Ware (die Lücke).',
+        );
+        expect(
+          huepftZettel,
+          greaterThan(0.5),
+          reason:
+              '$wo: Die Bilder der fehlenden Zettel-Waren ($fehlende) hüpfen – '
+              'ohne Lesen: Kosmo zeigt auf die Lücke (gemessen: $huepftZettel dp).',
         );
         expect(
           sichtbar('belohnung'),
@@ -758,6 +824,18 @@ extension SechsWeltenAp5Schritte on Ap5Lauf {
           wackelt,
           isTrue,
           reason: '$wo: Der Kassen-Knopf wackelt – ohne Lesen: noch nicht.',
+        );
+        expect(
+          summeAnzeige().rot,
+          isTrue,
+          reason: '$wo: Die Summen-Karte ist rot umrandet – ohne Lesen: zu teuer.',
+        );
+        expect(
+          huepftKarte,
+          greaterThan(0.5),
+          reason:
+              '$wo: Die Summen-Karte hüpft nach dem Tipp auf die Kasse – ohne '
+              'Lesen: Das Geld reicht nicht, umplanen (gemessen: $huepftKarte dp).',
         );
         expect(
           sichtbar('belohnung'),

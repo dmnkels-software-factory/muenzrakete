@@ -15,6 +15,7 @@ import 'package:muenzrakete/ui/theme.dart';
 import 'package:muenzrakete/ui/widgets/coin.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
+import 'package:muenzrakete/ui/widgets/wackler.dart';
 
 import '../helfer/pruefgroessen.dart';
 import 'helpers/ui_checks.dart';
@@ -36,11 +37,14 @@ import 'helpers/ui_checks.dart';
 ///
 /// Gespielt wie ein Kind auf beiden Tablet-Größen (1280×800 und 1920×1200):
 /// Wunschmond geschafft → Brauchwas → Einkaufswagen öffnen → Intro mit Zettel,
-/// Regal, Wagen, „Los!“ → Kasse zu früh → ein Wunsch in den Wagen → die
-/// Zettel-Waren – mit der letzten ist der Wagen zu teuer (Summen-Karte rot,
-/// rote Münzen daneben) → Wunsch zurück (Umplanen) → „Zur Kasse!“ →
-/// Belohnung mit Sternen → „Weiter“ zum Brauchwas mit Häkchen; dazu mit
-/// 10 Jahren die Ziffern ab Stufe 3 und „Nochmal“.
+/// Regal, Wagen, „Los!“ → Kasse zu früh (die fehlenden Zettel-Bilder hüpfen:
+/// Kosmo zeigt auf die Lücke) → ein Wunsch in den Wagen → die Zettel-Waren –
+/// mit der letzten ist der Wagen zu teuer (Summen-Karte rot und hüpfend, rote
+/// Münzen daneben) → Wunsch zurück (Umplanen: die Summe hört auf zu hüpfen) →
+/// „Zur Kasse!“ → Belohnung mit Sternen → „Weiter“ zum Brauchwas mit Häkchen;
+/// dazu mit 10 Jahren die Ziffern ab Stufe 3 und „Nochmal“ (AP5, Teil 2: das
+/// Hüpfen als Rückmeldung ohne Lesen – Entwurf „Fehler: Wackler“, Konzept
+/// „zu Teures hüpft“).
 void main() {
   final los = find.byKey(const Key('einkaufswagen_los'));
   final kasse = find.byKey(const Key('einkaufswagen_kasse'));
@@ -48,6 +52,7 @@ void main() {
   final zurueck = find.byKey(const Key('spiel_zurueck_button'));
   final budgetReihe = find.byKey(const Key('einkaufswagen_budget_muenzen'));
   final summeReihe = find.byKey(const Key('einkaufswagen_summe_muenzen'));
+  final summeKarte = find.byKey(const Key('einkaufswagen_summe'));
 
   /// Öffnet den Brauchwas wie ein Kind: Spielstand mit allen Orten der
   /// ersten Welt und des Wunschmonds geschafft → App startet in der
@@ -278,6 +283,21 @@ void main() {
     return rand.top.color == AppColors.fehler;
   }
 
+  /// Hüpft [ziel] (steht ein [Wackler] mit einer Nummer > 0 darüber)? Ohne
+  /// Hüpfen gibt es keinen Wackler im Baum (Nummer 0 → das Kind selbst).
+  bool huepft(WidgetTester tester, Finder ziel) {
+    final wackler = find.ancestor(of: ziel, matching: find.byType(Wackler));
+    if (wackler.evaluate().isEmpty) return false;
+    return tester.widget<Wackler>(wackler.first).nr > 0;
+  }
+
+  /// Der Zettel-Platz der Ware [id].
+  Finder zettelPlatz(String id) => find.byKey(Key('einkaufswagen_zettel_$id'));
+
+  /// Hüpfen aller Zettel-Bilder in [ids], in Reihenfolge.
+  List<bool> zettelHuepft(WidgetTester tester, Iterable<String> ids) =>
+      [for (final id in ids) huepft(tester, zettelPlatz(id))];
+
   /// Zahl der Sterne im Fortschritts-Chip (einer je Zettel-Artikel).
   int chipSterne(WidgetTester tester) {
     var n = 0;
@@ -467,7 +487,7 @@ void main() {
   for (final (name: groessenName, groesse: groesse) in zielAufloesungen) {
     final wo = 'Einkaufswagen auf $groessenName';
     testWidgets(
-      'Einkaufswagen auf $groessenName: Mit 7 Jahren zeigt das Intro drei Zettel-Bilder, vier Regal-Waren mit Münz-Preisen, einen leeren Wagen mit vier Plätzen, fünf goldene Münzen unter dem Geldsack, drei leere Sterne im Chip und „Los!“; Kosmo sagt die Regel; im Intro bleibt eine Ware liegen; nach „Los!“ die Kasse zu früh (Kosmo zeigt auf den Zettel), ein Wunsch in den Wagen (Kosmo erklärt, der Chip zählt nicht, eine Münze gedämpft), die drei Zettel-Waren – mit der letzten ist der Wagen zu teuer (Summen-Karte rot, rote Münzen neben dem Budget), die Kasse wackelt (Kosmo: das Geld reicht nicht), der Wunsch zurück (das Umplanen: nichts rot, Kosmo: wieder im Regal), „Zur Kasse!“ → Belohnung mit einem Stern, „Weiter“ → Brauchwas mit Häkchen auf der Einkaufswagen-Kachel; in jeder Phase liegen alle Münzen in ihren Karten, sind alle Touch-Ziele ≥ 48 dp, treffbar, nichts überlappt, keine Tastatur (AK1, AK3)',
+      'Einkaufswagen auf $groessenName: Mit 7 Jahren zeigt das Intro drei Zettel-Bilder, vier Regal-Waren mit Münz-Preisen, einen leeren Wagen mit vier Plätzen, fünf goldene Münzen unter dem Geldsack, drei leere Sterne im Chip und „Los!“; Kosmo sagt die Regel; im Intro bleibt eine Ware liegen; nach „Los!“ die Kasse zu früh (Kosmo zeigt auf den Zettel: die fehlenden Zettel-Bilder hüpfen), ein Wunsch in den Wagen (Kosmo erklärt, der Chip zählt nicht, eine Münze gedämpft), die drei Zettel-Waren – jede hört auf zu hüpfen, mit der letzten ist der Wagen zu teuer (Summen-Karte rot und hüpfend, rote Münzen neben dem Budget), die Kasse wackelt (Kosmo: das Geld reicht nicht), der Wunsch zurück (das Umplanen: nichts rot, kein Hüpfen mehr, Kosmo: wieder im Regal), „Zur Kasse!“ → Belohnung mit einem Stern, „Weiter“ → Brauchwas mit Häkchen auf der Einkaufswagen-Kachel; in jeder Phase liegen alle Münzen in ihren Karten, sind alle Touch-Ziele ≥ 48 dp, treffbar, nichts überlappt, keine Tastatur (AK1, AK3)',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
@@ -515,6 +535,12 @@ void main() {
         expect(zifferIn(tester, budgetReihe), isNull, reason: '$wo, Intro: Bis Stufe 2 keine Ziffer am Budget.');
         expect(muenzStuecke(tester, summeReihe), isEmpty, reason: '$wo, Intro: Die Wagen-Summe ist leer.');
         expect(summeRot(tester), isFalse, reason: '$wo, Intro: Die Summen-Karte ist nicht rot.');
+        expect(huepft(tester, summeKarte), isFalse, reason: '$wo, Intro: Die Summen-Karte hüpft nicht.');
+        expect(
+          zettelHuepft(tester, zettel),
+          [false, false, false],
+          reason: '$wo, Intro: Kein Zettel-Bild hüpft.',
+        );
         expect(chipSterne(tester), 3, reason: '$wo, Intro: Der Chip zeigt drei Sterne.');
         expect(chipVoll(tester), 0, reason: '$wo, Intro: Alle Sterne leer.');
         expect(
@@ -539,11 +565,22 @@ void main() {
         expect(sprache.aufrufe.length, zuvor, reason: '$wo, Spielen: Kosmo hat beim Start keinen neuen Satz gesagt.');
         pruefeLayout(tester, '$wo, Spielen');
 
-        // Die Kasse zu früh: Kosmo zeigt auf den Zettel, keine Belohnung.
+        // Die Kasse zu früh: Kosmo zeigt auf den Zettel (die fehlenden Bilder
+        // hüpfen), keine Belohnung.
         zuvor = sprache.aufrufe.length;
         await tippen(tester, kasse);
         expect(belohnung, findsNothing, reason: '$wo, Kasse zu früh: Keine Belohnung.');
         pruefeKosmo(tester, sprache, zuvor, KosmoTexte.einkaufswagenFehltNoch, '$wo, Kasse zu früh');
+        expect(
+          zettelHuepft(tester, zettel),
+          [true, true, true],
+          reason: '$wo, Kasse zu früh: Alle drei Zettel-Bilder hüpfen – Kosmo zeigt auf die Lücke.',
+        );
+        expect(
+          huepft(tester, summeKarte),
+          isFalse,
+          reason: '$wo, Kasse zu früh: Die Summen-Karte hüpft nicht – der Wagen ist leer, nicht zu teuer.',
+        );
         pruefeLayout(tester, '$wo, Kasse zu früh');
 
         // Ein Wunsch in den Wagen: Kosmo erklärt, der Chip zählt nicht, eine
@@ -570,8 +607,19 @@ void main() {
           reason: '$wo, Wunsch: Das Budget zeigt weiter fünf Stücke.',
         );
         expect(summeRot(tester), isFalse, reason: '$wo, Wunsch: Der Wunsch allein passt noch ins Budget.');
+        expect(
+          huepft(tester, summeKarte),
+          isFalse,
+          reason: '$wo, Wunsch: Die Summen-Karte hüpft nicht – das Geld reicht noch.',
+        );
+        expect(
+          zettelHuepft(tester, zettel),
+          [true, true, true],
+          reason: '$wo, Wunsch: Die drei Zettel-Bilder hüpfen weiter – sie fehlen noch.',
+        );
 
-        // Die drei Zettel-Waren: mit der letzten ist der Wagen zu teuer.
+        // Die drei Zettel-Waren: mit der letzten ist der Wagen zu teuer (die
+        // Summen-Karte hüpft); jede gelegte Ware hört auf zu hüpfen.
         var summe = preise[wunsch]!;
         var voll = 0;
         var zuTeuerAb = -1;
@@ -591,6 +639,21 @@ void main() {
           summe += preise[id]!;
           voll++;
           if (ueber && zuTeuerAb < 0) zuTeuerAb = i;
+          expect(
+            huepft(tester, zettelPlatz(id)),
+            isFalse,
+            reason: '$wo, Zettel-Ware ${i + 1}: Ihr Bild hüpft nicht mehr – sie liegt im Wagen.',
+          );
+          expect(
+            zettelHuepft(tester, zettel.skip(i + 1)),
+            everyElement(isTrue),
+            reason: '$wo, Zettel-Ware ${i + 1}: Die noch fehlenden Zettel-Bilder hüpfen weiter.',
+          );
+          expect(
+            huepft(tester, summeKarte),
+            ueber,
+            reason: '$wo, Zettel-Ware ${i + 1}: Die Summen-Karte hüpft ${ueber ? '– der Wagen ist zu teuer' : 'nicht – das Geld reicht noch'}.',
+          );
         }
         expect(
           zuTeuerAb,
@@ -599,6 +662,16 @@ void main() {
         );
         expect(warenImWagen(tester), [wunsch, ...zettel], reason: '$wo: Der Wunsch und die drei Zettel-Waren liegen im Wagen.');
         expect(summeRot(tester), isTrue, reason: '$wo, Zu teuer: Die Summen-Karte ist rot umrandet.');
+        expect(
+          huepft(tester, summeKarte),
+          isTrue,
+          reason: '$wo, Zu teuer: Die Summen-Karte hüpft – zu Teures hüpft (mit Hinweis-Ton).',
+        );
+        expect(
+          zettelHuepft(tester, zettel),
+          [false, false, false],
+          reason: '$wo, Zu teuer: Kein Zettel-Bild hüpft – alle drei liegen im Wagen.',
+        );
         expect(
           roteMuenzen(tester),
           (summe - 500) ~/ 100,
@@ -634,6 +707,11 @@ void main() {
         expect(warenImWagen(tester), zettel, reason: '$wo, Umgeplant: Nur die Zettel-Waren liegen im Wagen.');
         expect(summeCent(tester), zettelSumme, reason: '$wo, Umgeplant: Die Summe ist der Zettel.');
         expect(summeRot(tester), isFalse, reason: '$wo, Umgeplant: Die Summen-Karte ist nicht mehr rot.');
+        expect(
+          huepft(tester, summeKarte),
+          isFalse,
+          reason: '$wo, Umgeplant: Die Summen-Karte hört auf zu hüpfen – das Geld reicht wieder.',
+        );
         expect(roteMuenzen(tester), 0, reason: '$wo, Umgeplant: Keine rote Münze mehr.');
         expect(
           gedaempfteMuenzen(tester),
@@ -652,6 +730,7 @@ void main() {
         expect(find.text('Einkauf geschafft!'), findsOneWidget, reason: '$wo, Kasse: „Einkauf geschafft!“.');
         expect(belohnungsSterne(tester), 1, reason: '$wo, Kasse: Drei Fehlversuche → ein Stern.');
         expect(kasse, findsNothing, reason: '$wo, Kasse: Der Kassen-Knopf ist weg.');
+        expect(huepft(tester, summeKarte), isFalse, reason: '$wo, Kasse: Die Summen-Karte hüpft nicht – der Einkauf hat geklappt.');
         pruefeKosmo(tester, sprache, zuvor, KosmoTexte.einkaufswagenFertig, '$wo, Kasse');
         final fortschritt = stand.ortFortschritt(WeltId.brauchwas, EinkaufswagenOrt.idWert);
         expect(fortschritt.geschafft, isTrue, reason: '$wo, Kasse: Der Ort ist im Spielstand geschafft.');
@@ -696,7 +775,7 @@ void main() {
   }
 
   testWidgets(
-    'Einkaufswagen mit 9 Jahren auf dem Fire HD 10: Das Budget steht als acht zählbare 1-€-Stücke unter dem Geldsack – jede Münze liegt in der Karte und bleibt groß (≥ 28 dp) –, im Regal liegen sechs Waren, der Zettel zeigt vier, der Wagen hat sechs Plätze, der Chip vier Sterne; ein Wunsch und die vier Zettel-Waren: der Wagen ist zu teuer (acht Stücke plus rote Münzen daneben, alle in der Karte), der Wunsch zurück, „Zur Kasse!“ → Belohnung mit zwei Sternen, „Weiter“ → Kachel mit Häkchen; in jeder Phase keine Layout-Fehler, alle Touch-Ziele ≥ 48 dp, nichts überlappt (AK2, AK3; Nachbericht zu PR #39)',
+    'Einkaufswagen mit 9 Jahren auf dem Fire HD 10: Das Budget steht als acht zählbare 1-€-Stücke unter dem Geldsack – jede Münze liegt in der Karte und bleibt groß (≥ 28 dp) –, im Regal liegen sechs Waren, der Zettel zeigt vier, der Wagen hat sechs Plätze, der Chip vier Sterne; ein Wunsch und die vier Zettel-Waren: der Wagen ist zu teuer (acht Stücke plus rote Münzen daneben, alle in der Karte; die Summen-Karte hüpft), der Wunsch zurück (kein Hüpfen mehr), „Zur Kasse!“ → Belohnung mit zwei Sternen; „Nochmal“ legt einen neuen Einkauf an, nichts hüpft mehr, die zweite Runde fehlerfrei → drei Sterne, „Weiter“ → Kachel mit Häkchen; in jeder Phase keine Layout-Fehler, alle Touch-Ziele ≥ 48 dp, nichts überlappt (AK2, AK3; Nachbericht zu PR #39)',
     (tester) async {
       final waechter = LayoutWaechter();
       addTearDown(waechter.stoppen);
@@ -794,6 +873,16 @@ void main() {
       );
       expect(summeRot(tester), isTrue, reason: '$wo: Die Summen-Karte ist rot umrandet.');
       expect(
+        huepft(tester, summeKarte),
+        isTrue,
+        reason: '$wo: Die Summen-Karte hüpft – zu Teures hüpft (mit Hinweis-Ton).',
+      );
+      expect(
+        zettelHuepft(tester, zettel),
+        everyElement(isFalse),
+        reason: '$wo: Kein Zettel-Bild hüpft – die vier liegen im Wagen.',
+      );
+      expect(
         roteMuenzen(tester),
         (summe - 800) ~/ 100,
         reason: '$wo: ${(summe - 800) ~/ 100} rote Münze(n) neben den acht Stücken.',
@@ -803,14 +892,34 @@ void main() {
         List.filled(8, 100),
         reason: '$wo: Das Budget zeigt weiter seine acht Stücke, die roten daneben.',
       );
-      pruefeMuenzenInKarte(tester, '$wo, Zu teuer');
-      pruefeLayout(tester, '$wo, Zu teuer');
+      // Die Kasse mit dem zu teuren Wagen: Kosmo sagt es, die Summen-Karte
+      // hüpft neu – und der Hüpfer verschiebt Karte und Münzen gemeinsam:
+      // Auch mitten in der Bewegung liegt jedes Stück in der Karte.
+      var zuvor = sprache.aufrufe.length;
+      await tester.tap(kasse);
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(
+        huepft(tester, summeKarte),
+        isTrue,
+        reason: '$wo, Kasse zu teuer: Die Summen-Karte hüpft – zu Teures hüpft.',
+      );
+      pruefeMuenzenInKarte(tester, '$wo, Kasse zu teuer (mitten im Hüpfer)');
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      expect(belohnung, findsNothing, reason: '$wo, Kasse zu teuer: Keine Belohnung.');
+      pruefeKosmo(tester, sprache, zuvor, KosmoTexte.einkaufswagenZuTeuer, '$wo, Kasse zu teuer');
+      pruefeMuenzenInKarte(tester, '$wo, Kasse zu teuer');
+      pruefeLayout(tester, '$wo, Kasse zu teuer');
 
-      // Der Wunsch zurück, „Zur Kasse!“ → zwei Sterne (ein Fehlversuch).
-      final zuvor = sprache.aufrufe.length;
+      // Der Wunsch zurück, „Zur Kasse!“ → zwei Sterne (zwei Fehlversuche).
+      zuvor = sprache.aufrufe.length;
       await tippen(tester, find.byKey(Key('einkaufswagen_korb_$wunsch')));
       expect(warenImWagen(tester), zettel, reason: '$wo, Umgeplant: Nur die Zettel-Waren liegen im Wagen.');
       expect(summeRot(tester), isFalse, reason: '$wo, Umgeplant: Die Summen-Karte ist nicht mehr rot.');
+      expect(
+        huepft(tester, summeKarte),
+        isFalse,
+        reason: '$wo, Umgeplant: Die Summen-Karte hört auf zu hüpfen – das Geld reicht wieder.',
+      );
       expect(roteMuenzen(tester), 0, reason: '$wo, Umgeplant: Keine rote Münze mehr.');
       pruefeKosmo(tester, sprache, zuvor, KosmoTexte.einkaufswagenZurueck, '$wo, Umgeplant');
       pruefeLayout(tester, '$wo, Umgeplant');
@@ -821,8 +930,57 @@ void main() {
       );
       await tippen(tester, kasse);
       expect(belohnung, findsOneWidget, reason: '$wo, Kasse: Die Belohnung steht.');
-      expect(belohnungsSterne(tester), 2, reason: '$wo, Kasse: Ein Fehlversuch → zwei Sterne.');
+      expect(belohnungsSterne(tester), 2, reason: '$wo, Kasse: Zwei Fehlversuche (Wunsch, Kasse zu teuer) → zwei Sterne.');
       pruefeBelohnungLayout(tester, '$wo, Belohnung');
+
+      // „Nochmal“: ein neuer Einkauf, gleich im Spiel – nichts hüpft mehr.
+      zuvor = sprache.aufrufe.length;
+      await tippen(tester, find.byKey(const Key('belohnung_nochmal_button')));
+      expect(belohnung, findsNothing, reason: '$wo, Nochmal: Die Belohnung ist weg.');
+      expect(kasse, findsOneWidget, reason: '$wo, Nochmal: Das Spiel ist gleich im Spiel (Kasse da).');
+      expect(los, findsNothing, reason: '$wo, Nochmal: Kein neues Intro.');
+      expect(warenImWagen(tester), isEmpty, reason: '$wo, Nochmal: Der Wagen ist leer.');
+      final zettel2 = zettelIds(tester);
+      expect(zettel2, hasLength(4), reason: '$wo, Nochmal: Vier Bilder auf dem neuen Zettel.');
+      expect(
+        zettelHuepft(tester, zettel2),
+        everyElement(isFalse),
+        reason: '$wo, Nochmal: Kein Zettel-Bild hüpft – alles steht am Anfang.',
+      );
+      expect(
+        huepft(tester, summeKarte),
+        isFalse,
+        reason: '$wo, Nochmal: Die Summen-Karte hüpft nicht – alles steht am Anfang.',
+      );
+      expect(summeRot(tester), isFalse, reason: '$wo, Nochmal: Die Summen-Karte ist nicht rot.');
+      expect(roteMuenzen(tester), 0, reason: '$wo, Nochmal: Keine rote Münze.');
+      pruefeKosmo(tester, sprache, zuvor, KosmoTexte.einkaufswagenAnleitung, '$wo, Nochmal');
+      pruefeLayout(tester, '$wo, Nochmal');
+
+      // Zweite Runde fehlerfrei → drei Sterne, „Weiter“ → Häkchen.
+      var summe2 = 0;
+      var voll2 = 0;
+      for (final id in zettel2) {
+        final preis = preisCent(tester, id);
+        await wareLegen(
+          tester,
+          sprache,
+          id,
+          preis: preis,
+          aufZettel: true,
+          satz: KosmoTexte.einkaufswagenRein,
+          summeDavor: summe2,
+          vollDavor: voll2,
+          wo: '$wo, zweite Runde',
+        );
+        summe2 += preis;
+        voll2++;
+      }
+      expect(summeRot(tester), isFalse, reason: '$wo, zweite Runde: Der Zettel passt ins Budget.');
+      expect(huepft(tester, summeKarte), isFalse, reason: '$wo, zweite Runde: Nichts zu teuer, nichts hüpft.');
+      await tippen(tester, kasse);
+      expect(belohnung, findsOneWidget, reason: '$wo, zweite Runde: Die Belohnung steht.');
+      expect(belohnungsSterne(tester), 3, reason: '$wo, zweite Runde: Kein Fehler → drei Sterne.');
       await tippen(tester, find.byKey(const Key('belohnung_weiter_button')));
       expect(
         find.descendant(
