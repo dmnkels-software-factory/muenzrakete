@@ -26,8 +26,8 @@ import 'package:muenzrakete/ui/widgets/companion.dart';
 /// Packung mit dem günstigeren Preis je Stück ist richtig (Stern, „Weiter“),
 /// die andere ein Fehlversuch mit neuem Versuch; nach dem letzten Vergleich
 /// ist der Ort geschafft (Sterne nach Fehlversuchen); „Nochmal“ legt ein
-/// neues Spiel auf. Der Ort ist offen und in der Registry angemeldet, der
-/// Angebots-Detektiv bleibt noch zu.
+/// neues Spiel auf. Der Ort ist offen und in der Registry angemeldet; seit
+/// AP9 ist auch der Angebots-Detektiv spielbar.
 void main() {
   /// Das Alter steht für seine Altersstufe (wie `zwei_laeden_test`).
   PackungWerte werte(int alter) =>
@@ -408,21 +408,21 @@ void main() {
       expect(PackungScreen.belohnungCent, 20);
     });
 
-    test('Die drei Orte des Schnäppchen-Sterns stehen in Katalog-Reihenfolge; Packung ist offen, der Angebots-Detektiv noch zu', () {
+    test('Die drei Orte des Schnäppchen-Sterns stehen in Katalog-Reihenfolge; Packung ist offen, kein Ort mehr zu', () {
       expect(
         schnaepchenSternOrte.map((o) => o.id).toList(),
         WeltKatalog.orte(WeltId.schnaepchenStern),
       );
       expect(
-        schnaepchenSternOrte.where((o) => o.nochZu).map((o) => o.id).toList(),
-        ['angebotsDetektiv'],
-        reason: 'Bis AP9 noch zu.',
+        schnaepchenSternOrte.where((o) => o.nochZu),
+        isEmpty,
+        reason: 'Seit AP9 ist auch der Angebots-Detektiv spielbar.',
       );
       expect(placeRegistry.finde('packung'), isA<PackungOrt>());
       expect(placeRegistry.finde('packung')?.nochZu, isFalse);
     });
 
-    test('Schließt das Kind den Schnäppchen-Stern mit diesem Ort nicht ab, bleibt der Fleißstern zu; mit allen drei wird er frei', () {
+    test('Ohne den Angebots-Detektiv bleibt der Fleißstern zu; mit allen drei Orten wird er frei', () {
       final stand = GameState(
         persistenz: InMemoryPersistence(),
         fortschritt: {
@@ -438,7 +438,12 @@ void main() {
         },
       );
       expect(stand.ortFortschritt(WeltId.schnaepchenStern, 'packung').sterne, 2);
-      expect(FreischaltungsRegeln.istFreigeschaltet(stand, WeltId.fleissStern), isFalse, reason: 'Der Angebots-Detektiv fehlt noch (AP9).');
+      expect(FreischaltungsRegeln.istFreigeschaltet(stand, WeltId.fleissStern), isFalse, reason: 'Der Angebots-Detektiv fehlt noch.');
+      expect(
+        stand.ortFortschritt(WeltId.schnaepchenStern, 'packung').geschafft,
+        isTrue,
+        reason: 'Der Fortschritt in „Große oder kleine Packung“ bleibt erhalten.',
+      );
     });
 
     test('Ein bestehender Spielstand bleibt erhalten: Der Fortschritt vor AP8 bleibt', () {

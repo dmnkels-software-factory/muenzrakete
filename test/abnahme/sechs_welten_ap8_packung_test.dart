@@ -279,8 +279,9 @@ void main() {
   /// Schließt die Belohnung mit „Weiter“ und prüft, dass das Kind auf dem
   /// Schnäppchen-Stern steht, die Packungs-Kachel Häkchen und [sterne]
   /// Sterne trägt, das HUD die Sterne zählt und der Fortschritt in der Datei
-  /// auf dem Gerät steht; der Angebots-Detektiv bleibt noch zu, der Fleißstern
-  /// gesperrt. [weitereSterne]: Sterne früherer Erfolge derselben Sitzung.
+  /// auf dem Gerät steht; der Angebots-Detektiv ist seit AP9 offen (kein
+  /// Schloss), aber hier noch nicht geschafft, der Fleißstern gesperrt.
+  /// [weitereSterne]: Sterne früherer Erfolge derselben Sitzung.
   Future<void> weiterZurKachel(
     Ap5Lauf lauf, {
     required int sterne,
@@ -336,10 +337,12 @@ void main() {
       isFalse,
       reason: '$wo: „Angebots-Detektiv“ ist noch nicht geschafft.',
     );
+    // Der Angebots-Detektiv ist seit AP9 spielbar: offen, kein Schloss (die
+    // Abnahme von AP9 spielt es).
     expect(
       gesperrt(lauf, 'angebotsDetektiv'),
-      isTrue,
-      reason: '$wo: „Angebots-Detektiv“ ist noch zu – mit Schloss erkennbar.',
+      isFalse,
+      reason: '$wo: „Angebots-Detektiv“ ist seit AP9 offen – kein Schloss.',
     );
     expect(
       lauf.schlossAn(5),
@@ -358,7 +361,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK1/AK3: Kind (7 Jahre) mit geschafftem Brauchwas öffnet die App auf dem Fire HD 10, betritt den Schnäppchen-Stern und tippt „Große oder kleine Packung“ an: Die Kachel ist offen (kein Schloss, nicht abgedunkelt) und trägt als Bild die große und die kleine Packung – verschieden von den Bildern der beiden anderen Orte; ein Tipp öffnet das Spiel: Kosmo sagt per Sprachausgabe die Regel („Große oder kleine Packung? Schau, was ein Stück kostet …“), links die große Packung als Bild mit mehr Stück-Symbolen, rechts die kleine mit weniger, beide mit derselben Ware wie im ersten Fach, darunter je der Gesamtpreis als Münz-Reihe ohne Ziffer und die Zeile „ein Stück kostet“ nur als Bild (Stück → Pfeil → Münzen), drei Fächer mit drei verschiedenen Waren, drei leere Sterne im Fortschritt, „Los!“, kein Weiter; im Intro lässt sich keine Packung antippen; nach „Los!“ sind die Packungen wählbar (Kosmo schweigt); das Kind tippt die Packung, bei der ein Stück mehr Münzen kostet: sie wackelt, beide Stückpreis-Karten bekommen den goldenen Rand, kein Stern, kein Weiter, derselbe Vergleich bleibt, Kosmo verweist ohne Vorwurf auf den Preis je Stück; dann die Packung, bei der ein Stück weniger Münzen kostet: ein Stern springt auf, der Fortschritt zählt, Kosmo lobt, „Weiter!“ (Pfeil); „Weiter!“ → neuer Vergleich mit anderer Ware in beiden Packungen, Kosmo schweigt; die günstige Packung, „Weiter!“; der dritte Vergleich, die günstige Packung → „Fertig!“ (Haken statt Pfeil) → Belohnung „Günstig gekauft!“ mit dem Packungs-Bild und 2 Sternen (ein Fehlversuch), Kosmo jubelt; „Nochmal“ legt ein neues Spiel auf (gleich im Spiel, alle Sterne leer, Kosmo sagt die Regel); die zweite Runde ohne Fehlversuch → 3 Sterne; „Weiter“ führt zum Schnäppchen-Stern: Die Packungs-Kachel trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, der Fortschritt steht in der Datei und überlebt einen Neustart (Angebots-Detektiv noch zu, der Fleißstern gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, nirgends ein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt',
+    'AK1/AK3: Kind (7 Jahre) mit geschafftem Brauchwas öffnet die App auf dem Fire HD 10, betritt den Schnäppchen-Stern und tippt „Große oder kleine Packung“ an: Die Kachel ist offen (kein Schloss, nicht abgedunkelt) und trägt als Bild die große und die kleine Packung – verschieden von den Bildern der beiden anderen Orte; ein Tipp öffnet das Spiel: Kosmo sagt per Sprachausgabe die Regel („Große oder kleine Packung? Schau, was ein Stück kostet …“), links die große Packung als Bild mit mehr Stück-Symbolen, rechts die kleine mit weniger, beide mit derselben Ware wie im ersten Fach, darunter je der Gesamtpreis als Münz-Reihe ohne Ziffer und die Zeile „ein Stück kostet“ nur als Bild (Stück → Pfeil → Münzen), drei Fächer mit drei verschiedenen Waren, drei leere Sterne im Fortschritt, „Los!“, kein Weiter; im Intro lässt sich keine Packung antippen; nach „Los!“ sind die Packungen wählbar (Kosmo schweigt); das Kind tippt die Packung, bei der ein Stück mehr Münzen kostet: sie wackelt, beide Stückpreis-Karten bekommen den goldenen Rand, kein Stern, kein Weiter, derselbe Vergleich bleibt, Kosmo verweist ohne Vorwurf auf den Preis je Stück; dann die Packung, bei der ein Stück weniger Münzen kostet: ein Stern springt auf, der Fortschritt zählt, Kosmo lobt, „Weiter!“ (Pfeil); „Weiter!“ → neuer Vergleich mit anderer Ware in beiden Packungen, Kosmo schweigt; die günstige Packung, „Weiter!“; der dritte Vergleich, die günstige Packung → „Fertig!“ (Haken statt Pfeil) → Belohnung „Günstig gekauft!“ mit dem Packungs-Bild und 2 Sternen (ein Fehlversuch), Kosmo jubelt; „Nochmal“ legt ein neues Spiel auf (gleich im Spiel, alle Sterne leer, Kosmo sagt die Regel); die zweite Runde ohne Fehlversuch → 3 Sterne; „Weiter“ führt zum Schnäppchen-Stern: Die Packungs-Kachel trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, der Fortschritt steht in der Datei und überlebt einen Neustart (Angebots-Detektiv offen, noch nicht geschafft, der Fleißstern gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, nirgends ein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = packungWerteJeStufe[0];
@@ -625,7 +628,8 @@ void main() {
       );
 
       // 10. „Weiter“ → Schnäppchen-Stern: Häkchen und 3 Sterne, HUD, Datei;
-      //     Angebots-Detektiv noch zu, der Fleißstern gesperrt.
+      //     Angebots-Detektiv offen (noch nicht geschafft), der Fleißstern
+      //     gesperrt.
       await weiterZurKachel(
         lauf,
         sterne: 3,

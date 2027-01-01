@@ -1,5 +1,5 @@
 /// Schwierigkeit der Minispiele des Schnäppchen-Sterns (Welt 4) nach Alter
-/// (Issue „Sechs neue Welten mit 18 Minispielen“, AP7 und AP8; Werte aus
+/// (Issue „Sechs neue Welten mit 18 Minispielen“, AP7 bis AP9; Werte aus
 /// Tabelle 1 der Spezifikation, Spalte 1–3 über `tabelle_stufe.dart`).
 ///
 /// Reine Daten ohne UI: Die Spiele lesen beim Start die Werte ihrer Stufe aus
@@ -208,4 +208,113 @@ abstract final class PackungRegeln {
 
   /// Die Packungs-Werte der Stufe von [stufe].
   static PackungWerte fuer(Altersstufe stufe) => werte[stufe]!;
+}
+
+/// Werte von „Angebots-Detektiv“ für eine Altersstufe (Tabelle 1, Zeile
+/// „Angebots-Detektiv“: 3 / 4 / 5 Fälle; AP9). Die Beträge füllt die
+/// Spezifikation nach ihrer Begründung („bis Stufe 2 alle Beträge unter 10 €
+/// in ganzen Euro, gezählt, nicht gerechnet; ab Stufe 3 größere Beträge und
+/// feinere Unterschiede“) – wie bei Zwei Läden, deren Preisbereich der
+/// Detektiv teilt.
+///
+/// Das Kind untersucht [faelle] Mal ein Sonderangebot: Hinter dem roten
+/// Prozent-Schild steht ein Angebotspreis, daneben der normale Preis derselben
+/// Ware. Der Normalpreis liegt zwischen [minCent] und [maxCent]; ein **echtes**
+/// Angebot ist um mindestens [minUnterschiedCent] billiger, ein **Schwindel**
+/// kostet dasselbe oder bis zu [maxAufschlagCent] mehr. Mehr Stufe heißt mehr
+/// Fälle, größere Beträge und (ab Stufe 3) feinere Unterschiede – die Regel
+/// (nur weniger Münzen hinter dem Schild sind wirklich billiger) bleibt
+/// dieselbe.
+class AngebotsDetektivWerte {
+  const AngebotsDetektivWerte({
+    required this.faelle,
+    required this.minCent,
+    required this.maxCent,
+    required this.minUnterschiedCent,
+    required this.maxAufschlagCent,
+  });
+
+  /// Zahl der Fälle je Spiel: 3 / 4 / 5.
+  final int faelle;
+
+  /// Kleinster Normalpreis (Cent): 1 €.
+  final int minCent;
+
+  /// Größter vorkommender Preis (Cent): 5 / 10 / 20 €.
+  final int maxCent;
+
+  /// Kleinster Preisvorteil eines echten Angebots (Cent): 1 / 1 / 0,50 €.
+  final int minUnterschiedCent;
+
+  /// Größter Aufschlag eines Schwindels über dem Normalpreis (Cent):
+  /// 1 / 2 / 5 €.
+  final int maxAufschlagCent;
+
+  /// Schritt, in dem die Preise liegen (Cent): ganze Euro in den Stufen 1–2
+  /// (gezählt, nicht gerechnet), 50 ct ab Stufe 3.
+  int get schrittCent => minUnterschiedCent >= 100 ? 100 : minUnterschiedCent;
+
+  /// Größter Preisvorteil eines echten Angebots (Cent): Der Normalpreis
+  /// höchstens bei [maxCent].
+  int get maxUnterschiedCent => maxCent - minCent - minUnterschiedCent;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AngebotsDetektivWerte &&
+      other.faelle == faelle &&
+      other.minCent == minCent &&
+      other.maxCent == maxCent &&
+      other.minUnterschiedCent == minUnterschiedCent &&
+      other.maxAufschlagCent == maxAufschlagCent;
+
+  @override
+  int get hashCode => Object.hash(
+    faelle,
+    minCent,
+    maxCent,
+    minUnterschiedCent,
+    maxAufschlagCent,
+  );
+
+  @override
+  String toString() =>
+      'AngebotsDetektivWerte($faelle Fälle, Preis $minCent–$maxCent Cent, '
+      'Vorteil ab $minUnterschiedCent Cent, Aufschlag bis $maxAufschlagCent '
+      'Cent)';
+}
+
+/// Angebots-Detektiv-Regeln: die Werte je Altersstufe.
+abstract final class AngebotsDetektivRegeln {
+  AngebotsDetektivRegeln._();
+
+  /// Tabelle 1, Zeile „Angebots-Detektiv“: Stufe 1 „3 Fälle“, Stufe 2
+  /// „4 Fälle“, Stufe 3 „5 Fälle“ – dazu die Beträge der Begründung wie bei
+  /// Zwei Läden (Preise 1–5 / 1–10 / 1–20 €, Unterschied ab 1 / 1 / 0,50 €)
+  /// und ein wachsender Aufschlag der Schwindel.
+  static const Map<Altersstufe, AngebotsDetektivWerte> werte = {
+    Altersstufe.jahr6bis7: AngebotsDetektivWerte(
+      faelle: 3,
+      minCent: 100,
+      maxCent: 500,
+      minUnterschiedCent: 100,
+      maxAufschlagCent: 100,
+    ),
+    Altersstufe.jahr8bis9: AngebotsDetektivWerte(
+      faelle: 4,
+      minCent: 100,
+      maxCent: 1000,
+      minUnterschiedCent: 100,
+      maxAufschlagCent: 200,
+    ),
+    Altersstufe.jahr10: AngebotsDetektivWerte(
+      faelle: 5,
+      minCent: 100,
+      maxCent: 2000,
+      minUnterschiedCent: 50,
+      maxAufschlagCent: 500,
+    ),
+  };
+
+  /// Die Detektiv-Werte der Stufe von [stufe].
+  static AngebotsDetektivWerte fuer(Altersstufe stufe) => werte[stufe]!;
 }

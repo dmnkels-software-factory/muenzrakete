@@ -2519,6 +2519,37 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP9a – Angebots-Detektiv (Teil 1: Logik, Screen, Kosmo, Unit- und
+  UI-Test)** (Issue „Sechs neue Welten mit 18 Minispielen“): Der dritte Ort
+  des Schnäppchen-Sterns ist spielbar (`AngebotsDetektivOrt` in
+  `lib/ui/screens/places/schnaepchenstern/angebots_detektiv_screen.dart`;
+  der Platzhalter `noch_zu_orte.dart` ist entfernt). Ein Sonderangebot – die
+  Ware mit ihrem normalen Preis als Münz-Reihe am Laden-Symbol, daneben das
+  rote Prozent-Schild mit dem Angebotspreis – wird nur mit Bildern
+  verglichen; das Kind urteilt mit „Wirklich billiger!“ (Lupe mit Haken) oder
+  „Schwindel!“ (rotes X). Richtig → Detektiv-Stempel, Kosmo lobt (je nach Art
+  des Angebots), „Weiter!“; falsch → der Knopf wackelt, beide Preis-Karten
+  bekommen eine goldene Kante, Kosmo ruft zum Zählen auf. Die Logik liegt in
+  `lib/core/spiele/angebots_detektiv_logik.dart` (`AngebotsFall`,
+  `AngebotsDetektivZustand`), die Werte je Altersstufe in
+  `lib/core/spiele/welt4_schwierigkeit.dart` (`AngebotsDetektivRegeln`: 3 /
+  4 / 5 Fälle, Preise 1–5 / 1–10 / 1–20 €, Vorteil ab 1 / 1 / 0,50 €, Aufschlag
+  des Schwindels bis 1 / 2 / 5 €); jedes Spiel hat mindestens ein echtes
+  Angebot und einen Schwindel. Schafft das Kind alle drei Orte des
+  Schnäppchen-Sterns, schaltet der bestehende Mechanismus den Fleißstern frei
+  (Welt-Feier, Raketenteil). Neue Grafiken aus
+  `tools/gen_welt4_bilder.dart`: `detektiv_billig.png`,
+  `detektiv_schwindel.png`, `detektiv_stempel.png`. Neue Kosmo-Sätze
+  `KosmoTexte.detektiv…` (ohne Sprachdateien, System-Sprachausgabe wie die
+  anderen neuen Spiele). Tests: `test/unit/angebots_detektiv_test.dart`
+  (18 Tests), `test/ui/angebots_detektiv_ui_test.dart` (5 Abläufe: 7 Jahre
+  auf beiden Tablet-Größen, 9 Jahre mit „Nochmal“, 10 Jahre mit Ziffern,
+  Abschluss des Schnäppchen-Sterns mit Feier und freiem Fleißstern); die
+  Tests zu Zwei Läden und Packung erwarten den Detektiv jetzt offen. Offen
+  (AP9b): Die AP7-/AP8-Abnahmetests der Rolle Test erwarten den Detektiv
+  noch als „noch zu“ und sind damit überholt; kein neuer Abnahmetest des
+  Detektivs. Keine neuen Abhängigkeiten.
+
 - **AP8 – Nachbesserung zu PR #45: 50 ct als halbe Münze** (Issue „Sechs
   neue Welten mit 18 Minispielen“; Review-Mangel): In „Große oder kleine
   Packung“ erschien 50 ct in den Stück- und Gesamtpreis-Reihen als ganze
