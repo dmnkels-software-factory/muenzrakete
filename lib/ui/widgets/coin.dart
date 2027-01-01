@@ -15,8 +15,20 @@ import 'game_drag_item.dart';
 /// (16,25 mm) ist entsprechend kleiner – das Kind sieht, dass eine größere
 /// Münze nicht immer mehr wert ist. Scheine sind etwa doppelt so breit wie
 /// hoch.
+///
+/// Mit [halb] zeigt ein 50-ct-Stück die **halbe Münze** (Entwurf Abschnitt 2,
+/// Baustein `MuenzReihe`: „50 ct als halbe Münze“): nur die rechte Hälfte der
+/// Münze als Halbkreis, halb so breit wie die ganze Münze bei gleicher Höhe.
 class GeldStueckWidget extends StatelessWidget {
-  const GeldStueckWidget({super.key, required this.cent, this.groesse = 84});
+  const GeldStueckWidget({
+    super.key,
+    required this.cent,
+    this.groesse = 84,
+    this.halb = false,
+  }) : assert(
+         !halb || cent == 50,
+         'Nur 50 ct sind die halbe Münze (ein halber Euro): $cent Cent',
+       );
 
   /// Wert in Cent – muss ein bekanntes Geldstück sein (siehe [Geld]).
   final int cent;
@@ -24,6 +36,18 @@ class GeldStueckWidget extends StatelessWidget {
   /// Höhe in Pixeln; Münzen sind rund, Scheine etwa doppelt so breit wie
   /// hoch. Spielsteine sind 80–96 dp groß (Entwurf Abschnitt 4).
   final double groesse;
+
+  /// Die halbe Münze (Review zu PR #45, „Große oder kleine Packung“): `true`
+  /// zeigt von einem 50-ct-Stück nur die rechte Hälfte als Halbkreis (flache
+  /// Kante links, Schlüssel `muenz_haelfte` auf dem [ClipRect]) – in der
+  /// Breite halb so groß wie die ganze Münze, in der Höhe gleich. So sehen
+  /// nicht lesende Kinder in den Stufen 1–2 (ohne Ziffer) am Stückpreis
+  /// „ein Stück kostet“ unmittelbar, dass 50 ct **weniger** als ein 1-€-Stück
+  /// sind; die ganze 50-ct-Münze ist golden und sogar größer als die 1-€-Münze
+  /// und ließe sich nur über die Wertzahl unterscheiden. Nur für 50 ct
+  /// (ein halber Euro). `false` (Standard) → die ganze Münze wie bisher; die
+  /// Darstellung der anderen Screens bleibt unverändert.
+  final bool halb;
 
   /// Durchmesser der echten Münzen in Millimetern.
   static const Map<int, double> _durchmesserMm = {
@@ -66,15 +90,66 @@ class GeldStueckWidget extends StatelessWidget {
     // Münze belegt also (mm·5,2+12) von (25,75·5,2+12) der Kantenlänge.
     final mm = _durchmesserMm[cent]!;
     final anteil = (mm * 5.2 + 12) / (25.75 * 5.2 + 12);
+    final bild = Image.asset(
+      'assets/images/muenze_${_muenzDatei[cent]}.png',
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+    );
+    if (halb) return _HalbeMuenze(groesse: groesse, anteil: anteil, bild: bild);
     return SizedBox.square(
       dimension: groesse,
       child: Center(
-        child: SizedBox.square(
-          dimension: groesse * anteil,
-          child: Image.asset(
-            'assets/images/muenze_${_muenzDatei[cent]}.png',
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
+        child: SizedBox.square(dimension: groesse * anteil, child: bild),
+      ),
+    );
+  }
+}
+
+/// Die halbe Münze ([GeldStueckWidget.halb]): das Münzen-Bild in der
+/// Kantenlänge `groesse · anteil` (wie die ganze Münze, mit ihrem Rand im
+/// PNG), beschnitten auf seine rechte Hälfte – Schnitt durch die Mitte, flache
+/// Kante links, Rundung rechts. Das Widget ist in der Höhe [groesse] wie die
+/// ganze Münze (die Reihe behält ihre Höhe, das Stück steht mittig) und in der
+/// Breite halb so groß wie das Münzen-Bild: Für nicht lesende Kinder ist die
+/// halbe Münze neben einem ganzen Stück „weniger Münze“, nicht eine andere
+/// Münze. Das Bild läuft links aus seiner Fläche hinaus ([OverflowBox]) und
+/// wird dort abgeschnitten ([ClipRect], Schlüssel `muenz_haelfte`).
+class _HalbeMuenze extends StatelessWidget {
+  const _HalbeMuenze({
+    required this.groesse,
+    required this.anteil,
+    required this.bild,
+  });
+
+  /// Höhe des Stücks (dp) – wie bei der ganzen Münze.
+  final double groesse;
+
+  /// Anteil des Münzen-Bilds an der Kantenlänge (Rand im PNG).
+  final double anteil;
+
+  /// Das Münzen-Bild in der Kantenlänge `groesse · anteil`.
+  final Widget bild;
+
+  @override
+  Widget build(BuildContext context) {
+    final kante = groesse * anteil;
+    return SizedBox(
+      width: kante / 2,
+      height: groesse,
+      child: Center(
+        child: ClipRect(
+          key: const Key('muenz_haelfte'),
+          child: SizedBox(
+            width: kante / 2,
+            height: kante,
+            child: OverflowBox(
+              minWidth: kante,
+              maxWidth: kante,
+              minHeight: kante,
+              maxHeight: kante,
+              alignment: Alignment.centerRight,
+              child: SizedBox.square(dimension: kante, child: bild),
+            ),
           ),
         ),
       ),

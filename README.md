@@ -1107,10 +1107,15 @@ lib/
                                 Rechnen sehen – in den Stufen 1–2 der Tabelle 1
                                 (`einEuroStuecke`, `Geld.stueckelnZaehlbar`)
                                 jeder ganze Euro als eigenes 1-€-Stück (Ziel
-                                2 € = zwei Münzen, 50 ct = halbe Münze),
+                                2 € = zwei Münzen, 50 ct = halber Euro),
                                 ab Stufe 3 die größte Münze zuerst
                                 (`Geld.stueckeln`) zusätzlich als Ziffer
-                                (`mitZiffer`); in zu schmaler Fläche verkleinert
+                                (`mitZiffer`); mit `halbeMuenze` (Review zu
+                                PR #45, „Große oder kleine Packung“) zeigt die
+                                Reihe das 50-ct-Stück als halbe Münze
+                                (Halbkreis, `GeldStueckWidget.halb`), ohne
+                                Schalter die ganze Münze wie bisher; in zu
+                                schmaler Fläche verkleinert
                                 sich die Reihe proportional (FittedBox) statt
                                 überzulaufen; reine Anzeige, nicht ziehbar
     widgets/preis_schild.dart   Preis-Schild (Issue „Sechs neue Welten“, AP1,
@@ -1197,7 +1202,10 @@ lib/
                                 realistischen Euro-Münzen – Code unverändert),
                                 ziehbares Geldstück für Minispiele (AP5); ein
                                 Tipp darauf zeigt Kosmos Zieh-Hinweis
-                                (Issue „Münze nur angetippt“, AP1)
+                                (Issue „Münze nur angetippt“, AP1); mit
+                                `halb` die halbe Münze: die rechte Hälfte der
+                                50-ct-Münze als Halbkreis (ClipRect
+                                `muenz_haelfte`, Review zu PR #45)
     widgets/ware.dart           Laden-Waren (Apfel, Malbuch, Ball) als PNG und
                                 Preisschild mit Münz-Reihe (AP6)
     widgets/wackler.dart        Sanftes Wackeln nach Fehlversuchen (AP5/AP6)
@@ -1423,7 +1431,11 @@ lib/
                                 Gesamtpreis als Münz-Reihe und „ein Stück
                                 kostet“ als Stück → Pfeil → Münz-Reihe (Stufen
                                 1–2 in 1-€-Stücken ohne Text, ab Stufe 3 mit
-                                Ziffer; nirgends ein Rechenausdruck), Stern auf
+                                Ziffer; 50 ct als halbe Münze – Halbkreis,
+                                `MuenzReihe.halbeMuenze` –, damit der feinste
+                                Fall 50 ct gegen 1 € ohne Lesen „weniger Münze“
+                                ist, Review zu PR #45; nirgends ein
+                                Rechenausdruck), Stern auf
                                 der günstigeren Packung nach der Wahl, Wackler
                                 der getippten Packung und goldener Rand an
                                 beiden Stückpreis-Karten nach einem Fehlversuch,
@@ -1747,7 +1759,13 @@ test/unit/muenz_reihe_test.dart Münz-Reihe (Issue „Sechs neue Welten“, Revi
                                 Standard (ab Stufe 3) die größte Münze zuerst
                                 mit Ziffer; 3 €/5 € in 1-€-Stücken, 50 ct als
                                 halbe Münze; 0 ct Platzhalter; sechs 1-€-Stücke
-                                bleiben in einer Karten-Spalte in voller Größe
+                                bleiben in einer Karten-Spalte in voller Größe;
+                                50 ct als halbe Münze (Review zu PR #45): ohne
+                                `halbeMuenze` die ganze Münze wie bisher, mit
+                                Schalter die rechte Hälfte der 50-ct-Münze
+                                (ClipRect `muenz_haelfte`, halb so breit, gleiche
+                                Höhe, Bild in voller Größe beschnitten), andere
+                                Stücke und die Ziffer unverändert
 test/unit/preis_schild_test.dart Preis-Schild (Issue „Sechs neue Welten“, AP1,
                                 Teil 2): Bild über der Münz-Reihe des Preises
                                 (Stücke wie `MuenzReihe`, Summe = Preis), ohne
@@ -1994,7 +2012,7 @@ test/ui/zwei_laeden_ui_test.dart
                                 Karte, Touch-Ziele ≥ 48 dp, keine
                                 Überlappung, kein Overflow, ohne Lesen
 test/ui/packung_ui_test.dart Große oder kleine Packung (Issue „Sechs neue
-                                Welten“, AP8; Rolle Entwicklung; 7 Abläufe):
+                                Welten“, AP8; Rolle Entwicklung; 10 Abläufe):
                                 Ablauf auf 1280×800 und 1920×1200 mit 7 Jahren –
                                 Intro (drei Waren-Fächer mit verschiedenen
                                 Waren, in beiden Packungen dieselbe Ware als
@@ -2020,7 +2038,16 @@ test/ui/packung_ui_test.dart Große oder kleine Packung (Issue „Sechs neue
                                 Seed; in jeder Phase jede Münze, jede Ziffer
                                 und jedes Stück-Symbol in seiner Karte,
                                 Touch-Ziele ≥ 48 dp, keine Überlappung, kein
-                                Overflow, ohne Lesen
+                                Overflow, ohne Lesen; dazu mit 7, 9 und 10
+                                Jahren über einen Seed der feinste Vergleich
+                                50 ct gegen 1 € (Review zu PR #45): das
+                                50-ct-Stück als halbe Münze (`halb`, ClipRect
+                                `muenz_haelfte`, halb so breit wie das
+                                1-€-Stück, gleiche Höhe, Bild in voller Größe
+                                beschnitten), ohne Ziffer die Stückpreis-Reihe
+                                der günstigen Packung schmaler, mit 10 Jahren
+                                die Ziffer „0,50 €“ daneben; Fehlversuch mit
+                                hervorgehobenen Reihen und richtige Wahl
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2491,6 +2518,36 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP8 – Nachbesserung zu PR #45: 50 ct als halbe Münze** (Issue „Sechs
+  neue Welten mit 18 Minispielen“; Review-Mangel): In „Große oder kleine
+  Packung“ erschien 50 ct in den Stück- und Gesamtpreis-Reihen als ganze
+  goldene 50-ct-Münze – im feinsten Fall der Stufe (50 ct gegen 1 €, Fotos
+  ap8-0-2 und ap8-0-7) zeigten beide Packungen genau eine ganze Münze, der
+  günstigere Stückpreis war ohne Ziffer nur über die Münzfarbe (und die
+  sogar größere Münze) erkennbar, und Kosmos „Hier sind es mehr Münzen.
+  Such die mit weniger!“ passte nicht zum Bild – entgegen dem Entwurf
+  (Baustein `MuenzReihe`: „50 ct als halbe Münze“). Jetzt zeigt der Screen
+  50 ct als **halbe Münze**: `GeldStueckWidget` hat den Schalter `halb`
+  (nur für 50 ct; die rechte Hälfte der 50-ct-Münze als Halbkreis – das Bild
+  in voller Größe, links auslaufend und mit einem `ClipRect` beschnitten,
+  Key `muenz_haelfte`; halb so breit wie die ganze Münze, gleiche Höhe),
+  `MuenzReihe` den Schalter `halbeMuenze`, und „Große oder kleine Packung“
+  setzt ihn an Gesamtpreis, Stückpreis und der Bild-Demo neben Kosmo (alle
+  Stufen; ab Stufe 3 zusätzlich die Ziffer). Ohne den Schalter bleibt alles
+  wie bisher – die Darstellung der anderen Screens (Eisdiele, Rennen,
+  Wunschliste, Zwei Läden …) ist unverändert, sie zeigen weiter die ganze
+  50-ct-Münze. Tests: `test/unit/muenz_reihe_test.dart` (3 neue Abläufe:
+  ohne Schalter ganze Münze, mit Schalter halbe Münze mit Breite, Höhe,
+  ClipRect und Bildgröße, nur das 50-ct-Stück halbiert) und
+  `test/ui/packung_ui_test.dart` (3 neue Abläufe mit 7, 9 und 10 Jahren
+  über einen Seed mit dem Stückpreis-Vergleich 50 ct gegen 1 €: Darstellung
+  der halben Münze gegen die ganze, Reihenbreite ohne Ziffer, Ziffer
+  „0,50 €“ ab Stufe 3, Fehlversuch mit hervorgehobenen Reihen, richtige
+  Wahl). Die AP7-/AP8-Abnahmetests der Rolle Test lesen die Stücke weiter
+  über `muenz_0` und den Cent-Wert und bleiben grün (11 Abläufe); die
+  AP8-Bilder erzeugt die Rolle Test neu. Keine neuen Abhängigkeiten;
+  `test/abnahme` unverändert.
 
 - **AP8b – Große oder kleine Packung (Teil 2: UI-Test des Screens, README)**
   (Issue „Sechs neue Welten mit 18 Minispielen“): Der offene Rest von AP8 –

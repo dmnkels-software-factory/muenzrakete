@@ -102,8 +102,9 @@ class _Bild extends StatelessWidget {
 /// Bild der Ware, so oft wie Stücke in der Packung sind), ihrem Gesamtpreis
 /// als Münz-Reihe und darunter dem Preis **je Stück** als Münz-Reihe hinter
 /// einem einzelnen Stück („ein Stück kostet“ – nur Bilder, kein
-/// Rechenausdruck; die halbe Münze ist erlaubt; ab Altersstufe 3 zusätzlich
-/// als Ziffer). Das Kind tippt die Packung an, in der ein Stück weniger
+/// Rechenausdruck; 50 ct erscheint als halbe Münze (Halbkreis), damit der
+/// feinste Fall 50 ct gegen 1 € ohne Lesen „weniger Münze“ ist; ab Altersstufe
+/// 3 zusätzlich als Ziffer). Das Kind tippt die Packung an, in der ein Stück weniger
 /// kostet: Richtig → die Kasse klingelt, ein Stern erscheint auf der Packung,
 /// Kosmo lobt, „Weiter!“ bringt den nächsten Vergleich (letzter: „Fertig!“).
 /// Falsch → die Packung wackelt, beide Stückpreis-Reihen werden hervorgehoben
@@ -395,8 +396,10 @@ class _PackungScreenState extends State<PackungScreen> {
     ],
   );
 
-  /// Bild-Demo ohne Worte neben Kosmo: ein Stück → sein Preis (mehr Münzen)
-  /// → der billigere Preis → Stern.
+  /// Bild-Demo ohne Worte neben Kosmo: ein Stück → sein Preis (mehr Münzen:
+  /// ein 1-€-Stück und die halbe Münze) → der billigere Preis (ein 1-€-Stück)
+  /// → Stern. Der feinste Fall des Spiels (50 ct gegen 1 €) steht so schon in
+  /// der Demo als „mehr“ und „weniger“ Münze ([MuenzReihe.halbeMuenze]).
   Widget _demo() => const Row(
     key: Key('packung_demo'),
     mainAxisSize: MainAxisSize.min,
@@ -404,11 +407,11 @@ class _PackungScreenState extends State<PackungScreen> {
       _Bild('assets/images/keks.png', groesse: 40),
       SymbolBild(Symbol.pfeilRechts, groesse: 24),
       SizedBox(width: AppSpacing.s4),
-      MuenzReihe(cent: 150, groesse: 22, einEuroStuecke: true),
+      MuenzReihe(cent: 150, groesse: 22, einEuroStuecke: true, halbeMuenze: true),
       SizedBox(width: AppSpacing.s4),
       SymbolBild(Symbol.pfeilRechts, groesse: 24),
       SizedBox(width: AppSpacing.s4),
-      MuenzReihe(cent: 100, groesse: 22, einEuroStuecke: true),
+      MuenzReihe(cent: 100, groesse: 22, einEuroStuecke: true, halbeMuenze: true),
       SizedBox(width: AppSpacing.s4),
       SymbolBild(Symbol.stern, groesse: 36),
     ],
@@ -613,7 +616,8 @@ class _PackungScreenState extends State<PackungScreen> {
       _spiel.phase == PackungPhase.spielen;
 
   /// Der Gesamtpreis der Packung als Münz-Reihe (Stufen 1–2 in 1-€-Stücken,
-  /// je Zeile höchstens fünf; ab Stufe 3 die Standard-Stückelung mit Ziffer).
+  /// je Zeile höchstens fünf; ab Stufe 3 die Standard-Stückelung mit Ziffer);
+  /// 50 ct als halbe Münze ([MuenzReihe.halbeMuenze], Review zu PR #45).
   Widget _preis(Packung packung) => _karte(
     key: Key('packung_preis_${packung.name}'),
     dicht: true,
@@ -624,12 +628,19 @@ class _PackungScreenState extends State<PackungScreen> {
       mitZiffer: _mitZiffer,
       einEuroStuecke: _einEuroStuecke,
       maxProZeile: _einEuroStuecke ? PackungScreen.muenzenProZeile : null,
+      halbeMuenze: true,
       zifferStil: AppText.zahl,
     ),
   );
 
   /// Der Preis je Stück als Münz-Reihe hinter einem einzelnen Stück – die
-  /// Zeile „ein Stück kostet“ nur als Bild (kein Rechenausdruck).
+  /// Zeile „ein Stück kostet“ nur als Bild (kein Rechenausdruck). 50 ct zeigt
+  /// die Reihe als halbe Münze ([MuenzReihe.halbeMuenze]): Im feinsten Fall
+  /// der Stufe (50 ct gegen 1 €) sehen nicht lesende Kinder so direkt „weniger
+  /// Münze“ gegen „ganze Münze“ – mit der ganzen goldenen 50-ct-Münze (größer
+  /// als die 1-€-Münze) war der billigere Stückpreis nur über die Münzfarbe
+  /// erkennbar und Kosmos „Hier sind es mehr Münzen. Such die mit weniger!“
+  /// passte nicht zum Bild (Review zu PR #45).
   Widget _stueckpreis(Packung packung) => _karte(
     key: Key('packung_stueckpreis_${packung.name}'),
     dicht: true,
@@ -651,6 +662,7 @@ class _PackungScreenState extends State<PackungScreen> {
           groesse: PackungScreen.muenzGroesse,
           mitZiffer: _mitZiffer,
           einEuroStuecke: _einEuroStuecke,
+          halbeMuenze: true,
           zifferStil: AppText.zahl,
         ),
       ],

@@ -1944,4 +1944,292 @@ void main() {
       },
     );
   }
+
+  // -------------------------------------------------------------------------
+  // Review zu PR #45: 50 ct als halbe Münze. Im feinsten Stückpreis-Vergleich
+  // jeder Stufe (50 ct gegen 1 €) zeigt die günstige Packung das 50-ct-Stück
+  // als Halbkreis – halb so breit wie das 1-€-Stück der teuren Packung –,
+  // damit das Kind „weniger Münze“ ohne Lesen sieht (vorher: eine ganze
+  // goldene 50-ct-Münze, größer als die 1-€-Münze, nur über die Farbe
+  // unterscheidbar). Deterministisch über einen Seed.
+  // -------------------------------------------------------------------------
+
+  /// Sucht einen Seed, dessen erster Vergleich die Stückpreise 50 ct und 1 €
+  /// hat – der feinste Fall der Stufe (Unterschied 50 ct).
+  int seedFuerFuenfzigGegenEuro(Altersstufe stufe) {
+    for (var seed = 0; seed < 50000; seed++) {
+      final v = PackungZustand(
+        werte: PackungRegeln.fuer(stufe),
+        random: Random(seed),
+      ).vergleiche.first;
+      final stueckpreise = {v.stueckpreisGross, v.stueckpreisKlein};
+      if (stueckpreise.length == 2 &&
+          stueckpreise.contains(50) &&
+          stueckpreise.contains(100)) {
+        return seed;
+      }
+    }
+    fail('Kein Seed mit den Stückpreisen 50 ct und 1 € im ersten Vergleich gefunden.');
+  }
+
+  /// Das einzige Stück der Münz-Reihe in [bereich] (sein `muenz_0`) als
+  /// Widget und Rechteck.
+  ({GeldStueckWidget stueck, Rect rect, Finder finder}) einzigesStueck(
+    WidgetTester tester,
+    Finder bereich,
+  ) {
+    final finder = find.descendant(
+      of: bereich,
+      matching: find.byKey(const Key('muenz_0')),
+    );
+    expect(
+      finder,
+      findsOneWidget,
+      reason: 'In $bereich liegt genau ein Stück (muenz_0).',
+    );
+    expect(
+      find.descendant(of: bereich, matching: find.byKey(const Key('muenz_1'))),
+      findsNothing,
+      reason: 'In $bereich liegt kein zweites Stück – der Preis ist ein Stück.',
+    );
+    return (
+      stueck: tester.widget<GeldStueckWidget>(finder),
+      rect: tester.getRect(finder),
+      finder: finder,
+    );
+  }
+
+  for (final (stufeName, stufe, alter, mitZiffer) in const [
+    ('mit 7 Jahren', Altersstufe.jahr6bis7, 7, false),
+    ('mit 9 Jahren', Altersstufe.jahr8bis9, 9, false),
+    ('mit 10 Jahren', Altersstufe.jahr10, 10, true),
+  ]) {
+    final wo = 'Große oder kleine Packung, halbe Münze ($stufeName)';
+    testWidgets(
+      'Große oder kleine Packung $stufeName zeigt den feinsten Stückpreis-Vergleich 50 ct gegen 1 € als halbe Münze gegen ganze Münze: In der günstigen Packung ist das 50-ct-Stück die rechte Hälfte der 50-ct-Münze (halb so breit wie das 1-€-Stück der teuren Packung, gleiche Höhe, ClipRect `muenz_haelfte`, das Bild in voller Größe beschnitten)${mitZiffer ? ' mit der Ziffer „0,50 €“ daneben' : ', ohne Ziffer – die Stückpreis-Reihe der günstigen Packung ist schmaler als die der teuren'}; das 1-€-Stück ist die ganze Münze; beide Stücke liegen vollständig in ihren Karten, kein Layout-Fehler; nach „Los!“ hebt ein Fehlversuch beide Stückpreis-Karten hervor (Kosmo: „Hier sind es mehr Münzen. Such die mit weniger!“ – jetzt passt das Bild), die halbe Münze bleibt halb, die günstige Packung bringt den Stern (AK1, Review zu PR #45)',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        final werte = PackungRegeln.fuer(stufe);
+        final seed = seedFuerFuenfzigGegenEuro(stufe);
+        final sprache = FakeSpeechService();
+        await screenMitSeedBauen(
+          tester,
+          alter: alter,
+          seed: seed,
+          sprache: sprache,
+        );
+
+        // Der feinste Fall: 50 ct gegen 1 €.
+        final preise = stueckpreise(tester);
+        expect(
+          {preise.cent['gross'], preise.cent['klein']},
+          {50, 100},
+          reason: '$wo: Die Stückpreise sind 50 ct und 1 € (Seed $seed).',
+        );
+        expect(
+          preise.unterschied,
+          werte.minUnterschiedCent,
+          reason: '$wo: Der Unterschied ist der kleinste der Stufe (50 ct).',
+        );
+        final halbe = einzigesStueck(tester, stueckpreisKarte(preise.guenstig));
+        final ganze = einzigesStueck(tester, stueckpreisKarte(preise.teuer));
+
+        // Darstellung: halbe Münze gegen ganze Münze.
+        expect(
+          halbe.stueck.cent,
+          50,
+          reason: '$wo: Die günstige Packung kostet je Stück 50 ct.',
+        );
+        expect(
+          halbe.stueck.halb,
+          isTrue,
+          reason: '$wo: Das 50-ct-Stück der günstigen Packung ist die halbe '
+              'Münze (Darstellung, nicht nur der Cent-Wert).',
+        );
+        expect(
+          ganze.stueck.cent,
+          100,
+          reason: '$wo: Die teure Packung kostet je Stück 1 €.',
+        );
+        expect(
+          ganze.stueck.halb,
+          isFalse,
+          reason: '$wo: Das 1-€-Stück der teuren Packung ist die ganze Münze.',
+        );
+        expect(
+          tester.widget(
+            find.descendant(
+              of: halbe.finder,
+              matching: find.byKey(const Key('muenz_haelfte')),
+            ),
+          ),
+          isA<ClipRect>(),
+          reason: '$wo: Die halbe Münze ist die beschnittene Hälfte der '
+              '50-ct-Münze (ClipRect `muenz_haelfte`).',
+        );
+        expect(
+          find.descendant(
+            of: ganze.finder,
+            matching: find.byKey(const Key('muenz_haelfte')),
+          ),
+          findsNothing,
+          reason: '$wo: Das 1-€-Stück ist nicht beschnitten.',
+        );
+        expect(
+          assetNamenIn(halbe.finder),
+          {'assets/images/muenze_c50.png'},
+          reason: '$wo: Die halbe Münze zeigt das Bild der 50-ct-Münze.',
+        );
+        expect(
+          assetNamenIn(ganze.finder),
+          {'assets/images/muenze_e1.png'},
+          reason: '$wo: Die ganze Münze ist die 1-€-Münze.',
+        );
+
+        expect(
+          halbe.rect.height,
+          ganze.rect.height,
+          reason: '$wo: Die halbe Münze ist so hoch wie die ganze – die Stückpreis-'
+              'Zeile steht in einer Höhe (${halbe.rect} vs. ${ganze.rect}).',
+        );
+        expect(
+          halbe.rect.width,
+          lessThan(ganze.rect.width * 0.6),
+          reason: '$wo: Die halbe Münze (${halbe.rect.width} dp) ist deutlich '
+              'schmaler als das 1-€-Stück (${ganze.rect.width} dp) – „weniger '
+              'Münze“ ohne Lesen, nicht nur eine andere Münzfarbe.',
+        );
+        expect(
+          halbe.rect.width,
+          greaterThan(ganze.rect.width * 0.35),
+          reason: '$wo: Die halbe Münze ist etwa die Hälfte (${halbe.rect.width} '
+              'dp von ${ganze.rect.width} dp) – kein schmaler Splitter.',
+        );
+        final bildHalbe = tester.getSize(
+          find.descendant(of: halbe.finder, matching: find.byType(Image)),
+        );
+        expect(
+          bildHalbe.width,
+          greaterThan(halbe.rect.width * 1.8),
+          reason: '$wo: Das Bild der halben Münze (${bildHalbe.width} dp) ist das '
+              'ganze Münzen-Bild in voller Größe und wird beschnitten – nicht '
+              'eine verkleinerte ganze Münze (${halbe.rect.width} dp breit).',
+        );
+        expect(
+          liegtIn(halbe.rect, tester.getRect(stueckpreisKarte(preise.guenstig))),
+          isTrue,
+          reason: '$wo: Die halbe Münze liegt vollständig in ihrer Karte.',
+        );
+        expect(
+          liegtIn(ganze.rect, tester.getRect(stueckpreisKarte(preise.teuer))),
+          isTrue,
+          reason: '$wo: Das 1-€-Stück liegt vollständig in seiner Karte.',
+        );
+        if (!mitZiffer) {
+          expect(
+            tester.getRect(
+              find.descendant(
+                of: stueckpreisKarte(preise.guenstig),
+                matching: find.byType(MuenzReihe),
+              ),
+            ).width,
+            lessThan(
+              tester.getRect(
+                find.descendant(
+                  of: stueckpreisKarte(preise.teuer),
+                  matching: find.byType(MuenzReihe),
+                ),
+              ).width,
+            ),
+            reason: '$wo: Die Stückpreis-Reihe der günstigen Packung ist schmaler '
+                'als die der teuren – das Kind sieht „weniger“ auf einen Blick.',
+          );
+        }
+        expect(
+          zifferIn(tester, stueckpreisKarte(preise.guenstig)),
+          mitZiffer ? '0,50 €' : null,
+          reason: '$wo: ${mitZiffer ? 'Ab Stufe 3 steht die Ziffer „0,50 €“ neben der halben Münze.' : 'Bis Stufe 2 steht keine Ziffer – nur die halbe Münze.'}',
+        );
+        expect(
+          zifferIn(tester, stueckpreisKarte(preise.teuer)),
+          mitZiffer ? '1 €' : null,
+          reason: '$wo: ${mitZiffer ? 'Die Ziffer der teuren Packung lautet „1 €“.' : 'Auch an der teuren Packung steht keine Ziffer.'}',
+        );
+        pruefeVergleich(
+          tester,
+          werte,
+          wareImFach(tester, 0),
+          wo: wo,
+        );
+        pruefeOhneLesen(tester, wo, stufe3: mitZiffer);
+        pruefeLayout(tester, wo);
+
+        // „Los!“ → Fehlversuch: Kosmos Satz passt jetzt zum Bild (mehr Münzen
+        // gegen die halbe Münze).
+        await tippen(tester, los);
+        final zuvor = sprache.aufrufe.length;
+        await tippen(tester, packungZiel(preise.teuer));
+        expect(
+          wackelt(tester, preise.teuer),
+          isTrue,
+          reason: '$wo, Fehlversuch: Die teure Packung wackelt.',
+        );
+        for (final p in packungen) {
+          expect(
+            stueckpreisHervorgehoben(tester, p),
+            isTrue,
+            reason: '$wo, Fehlversuch: Der Stückpreis der $p Packung ist hervorgehoben.',
+          );
+        }
+        expect(
+          sprache.aufrufe.length,
+          zuvor + 1,
+          reason: '$wo, Fehlversuch: Kosmo sagt einen Satz.',
+        );
+        expect(
+          sprache.aufrufe.last,
+          KosmoTexte.packungFalsch,
+          reason: '$wo, Fehlversuch: „Hier sind es mehr Münzen. Such die mit '
+              'weniger!“ – die hervorgehobenen Reihen zeigen die ganze Münze '
+              'gegen die halbe.',
+        );
+        pruefeBlase(tester, '$wo, Fehlversuch');
+        final halbeNachFehler = einzigesStueck(
+          tester,
+          stueckpreisKarte(preise.guenstig),
+        );
+        expect(
+          halbeNachFehler.stueck.halb,
+          isTrue,
+          reason: '$wo, Fehlversuch: Die halbe Münze bleibt die halbe Münze.',
+        );
+        expect(
+          halbeNachFehler.rect.width,
+          lessThan(
+            einzigesStueck(tester, stueckpreisKarte(preise.teuer)).rect.width *
+                0.6,
+          ),
+          reason: '$wo, Fehlversuch: Noch immer „weniger Münze“ gegen „ganze Münze“.',
+        );
+        pruefeLayout(tester, '$wo, Fehlversuch');
+
+        // Richtige Wahl: die günstige Packung mit der halben Münze → Stern.
+        await tippen(tester, packungZiel(preise.guenstig));
+        expect(
+          sternAufPackung(tester, preise.guenstig),
+          isTrue,
+          reason: '$wo, richtig: Der Stern steht auf der günstigen Packung.',
+        );
+        expect(
+          sprache.aufrufe.last,
+          KosmoTexte.packungRichtig,
+          reason: '$wo, richtig: Kosmo lobt.',
+        );
+        pruefeBlase(tester, '$wo, richtig');
+        pruefeLayout(tester, '$wo, richtig');
+        waechter.pruefen();
+      },
+    );
+  }
 }
