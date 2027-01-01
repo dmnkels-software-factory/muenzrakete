@@ -580,6 +580,12 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
   /// Stücke gedämpft – die goldenen sind der Rest; liegt der Wagen über dem
   /// Budget, stehen die zu vielen Stücke in rot daneben. Ab Stufe 3 die
   /// Reihe mit Ziffer (die Stückelung lässt sich nicht teilen).
+  ///
+  /// Acht 1-€-Stücke (9 Jahre, 8 €) plus rote Stücke daneben sind breiter
+  /// als die Karte (262 dp hinter dem Geldsack): Die Reihe verkleinert sich
+  /// dann proportional ([FittedBox], `scaleDown`) statt überzulaufen – wie
+  /// [MuenzReihe] in der Summen-Karte; die Stücke bleiben zählbar und liegen
+  /// vollständig in der Karte (Test zu PR #39).
   Widget _budgetReihe() {
     final stuecke = _einEuroStuecke
         ? Geld.stueckelnZaehlbar(_spiel.werte.budgetCent)
@@ -595,26 +601,29 @@ class _EinkaufswagenScreenState extends State<EinkaufswagenScreen> {
     }
     final ausgegeben = (_spiel.summeCent ~/ 100).clamp(0, stuecke.length);
     final zuViel = _spiel.ueberBudget ? -_spiel.restCent ~/ 100 : 0;
-    return Row(
+    return FittedBox(
       key: const Key('einkaufswagen_budget_muenzen'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (i, stueck) in stuecke.indexed) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.s4),
-          Opacity(
-            opacity: i < ausgegeben ? SymbolBild.platzhalterOpazitaet : 1,
-            child: GeldStueckWidget(cent: stueck, groesse: EinkaufswagenScreen.geldMuenze),
-          ),
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, stueck) in stuecke.indexed) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.s4),
+            Opacity(
+              opacity: i < ausgegeben ? SymbolBild.platzhalterOpazitaet : 1,
+              child: GeldStueckWidget(cent: stueck, groesse: EinkaufswagenScreen.geldMuenze),
+            ),
+          ],
+          for (var i = 0; i < zuViel; i++) ...[
+            const SizedBox(width: AppSpacing.s4),
+            ColorFiltered(
+              key: Key('einkaufswagen_zu_teuer_$i'),
+              colorFilter: ColorFilter.mode(AppColors.fehler, BlendMode.modulate),
+              child: const GeldStueckWidget(cent: 100, groesse: EinkaufswagenScreen.geldMuenze),
+            ),
+          ],
         ],
-        for (var i = 0; i < zuViel; i++) ...[
-          const SizedBox(width: AppSpacing.s4),
-          ColorFiltered(
-            key: Key('einkaufswagen_zu_teuer_$i'),
-            colorFilter: ColorFilter.mode(AppColors.fehler, BlendMode.modulate),
-            child: const GeldStueckWidget(cent: 100, groesse: EinkaufswagenScreen.geldMuenze),
-          ),
-        ],
-      ],
+      ),
     );
   }
 

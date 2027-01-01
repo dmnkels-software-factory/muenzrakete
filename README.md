@@ -1421,8 +1421,8 @@ tools/gen_welt2_bilder.dart     Zeichnet die kleinen Grafiken der Welt 2
                                 tools/gen_welt2_bilder.dart`, Ergebnis wird
                                 committet, nicht Teil des Builds
 tools/gen_welt3_bilder.dart     Zeichnet die kleinen Grafiken der Welt 3
-                                (Brauchwas, Issue „Sechs neue Welten“, AP4)
-                                als 256-px-PNG nach assets/images/
+                                (Brauchwas, Issue „Sechs neue Welten“,
+                                AP4/AP5) als 256-px-PNG nach assets/images/
                                 (`rucksack.png`; die Ausflugs-Szenen
                                 `ausflug_see.png`, `ausflug_berge.png`,
                                 `ausflug_regen.png`; acht Sachen zum
@@ -1431,8 +1431,13 @@ tools/gen_welt3_bilder.dart     Zeichnet die kleinen Grafiken der Welt 3
                                 `badehose.png`, `jacke.png`, `muetze.png`,
                                 `regenschirm.png`, `gummistiefel.png` – Ball,
                                 Kuscheltier, Buch und Apfel nutzen die
-                                vorhandenen Bilder); reines Dart wie
-                                gen_welt2_bilder.dart mit Kreis, Ellipse,
+                                vorhandenen Bilder; seit AP5 der
+                                `einkaufswagen.png` und die Waren des
+                                Einkaufswagens: `brot.png`, `milch.png`,
+                                `kaese.png`, `banane.png`, `tomate.png`,
+                                `eier.png`, `saft.png`, `bonbon.png`,
+                                `schokolade.png`, `keks.png`); reines Dart
+                                wie gen_welt2_bilder.dart mit Kreis, Ellipse,
                                 rundem Rechteck, Dreieck und Strich; Aufruf
                                 `dart run tools/gen_welt3_bilder.dart`,
                                 Ergebnis wird committet, nicht Teil des Builds
@@ -1735,6 +1740,20 @@ test/ui/rucksack_ui_test.dart   Brauchwas betreten und Rucksack packen (Issue
                                 legt einen neuen Ausflug auf; mit 9 Jahren
                                 sechs Kacheln und drei Fächer; überall
                                 Touch-Ziele ≥ 48 dp, keine Überlappung
+test/ui/einkaufswagen_ui_test.dart  Einkaufswagen (Issue „Sechs neue
+                                Welten“, AP5; Rolle Entwicklung): Ablauf
+                                auf 1280×800 und 1920×1200 mit 7 Jahren –
+                                Intro, „Los!“, Kasse zu früh, Wunsch im
+                                Wagen, Zettel-Waren bis „zu teuer“ (rote
+                                Karte, rote Münzen), Umplanen, Belohnung
+                                mit einem Stern, „Weiter“ zur Kachel mit
+                                Häkchen; mit 9 Jahren acht 1-€-Stücke
+                                unter dem Geldsack (jede Münze in der
+                                Karte und ≥ 28 dp – Nachbericht zu
+                                PR #39), mit 10 Jahren Ziffern ab Stufe 3
+                                und „Nochmal“; in jeder Phase alle Münzen
+                                in ihren Karten, Touch-Ziele ≥ 48 dp,
+                                keine Überlappung, kein Overflow
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2175,6 +2194,33 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP5b – Einkaufswagen: Budget-Reihe verkleinert sich statt überzulaufen,
+  UI-Test des Screens** (Issue „Sechs neue Welten mit 18 Minispielen“;
+  Nachbericht des Tests zu PR #39): Mit 9 Jahren (8 € Budget) lief die
+  Budget-Münz-Reihe unter dem Geldsack – acht 1-€-Stücke à 32 dp plus
+  Abstände = 284 dp – um 22 dp über ihre Karte hinaus (262 dp), die achte
+  Münze ragte in Richtung Summen-Karte („RenderFlex overflowed“). Die
+  Reihe (`_budgetReihe` in
+  `lib/ui/screens/places/brauchwas/einkaufswagen_screen.dart`) liegt jetzt
+  in einem `FittedBox(scaleDown)` wie die `MuenzReihe` der Summen-Karte:
+  Acht Stücke verkleinern sich auf rund 29,5 dp, mit roten Münzen daneben
+  (Wagen zu teuer) entsprechend weiter; alle Stücke bleiben zählbar und
+  liegen vollständig in der Karte, die roten Stücke weiter mit den Schlüsseln
+  `einkaufswagen_zu_teuer_<n>`. Neu `test/ui/einkaufswagen_ui_test.dart`
+  (Rolle Entwicklung): der ganze Ablauf mit 7 Jahren auf 1280×800 und
+  1920×1200 (Intro, „Los!“, Kasse zu früh, Wunsch im Wagen, Zettel-Waren bis
+  „zu teuer“, Umplanen, Belohnung mit einem Stern, „Weiter“ zur Kachel mit
+  Häkchen; Spielstand, Kosmo-Sätze per Sprach-Fake, ohne Lesen), mit 9 Jahren
+  acht Stücke unter dem Geldsack – jede Münze in der Karte und ≥ 28 dp – und
+  der „zu teuer“-Fall mit roten Münzen daneben, mit 10 Jahren die Ziffern ab
+  Stufe 3 und „Nochmal“; in jeder Phase liegen alle Münzen der Geld-Zeile in
+  ihren Karten, alle Touch-Ziele sind ≥ 48 dp, nichts überlappt, kein
+  Overflow (`LayoutWaechter`). Die AP5-Abnahme
+  (`test/abnahme/sechs_welten_ap5_einkaufswagen_test.dart`, 5 Tests) ist
+  damit grün; der Eintrag der neuen Grafiken unter
+  `tools/gen_welt3_bilder.dart` steht in der Projektstruktur. Keine neuen
+  Abhängigkeiten.
+
 - **AP5a – Einkaufswagen: Teil 1 (Logik, Werte, Bildschirm, Orte)** (Issue
   „Sechs neue Welten mit 18 Minispielen“): Der Ort „Einkaufswagen“ auf dem
   Brauchwas ist jetzt offen (kein Schloss mehr) und öffnet das Spiel
@@ -2224,13 +2270,10 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   (`test/abnahme/sechs_welten_ap4_rucksack_test.dart`) öffnet den
   Einkaufswagen jetzt über ihren „offen“-Zweig und ist grün. Bekannte
   Abweichung wie in AP1–AP4: Tabelle 1 nennt vier Stufen, die App hat drei
-  Altersstufen (Spalten 1–3). Keine neuen Abhängigkeiten. Offen (Teil 2,
-  nächster Lauf): eigener UI-Test des Einkaufswagen-Screens
-  (Durchlauf Intro → legen → Wunsch → zu teuer → zurücklegen → Kasse →
-  Belohnung → „Weiter“ mit Häkchen, mit 7 / 9 / 10 Jahren auf 1280×800 und
-  1920×1200, Touch-Ziele und Überlappungen), der Eintrag der neuen Grafiken
-  unter `tools/gen_welt3_bilder.dart` in der Projektstruktur,
-  Abnahme-Fotos.
+  Altersstufen (Spalten 1–3). Keine neuen Abhängigkeiten. Der in diesem
+  Lauf noch offene UI-Test des Einkaufswagen-Screens und der Eintrag der
+  neuen Grafiken unter `tools/gen_welt3_bilder.dart` folgten im nächsten
+  Lauf (AP5b, siehe oben); die Abnahme-Fotos liegen bei der Rolle Test.
 
 - **AP4 – Brauchwas betreten und Rucksack packen** (Issue „Sechs neue Welten
   mit 18 Minispielen“): Der Brauchwas ist nach dem Wunschmond betretbar –
