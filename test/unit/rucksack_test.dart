@@ -10,6 +10,8 @@ import 'package:muenzrakete/core/state/alter_stufe.dart';
 import 'package:muenzrakete/core/state/game_state.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
 import 'package:muenzrakete/core/welten/welt_katalog.dart';
+import 'package:muenzrakete/ui/screens/places/brauchwas/brauchwas_orte.dart';
+import 'package:muenzrakete/ui/screens/places/brauchwas/einkaufswagen_screen.dart';
 import 'package:muenzrakete/ui/screens/places/brauchwas/rucksack_screen.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart';
 
@@ -346,13 +348,13 @@ void main() {
       expect(File(RucksackOrt.rucksackBild).existsSync(), isTrue);
     });
 
-    test('Die drei Orte des Brauchwas stehen in Katalog-Reihenfolge; die zwei späteren sind noch zu',
+    test('Die drei Orte des Brauchwas stehen in Katalog-Reihenfolge; nur Kosmo hat Hunger ist noch zu (seit AP5 ist der Einkaufswagen offen)',
         () {
       expect(brauchwasOrte.map((o) => o.id).toList(),
           WeltKatalog.orte(WeltId.brauchwas));
-      expect(const EinkaufswagenNochZuOrt().nochZu, isTrue);
+      expect(const EinkaufswagenOrt().nochZu, isFalse);
       expect(const KosmoHungerNochZuOrt().nochZu, isTrue);
-      expect(const EinkaufswagenNochZuOrt().name, 'Einkaufswagen');
+      expect(const EinkaufswagenOrt().name, 'Einkaufswagen');
       expect(const KosmoHungerNochZuOrt().name, 'Kosmo hat Hunger');
     });
 

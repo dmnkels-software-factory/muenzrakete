@@ -884,10 +884,27 @@ lib/
     spiele/welt3_schwierigkeit.dart  Schwierigkeit des Rucksack-Packens auf
                                 dem Brauchwas nach Alter (Issue „Sechs neue
                                 Welten“, AP4): `RucksackWerte` je Altersstufe
-                                (4/6/8 Gegenstände, davon 2/3/4 nötig); die
-                                Werte von Einkaufswagen und Kosmo hat Hunger
-                                (AP5/AP6) kommen dazu, wenn die Pakete gebaut
-                                werden
+                                (4/6/8 Gegenstände, davon 2/3/4 nötig) und
+                                `EinkaufswagenWerte` je Altersstufe (AP5:
+                                5/8/12 € Budget, 4/6/8 Artikel, davon 3/4/5
+                                auf dem Zettel); die Werte von Kosmo hat
+                                Hunger (AP6) kommen dazu, wenn das Paket
+                                gebaut wird
+    spiele/einkaufswagen_logik.dart
+                                Zustand und Regeln des Einkaufswagens (AP5):
+                                `EinkaufswagenZustand` (ChangeNotifier; Phasen
+                                intro, spielen, geschafft) – Vorrat an acht
+                                Lebensmitteln (Zettel) und fünf Wünschen
+                                (`EinkaufswagenVorrat`); Zettel, Wünsche,
+                                gemischtes Regal und Preise in ganzen Euro
+                                per injiziertem Random (der Zettel passt
+                                immer ins Budget, kein Wunsch zusätzlich);
+                                Ware in den Wagen legen (Wunsch zählt als
+                                Fehlversuch), zurücklegen (Umplanen), Kasse
+                                (alles vom Zettel drin und Geld reicht →
+                                geschafft mit Sternen; sonst zu teuer oder
+                                es fehlt etwas), „Nochmal“; Werte in
+                                `EinkaufswagenWerte` (welt3_schwierigkeit)
     spiele/rucksack_logik.dart  Zustand und Regeln des Rucksack-Packens (AP4):
                                 `RucksackZustand` (ChangeNotifier; Phasen
                                 intro, spielen, geschafft) – der Vorrat an
@@ -1289,11 +1306,15 @@ lib/
                                 „Ausgeben“ / „Nochmal“; Erfolg über
                                 `gibBelohnung`
     screens/places/brauchwas/    Orte des Brauchwas (Welt 3, Issue „Sechs
-                                neue Welten“, AP4): `rucksack_screen.dart`
+                                neue Welten“, AP4/AP5): `brauchwas_orte.dart`
                                 meldet die drei Orte des Welt-Katalogs an
-                                (`brauchwasOrte`: Rucksack packen spielbar,
-                                Einkaufswagen und Kosmo hat Hunger als
-                                `nochZu` bis AP5/AP6) und baut das
+                                (`brauchwasOrte`: Rucksack packen und
+                                Einkaufswagen spielbar, Kosmo hat Hunger als
+                                `nochZu` bis AP6); `einkaufswagen_screen.dart`
+                                baut den Einkaufswagen (`EinkaufswagenScreen`,
+                                Key `ort_screen_einkaufswagen`: Zettel, Wagen,
+                                Geld-Zeile, Regal, „Los!“ / „Zur Kasse!“);
+                                `rucksack_screen.dart` baut das
                                 Rucksack-Packen (`RucksackScreen`, Key
                                 `ort_screen_rucksack`) im `MinigameRahmen` –
                                 Szene des Ausflugs und Rucksack mit Fächern
@@ -1491,8 +1512,25 @@ test/unit/rucksack_test.dart    Rucksack packen (Issue „Sechs neue Welten“, 
                                 nach Fehlversuchen, „Nochmal“ nur aus der
                                 Feier; deterministisch mit Seed, alle Ausflüge
                                 und Sachen über viele Seeds), Ort und
-                                Kacheln des Brauchwas (Katalog-Reihenfolge,
-                                die zwei späteren noch zu)
+                                Kacheln des Brauchwas (Katalog-Reihenfolge;
+                                seit AP5 nur Kosmo hat Hunger noch zu)
+test/unit/einkaufswagen_test.dart
+                                Einkaufswagen (Issue „Sechs neue Welten“, AP5):
+                                Werte je Altersstufe gegen Tabelle 1 (5/8/12 €
+                                Budget, 4/6/8 Artikel, davon 3/4/5 nötig),
+                                Vorrat (eindeutige IDs und Bilder,
+                                Lebensmittel und Wünsche getrennt), Kosmo-Sätze
+                                (kurz genug für die Seitenpalte, ohne
+                                Vorwurf), Logik über Seeds (Regal- und
+                                Zettelgröße, Zettel passt ins Budget, kein
+                                Wunsch zusätzlich, ganze Euro; legen und
+                                zurücklegen mit Summe, Wunsch als
+                                Fehlversuch, Kasse zu früh/zu teuer/fehlt,
+                                Sterne nach Fehlversuchen, „Nochmal“ nur aus
+                                der Feier; deterministisch mit Seed, alle
+                                Waren über viele Seeds; assert der Werte),
+                                Ort und Kacheln des Brauchwas (offen, nur
+                                Kosmo hat Hunger noch zu, Piktogramm mit Bild)
 test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 neue Welten“, AP2; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 – Intro, „Los!“,
@@ -2136,6 +2174,63 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP5a – Einkaufswagen: Teil 1 (Logik, Werte, Bildschirm, Orte)** (Issue
+  „Sechs neue Welten mit 18 Minispielen“): Der Ort „Einkaufswagen“ auf dem
+  Brauchwas ist jetzt offen (kein Schloss mehr) und öffnet das Spiel
+  (`lib/ui/screens/places/brauchwas/einkaufswagen_screen.dart`, Key
+  `ort_screen_einkaufswagen`); nur „Kosmo hat Hunger“ bleibt bis AP6
+  geschlossen. Die Liste der drei Brauchwas-Orte liegt seitdem in
+  `lib/ui/screens/places/brauchwas/brauchwas_orte.dart`
+  (`brauchwasOrte`: Rucksack packen und Einkaufswagen spielbar, Kosmo hat
+  Hunger als `nochZu`), damit die Registry sie ohne Kreis zwischen den
+  Spiel-Dateien importiert. Logik `lib/core/spiele/einkaufswagen_logik.dart`
+  (`EinkaufswagenZustand`, ChangeNotifier; Phasen intro, spielen,
+  geschafft): Vorrat an acht Lebensmitteln für den Zettel und fünf Wünschen
+  (`EinkaufswagenVorrat`); je Runde per injiziertem Random Zettel, Wünsche,
+  gemischtes Regal und Preise in ganzen Euro – der Zettel kostet zwischen
+  einem Euro je Artikel und einem Euro unter dem Budget, jeder Wunsch so
+  viel, dass er mit dem ganzen Zettel das Budget sprengt (nie ein Wunsch
+  zusätzlich erschwinglich). Tipp auf eine Regal-Ware legt sie in den Wagen
+  (`legen`), ein Wunsch darin zählt als Fehlversuch und bleibt im Wagen;
+  Tipp im Wagen legt sie zurück (`zuruecklegen`, das Umplanen); `kasse()`
+  beendet den Einkauf (alles vom Zettel drin und Summe ≤ Budget →
+  geschafft mit Sternen über `GameState.sterneFuerFehler`, sonst `zuTeuer`
+  oder `fehltNoch`, je ein Fehlversuch); `nochmal()` legt einen neuen
+  Einkauf auf. Werte in `lib/core/spiele/welt3_schwierigkeit.dart`
+  (`EinkaufswagenWerte`, Tabelle 1, Spalten 1–3: 5 / 8 / 12 € Budget,
+  4 / 6 / 8 Artikel, davon 3 / 4 / 5 auf dem Zettel). Bildschirm im
+  `MinigameRahmen` wie das Rucksack-Packen (Spielfeld 688 × 576 dp): weißer
+  Einkaufszettel mit den Bildern der nötigen Waren (Haken, sobald im Wagen),
+  Wagen-Karte mit `artikel` Plätzen (Tipp auf eine Ware legt sie zurück),
+  Geld-Zeile mit Budget (Geldsack; in den Stufen 1–2 ausgegebene 1-€-Stücke
+  gedämpft, zu viele in rot) und Wagen-Summe (roter Rand, wenn der Wagen
+  mehr kostet als das Budget), Regal mit 4 / 6 / 8 Kacheln (Bild plus
+  Münz-Reihe, ab Stufe 3 mit Ziffer `AppText.zahl`), Knöpfe „Los!“ /
+  „Zur Kasse!“ (Kassen-Symbol, wackelt nach einem zu frühen Besuch).
+  Kosmo-Sätze in `KosmoTexte.einkaufswagen…` (Anleitung, rein, Wunsch, zu
+  teuer, zurück, fehlt noch, fertig; ohne Sprachdatei aus
+  `tool/kosmo_stimme/`, wie die Spiele des Wunschmonds). Neue Grafiken über
+  `dart run tools/gen_welt3_bilder.dart`: `einkaufswagen.png`, `brot.png`,
+  `milch.png`, `kaese.png`, `banane.png`, `tomate.png`, `eier.png`,
+  `saft.png`, `bonbon.png`, `schokolade.png`, `keks.png` (Apfel, Ball und
+  Eis nutzen vorhandene Bilder). Tests: `test/unit/einkaufswagen_test.dart`
+  (Werte je Stufe gegen Tabelle 1, Vorrat mit Bildern, Kosmo-Sätze kurz und
+  ohne Vorwurf, Logik über Seeds: Zettel passt ins Budget, kein Wunsch
+  zusätzlich, legen/zurücklegen, Kasse zu früh, Sterne, „Nochmal“, assert
+  der Werte); `test/unit/rucksack_test.dart` und
+  `test/ui/rucksack_ui_test.dart` an den offen geworden Einkaufswagen
+  angepasst (nur Kosmo hat Hunger noch mit Schloss); die AP4-Abnahme
+  (`test/abnahme/sechs_welten_ap4_rucksack_test.dart`) öffnet den
+  Einkaufswagen jetzt über ihren „offen“-Zweig und ist grün. Bekannte
+  Abweichung wie in AP1–AP4: Tabelle 1 nennt vier Stufen, die App hat drei
+  Altersstufen (Spalten 1–3). Keine neuen Abhängigkeiten. Offen (Teil 2,
+  nächster Lauf): eigener UI-Test des Einkaufswagen-Screens
+  (Durchlauf Intro → legen → Wunsch → zu teuer → zurücklegen → Kasse →
+  Belohnung → „Weiter“ mit Häkchen, mit 7 / 9 / 10 Jahren auf 1280×800 und
+  1920×1200, Touch-Ziele und Überlappungen), der Eintrag der neuen Grafiken
+  unter `tools/gen_welt3_bilder.dart` in der Projektstruktur,
+  Abnahme-Fotos.
 
 - **AP4 – Brauchwas betreten und Rucksack packen** (Issue „Sechs neue Welten
   mit 18 Minispielen“): Der Brauchwas ist nach dem Wunschmond betretbar –

@@ -1,5 +1,5 @@
 import '../../ui/screens/places/bank/bank.dart';
-import '../../ui/screens/places/brauchwas/rucksack_screen.dart';
+import '../../ui/screens/places/brauchwas/brauchwas_orte.dart';
 import '../../ui/screens/places/einkaufsladen/einkaufsladen.dart';
 import '../../ui/screens/places/geldstadt/geldstadt.dart';
 import '../../ui/screens/places/wunschmond/eisdiele_screen.dart';
@@ -79,7 +79,7 @@ class PlaceRegistry {
   /// Stellt die Standardorte wieder her (AK8) – auch der Aufräum-Hook für
   /// Tests, die zusätzliche Orte angemeldet haben: die drei Orte der
   /// bisherigen Welt und die bereits gebauten Orte der neuen Welten
-  /// (Wunschmond komplett, Brauchwas seit AP4).
+  /// (Wunschmond komplett, Brauchwas seit AP4/AP5).
   void zuruecksetzen() {
     _orte
       ..clear()
