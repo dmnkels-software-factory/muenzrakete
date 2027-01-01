@@ -390,6 +390,37 @@ class KosmoTexte {
   static const String detektivFertig =
       'Juhu! Du hast alle Schnäppchen gefunden und jeden Schwindel entlarvt!';
 
+  /// Jobs auf dem Fleißstern (Issue „Sechs neue Welten mit 18 Minispielen“,
+  /// AP10): Kosmo erklärt den Ort (Vorlage des Konzept-Entwurfs: „Such dir
+  /// einen Job aus! Jede Arbeit bringt Lohn.“), ruft zur Wahl, erklärt jeden
+  /// Job beim Start in einem Satz, meldet den Lohn nach jedem Job und bewertet
+  /// das Ende – jeder Satz kurz genug für die vier Zeilen der Seitenpalte auf
+  /// dem Fire HD 10, ohne Vorwurf. Während der Arbeit schweigt Kosmo (das
+  /// Kind tippt schnell), nur ein Fehlversuch beim Sortieren
+  /// ([jobsPaketFalsch]) und eine abgelaufene Uhr ([jobsZeitUm]) haben einen
+  /// Satz. Den Lohn nennt Kosmo mit Zahl ([jobsJobGeschafft]).
+  static const String jobsAnleitung =
+      'Willkommen auf dem Fleißstern! Such dir einen Job aus – jede Arbeit bringt Lohn!';
+  static const String jobsWaehlen =
+      'Welchen Job machst du? Tippe ein Bild an!';
+  static const String jobsBlumenAnleitung =
+      'Gieße alle Blumen! Tippe jede Blume an, bevor die Zeit um ist!';
+  static const String jobsRoboterAnleitung =
+      'Der Roboter ist schmutzig! Tippe jeden Fleck weg, bevor die Zeit um ist!';
+  static const String jobsPaketeAnleitung =
+      'Sortiere die Pakete! Tippe die Kiste mit demselben Farbpunkt an!';
+  static const String jobsPaketFalsch =
+      'Fast! Die Kiste hat einen anderen Farbpunkt. Such die Kiste mit derselben Farbe!';
+  static const String jobsZeitUm =
+      'Die Zeit ist um! Such dir einen Job aus und versuch es nochmal!';
+  static const String jobsFertig =
+      'Juhu! Alle drei Jobs geschafft! Du hast dir deinen Lohn verdient!';
+
+  /// Ein Job ist fertig: Im Topf liegen [lohnCent] Lohn (ganze Euro, wie in
+  /// Tabelle 1), der nächste Job wartet – oder alle sind geschafft, dann sagt
+  /// Kosmo [jobsFertig].
+  static String jobsJobGeschafft(int lohnCent) =>
+      'Stimmt, der Job ist fertig! Im Topf liegen jetzt ${lohnCent ~/ 100} Euro. Such dir den nächsten Job!';
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.
