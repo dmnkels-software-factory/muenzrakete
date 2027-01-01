@@ -959,6 +959,30 @@ lib/
                                 Intro und im laufenden Spiel ändert es nichts;
                                 Sterne nach `GameState.sterneFuerFehler`
                                 (ohne Eis 3, mit einem Eis 2)
+    spiele/welt4_schwierigkeit.dart  Schwierigkeit von „Zwei Läden“ auf dem
+                                Schnäppchen-Stern nach Alter (Issue „Sechs
+                                neue Welten“, AP7): `ZweiLaedenWerte` je
+                                Altersstufe (3/4/4 Vergleiche, 1–5 / 1–10 /
+                                1–20 €, Unterschied ab 1 / 1 / 0,50 €; Schritt
+                                ganze Euro bis Stufe 2, 50 ct ab Stufe 3);
+                                die Werte von AP8 und AP9 kommen dazu, wenn
+                                die Pakete gebaut werden
+    spiele/zwei_laeden_logik.dart
+                                Zustand und Regeln von Zwei Läden (AP7):
+                                `ZweiLaedenZustand` (ChangeNotifier; Phasen
+                                intro, spielen, geschafft) – Vorrat an 16
+                                Waren (`ZweiLaedenVorrat`, vorhandene Bilder),
+                                je Spiel so viele Vergleiche, wie die Stufe
+                                verlangt, mit paarweise verschiedenen Waren
+                                (gemischt, ohne Zurücklegen – so sind die
+                                Fächer der Waren-Reihe ohne Lesen zu
+                                unterscheiden), Preise und günstige Laden-
+                                Seite per injiziertem Random; `waehlen` (der
+                                günstigere Laden → richtig, Stern; der teurere
+                                → Fehlversuch, noch einmal), `weiter` (nächster
+                                Vergleich oder nach dem letzten geschafft mit
+                                Sternen nach Fehlversuchen), „Nochmal“; Werte
+                                in `ZweiLaedenWerte` (welt4_schwierigkeit)
   ui/
     theme.dart                  Zentrales Design-System (UI-Überholung): Tokens
                                 (AppColors, AppSpacing, AppRadius, AppShadows,
@@ -1348,6 +1372,25 @@ lib/
                                 Sachen als Kacheln (2 × 2/3/4 je Stufe),
                                 Fortschritt als Sterne, Knöpfe „Los!“ /
                                 „Fertig!“ (Haken); Erfolg über `gibBelohnung`
+    screens/places/schnaepchenstern/  Orte des Schnäppchen-Sterns (Welt 4,
+                                Issue „Sechs neue Welten“, AP7):
+                                `schnaepchenstern_orte.dart` meldet die drei
+                                Orte des Welt-Katalogs an (`Zwei Läden` spielbar
+                                seit AP7; `Große oder kleine Packung` und
+                                `Angebots-Detektiv` bis AP8/AP9 als geschlossene
+                                Kacheln in `noch_zu_orte.dart`: Schloss,
+                                Abdunkelung, Kosmo sagt „Hier ist noch zu!“);
+                                `zwei_laeden_screen.dart` baut „Zwei Läden“
+                                (`ZweiLaedenScreen`, Key `ort_screen_zweiLaeden`)
+                                im `MinigameRahmen` – Waren-Reihe (ein Fach je
+                                Vergleich), roter und blauer Laden mit derselben
+                                Ware als Bild und dem Preis als Münz-Reihe
+                                (Stufen 1–2 in 1-€-Stücken, ab Stufe 3 mit
+                                Ziffer), Stern auf dem günstigeren Laden nach
+                                der Wahl, Wackler und goldener Rand nach einem
+                                Fehlversuch, Knöpfe „Los!“ / „Weiter!“ /
+                                „Fertig!“, Belohnung „Schnäppchen gefunden!“;
+                                Erfolg über `gibBelohnung`
     screens/minigames/geldstadt/  Minispiel „Münzen sortieren“: zuordnen und
                                 sortieren per Drag-and-drop (AP5; Gestalt
                                 UI-Überholung AP2; Kisten und Regal-Fächer
@@ -1472,6 +1515,18 @@ tools/gen_welt3_bilder.dart     Zeichnet die kleinen Grafiken der Welt 3
                                 rundem Rechteck, Dreieck und Strich; Aufruf
                                 `dart run tools/gen_welt3_bilder.dart`,
                                 Ergebnis wird committet, nicht Teil des Builds
+tools/gen_welt4_bilder.dart     Zeichnet die kleinen Grafiken der Welt 4
+                                (Schnäppchen-Stern, Issue „Sechs neue
+                                Welten“, AP7) als 256-px-PNG nach
+                                assets/images/: die Ladenfronten `laden_rot.png`
+                                und `laden_blau.png` für Zwei Läden, dazu für
+                                die noch geschlossenen Orte `packung_gross.png`,
+                                `packung_klein.png` (Große oder kleine
+                                Packung) und `lupe.png`, `prozent.png`
+                                (Angebots-Detektiv); reines Dart wie
+                                gen_welt3_bilder.dart; Aufruf `dart run
+                                tools/gen_welt4_bilder.dart`, Ergebnis wird
+                                committet, nicht Teil des Builds
 tools/android_sdk_setup.dart    Bootstrapped das Android-SDK auf dem
                                 Build-Runner (Download + Entpacken + Lizenzen;
                                 exponiert aapt2 am Standardpfad der
@@ -1588,6 +1643,20 @@ test/unit/kosmo_hunger_test.dart
                                 Ort schaltet den Schnäppchen-Stern frei,
                                 Raketenteil und Feier vorgemerkt; ein
                                 bestehender Spielstand bleibt erhalten)
+test/unit/zwei_laeden_test.dart Zwei Läden (Issue „Sechs neue Welten“, AP7):
+                                Werte je Altersstufe gegen Tabelle 1 (3/4/4
+                                Vergleiche, 1–5 / 1–10 / 1–20 €, Unterschied ab
+                                1 / 1 / 0,50 €), Vorrat (eindeutige IDs, Bilder
+                                vorhanden), Kosmo-Sätze (kurz, ohne Vorwurf),
+                                Logik über Seeds (gleicher Seed – gleiche
+                                Vergleiche; über 500 Seeds je Stufe paarweise
+                                verschiedene Waren je Spiel, auch nach
+                                „Nochmal“; Preise im Bereich, Unterschied ≥
+                                Minimum, günstige Seite im Mittel 50 % links),
+                                Sterne nach Fehlversuchen, „Nochmal“ nur aus
+                                der Feier, assert der Werte, Ort und Kacheln
+                                (Zwei Läden offen, zwei noch zu), Freischaltung
+                                nach dem Brauchwas, Altstand bleibt
 test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 neue Welten“, AP2; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 – Intro, „Los!“,
@@ -2032,6 +2101,19 @@ test/abnahme/sechs_welten_ap2_rennen_test.dart  Abnahme AP2 des Issues „Sechs
                                 „Nochmal“ im Overlay und im Spielfeld,
                                 „Weiter“ zur Kachel mit Häkchen und Fortschritt
                                 in der Datei (AK1–AK3)
+test/abnahme/sechs_welten_ap7_zwei_laeden_test.dart  Abnahme AP7 des Issues
+                                „Sechs neue Welten“ (Rolle Test, mit
+                                sechs_welten_ap7_kit.dart): Schnäppchen-Stern
+                                nach dem Brauchwas betretbar, drei Orte als
+                                Kacheln mit Bildern, Kosmo stellt ihn per
+                                Sprachausgabe vor (AK1/AK2); Zwei Läden mit
+                                Fehlversuch, Stern, „Weiter!“/„Fertig!“,
+                                Belohnung, „Nochmal“, Häkchen und Fortschritt
+                                in der Datei (AK3); Preise als Münz-Reihen je
+                                Altersstufe 7/9/10 gegen Tabelle 1 (AK4/AK5)
+                                und derselbe Ablauf auf dem Lenovo Tab M10
+                                Plus (AK5); in jeder Phase Touch-Ziele
+                                ≥ 48 dp, keine Überlappung
 test/abnahme/orte_test.dart     Regressionssuite Orte (Issue „Testsuite
                                 verschlanken“, AP2): Spielwelt-Übersicht mit
                                 Ortskacheln, Orte betreten und verlassen,
@@ -2271,6 +2353,60 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP7a – Nachbesserung zu PR #42: paarweise verschiedene Waren je Spiel**
+  (Issue „Sechs neue Welten mit 18 Minispielen“): Der Abnahmetest der Rolle
+  Test (`test/abnahme/sechs_welten_ap7_zwei_laeden_test.dart`) erwartet, dass
+  jeder Vergleich eine andere Ware bringt – die Waren-Reihe ist so ohne Lesen
+  zu unterscheiden. Die Logik zog bisher nur „nicht dieselbe Ware wie im
+  Vergleich davor“, sodass etwa [banane, keks, banane] vorkam und der Test
+  je nach Zufall rot wurde (im Factory-Lauf auf dem Lenovo Tab M10 Plus).
+  `ZweiLaedenZustand` mischt den Vorrat jetzt mit dem injizierten Random und
+  zieht ohne Zurücklegen (assert: höchstens so viele Vergleiche wie Waren);
+  das gilt auch für das neue Spiel nach „Nochmal“. Unit-Test ergänzt (über
+  500 Seeds je Stufe: paarweise verschiedene Waren, auch nach „Nochmal“;
+  vielfältige Reihungen). Die sechs AP7-Abnahmetests laufen jetzt auch ohne
+  festen Seed grün. Die Einträge der AP7-Dateien (Welt-4-Werte, Logik,
+  Screen-Ordner, Bild-Generator, Unit- und Abnahmetest) stehen im Abschnitt
+  Projektstruktur. Offen bleibt der UI-Test des Screens in `test/ui/`
+  (AP7b). Keine neuen Abhängigkeiten.
+
+- **AP7a – Schnäppchen-Stern betreten und zwei Läden vergleichen (Teil 1)**
+  (Issue „Sechs neue Welten mit 18 Minispielen“): Der Schnäppchen-Stern ist
+  nach dem Brauchwas betretbar und zeigt drei Orte: „Zwei Läden“ ist offen
+  und öffnet das Spiel (`lib/ui/screens/places/schnaepchenstern/
+  zwei_laeden_screen.dart`, Key `ort_screen_zweiLaeden`); „Große oder kleine
+  Packung“ und „Angebots-Detektiv“ stehen bis AP8/AP9 als geschlossene
+  Kacheln mit eigenen Bildern da (`noch_zu_orte.dart`, Schloss, Kosmo sagt
+  „Hier ist noch zu!“); die Liste steht in `schnaepchenstern_orte.dart` und
+  ist in der Ort-Registry angemeldet. Kosmo stellt den Stern mit dem
+  bereits vorhandenen Intro-Satz vor (`KosmoTexte.weltIntroSchnaepchenStern`,
+  mit Sprachdatei). Spiel (Entwurf Abschnitt 4 „Zwei Läden“): roter und
+  blauer Laden nebeneinander mit derselben Ware als Bild und ihrem Preis als
+  Münz-Reihe (Stufen 1–2 in 1-€-Stücken, ab Stufe 3 mit Ziffer); der
+  günstigere Laden → Kasse-Ton, Stern auf dem Laden, Kosmo lobt, „Weiter!“
+  (letzter Vergleich „Fertig!“); der teurere → Laden wackelt, beide Preise
+  mit goldener Kante hervorgehoben, Kosmo ruft zum Zählen der Münzen – ein
+  Fehlversuch ohne Vorwurf, noch einmal; nach dem letzten Vergleich Belohnung
+  „Schnäppchen gefunden!“ mit Sternen nach den Fehlversuchen, Fortschritt
+  und Raketenteil über den bestehenden Mechanismus; „Nochmal“ legt neue
+  Vergleiche an. Werte je Altersstufe (`ZweiLaedenWerte` in
+  `lib/core/spiele/welt4_schwierigkeit.dart`, Tabelle 1 Spalten 1–3): 3 / 4 /
+  4 Vergleiche, 1–5 / 1–10 / 1–20 €, Unterschied ab 1 / 1 / 0,50 €. Logik
+  `lib/core/spiele/zwei_laeden_logik.dart` (`ZweiLaedenZustand`,
+  ChangeNotifier; Waren, Preise und Laden-Seite ausschließlich aus dem
+  injizierten `Random`). Kosmo-Sätze in `KosmoTexte.zweiLaeden…` (ohne
+  Sprachdateien im Index, System-Sprachausgabe wie bei AP1 bis AP6). Neue
+  Grafiken über `dart run tools/gen_welt4_bilder.dart`: `laden_rot.png`,
+  `laden_blau.png`, `packung_gross.png`, `packung_klein.png`, `lupe.png`,
+  `prozent.png`. Tests: `test/unit/zwei_laeden_test.dart` (17 Tests: Werte
+  je Stufe, Vorrat, Kosmo-Sätze, Logik über Seeds inkl. Verteilung der
+  Laden-Seiten, Sterne, „Nochmal“, Ort und Kacheln, Altstand bleibt) und –
+  seit der Rolle Test – `test/abnahme/sechs_welten_ap7_zwei_laeden_test.dart`
+  (6 Abläufe, siehe Projektstruktur). Offen im nächsten Lauf (AP7b): UI-Test
+  des Screens (`test/ui/zwei_laeden_ui_test.dart`: Ablauf auf 1280×800 und
+  1920×1200, Touch-Ziele ≥ 48 dp, keine Überlappung, ohne Lesen, Kosmo-Sätze
+  passen in die Blase). Keine neuen Abhängigkeiten.
 
 - **AP6 – Kosmo hat Hunger** (Issue „Sechs neue Welten mit 18 Minispielen“):
   Der dritte Ort des Brauchwas ist offen (kein Schloss mehr) und öffnet das

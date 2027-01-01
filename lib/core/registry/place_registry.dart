@@ -2,6 +2,7 @@ import '../../ui/screens/places/bank/bank.dart';
 import '../../ui/screens/places/brauchwas/brauchwas_orte.dart';
 import '../../ui/screens/places/einkaufsladen/einkaufsladen.dart';
 import '../../ui/screens/places/geldstadt/geldstadt.dart';
+import '../../ui/screens/places/schnaepchenstern/schnaepchenstern_orte.dart';
 import '../../ui/screens/places/wunschmond/eisdiele_screen.dart';
 import 'modules.dart';
 
@@ -78,8 +79,9 @@ class PlaceRegistry {
 
   /// Stellt die Standardorte wieder her (AK8) – auch der Aufräum-Hook für
   /// Tests, die zusätzliche Orte angemeldet haben: die drei Orte der
-  /// bisherigen Welt und die bereits gebauten Orte der neuen Welten
-  /// (Wunschmond und Brauchwas komplett, AP1 bis AP6).
+  /// bisherigen Welt, die bereits gebauten Orte der neuen Welten (Wunschmond
+  /// und Brauchwas komplett, AP1 bis AP6) und die Orte des Schnäppchen-Sterns
+  /// (Zwei Läden spielbar, die beiden anderen bis AP8/AP9 noch zu).
   void zuruecksetzen() {
     _orte
       ..clear()
@@ -87,7 +89,8 @@ class PlaceRegistry {
     _weltenOrte
       ..clear()
       ..addAll(wunschmondOrte)
-      ..addAll(brauchwasOrte);
+      ..addAll(brauchwasOrte)
+      ..addAll(schnaepchenSternOrte);
   }
 }
 
