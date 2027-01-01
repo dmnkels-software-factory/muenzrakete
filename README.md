@@ -1478,8 +1478,9 @@ lib/
                                 Münz-Reihe (Stufen 1–2 in 1-€-Stücken ohne
                                 Ziffer, ab Stufe 3 Standard-Stückelung mit
                                 Ziffer; 50 ct als halbe Münze; nirgends ein
-                                Rechenausdruck), Urteils-Knöpfe „Wirklich
-                                billiger!“ (Lupe mit Haken) und „Schwindel!“
+                                Rechenausdruck), Urteils-Knöpfe „Billiger!“
+                                (Lupe mit Haken – kurz genug für eine Zeile
+                                auf dem Fire HD 10) und „Schwindel!“
                                 (rotes X), Wackler des getippten Knopfes und
                                 goldene Kante an beiden Preis-Karten nach
                                 einem Fehlversuch, Knöpfe „Los!“ / „Weiter!“ /
@@ -1627,7 +1628,7 @@ tools/gen_welt4_bilder.dart     Zeichnet die kleinen Grafiken der Welt 4
                                 (seit AP9 im Spiel) `lupe.png` (Kachel-Piktogramm,
                                 Urteils-Spalte), `prozent.png` (Kachel, Prozent-
                                 Schild, Bild-Demo), `detektiv_billig.png` (Lupe
-                                mit Haken: Knopf „Wirklich billiger!“, Demo),
+                                mit Haken: Knopf „Billiger!“, Demo),
                                 `detektiv_schwindel.png` (rotes X: Knopf
                                 „Schwindel!“) und `detektiv_stempel.png`
                                 (Stempel nach dem richtigen Urteil, Abzeichen
@@ -2618,6 +2619,22 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP9c – Angebots-Detektiv (Nachbesserung aus dem Review zu PR #47:
+  Knopf-Beschriftung)** (Issue „Sechs neue Welten mit 18 Minispielen“): Auf
+  dem Fire HD 10 (1280 × 800 dp) wurde das Wort am Urteils-Knopf mit der
+  Ellipse abgeschnitten („Wirklich billig…“). Der Knopf heißt jetzt
+  „Billiger!“ (Lupe mit Haken) – die kurze Antwort auf Kosmos Frage „Ist
+  das Angebot wirklich billiger?“, die der Sprachausgabe-Satz weiter
+  vollständig stellt; „Schwindel!“, beide Bilder und alle Kosmo-Sätze sind
+  unverändert, Keys und Ablauf ebenfalls.
+  `test/ui/angebots_detektiv_ui_test.dart` prüft jetzt in jeder Phase und
+  auf beiden Tablet-Größen, dass beide Worte an den Urteils-Knöpfen in einer
+  Zeile stehen, nicht mit Ellipse abgekürzt sind, weniger als die halbe
+  Knopfbreite brauchen und vollständig im Knopf liegen (mit dem alten Wort
+  war der Test rot, mit dem neuen ist er grün). Keine neuen Abhängigkeiten;
+  `test/abnahme` unverändert (der AP9-Abnahmetest der Rolle Test prüft das
+  Wort nicht wörtlich).
+
 - **AP9b – Angebots-Detektiv (Teil 2: UI-Test mit größtem Inhalt, README)**
   (Issue „Sechs neue Welten mit 18 Minispielen“): Der offene Rest von AP9 –
   `test/ui/angebots_detektiv_ui_test.dart` (jetzt 8 Abläufe, Rolle
@@ -2650,8 +2667,9 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   der Platzhalter `noch_zu_orte.dart` ist entfernt). Ein Sonderangebot – die
   Ware mit ihrem normalen Preis als Münz-Reihe am Laden-Symbol, daneben das
   rote Prozent-Schild mit dem Angebotspreis – wird nur mit Bildern
-  verglichen; das Kind urteilt mit „Wirklich billiger!“ (Lupe mit Haken) oder
-  „Schwindel!“ (rotes X). Richtig → Detektiv-Stempel, Kosmo lobt (je nach Art
+  verglichen; das Kind urteilt mit „Billiger!“ (Lupe mit Haken; bis zum
+  Review zu PR #47 „Wirklich billiger!“) oder „Schwindel!“ (rotes X).
+  Richtig → Detektiv-Stempel, Kosmo lobt (je nach Art
   des Angebots), „Weiter!“; falsch → der Knopf wackelt, beide Preis-Karten
   bekommen eine goldene Kante, Kosmo ruft zum Zählen auf. Die Logik liegt in
   `lib/core/spiele/angebots_detektiv_logik.dart` (`AngebotsFall`,

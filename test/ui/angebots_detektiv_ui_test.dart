@@ -38,9 +38,11 @@ import 'helpers/ui_checks.dart';
 /// das Sonderangebot wirklich billiger ist, und urteilt mit Lupe oder X, ohne
 /// Lesen; die Zahl der Fälle richtet sich nach der Altersstufe (Tabelle 1,
 /// Spalten 1–3: 3 / 4 / 5); die Touch-Ziele sind ≥ 48 dp, nichts überlappt
-/// und Kosmos Sätze passen vollständig in die Blase; schafft das Kind damit
-/// den dritten Ort des Schnäppchen-Sterns, feiert die Übersicht die Welt und
-/// der Fleißstern wird frei.
+/// und Kosmos Sätze passen vollständig in die Blase; die Worte an den
+/// Urteils-Knöpfen („Billiger!“, „Schwindel!“) stehen in jeder Phase und auf
+/// beiden Tablets vollständig in einer Zeile (Review zu PR #47); schafft das
+/// Kind damit den dritten Ort des Schnäppchen-Sterns, feiert die Übersicht
+/// die Welt und der Fleißstern wird frei.
 ///
 /// Gespielt wie ein Kind auf beiden Tablet-Größen (1280×800 und 1920×1200):
 /// Brauchwas geschafft → Schnäppchen-Stern antippen → Kachel „Angebots-
@@ -64,6 +66,12 @@ void main() {
 
   /// Die beiden Urteils-Knöpfe (Schlüssel-Suffixe): Lupe und X.
   const wahlen = ['billig', 'schwindel'];
+
+  /// Die Beschriftung der Urteils-Knöpfe: kurz genug für eine Zeile neben
+  /// dem Bild im [EntscheidKnopf] – auf dem Fire HD 10 wurde „Wirklich
+  /// billiger!“ mit Ellipse abgeschnitten (Sichtprüfung zu PR #47); den
+  /// ganzen Satz sagt Kosmo ([KosmoTexte.detektivAnleitung]).
+  const wahlLabels = {'billig': 'Billiger!', 'schwindel': 'Schwindel!'};
 
   /// Rechenausdruck, der auf dem Bildschirm nichts zu suchen hat: Das Kind
   /// vergleicht nur Bilder (Münz-Reihen), es rechnet nicht.
@@ -613,8 +621,59 @@ void main() {
     }
   }
 
+  /// Die Beschriftung jedes Urteils-Knopfs steht in einer Zeile vollständig
+  /// da – nicht mit Ellipse abgekürzt, vollständig in der Knopf-Fläche
+  /// (Review zu PR #47: Auf dem Fire HD 10 wurde „Wirklich billig…“
+  /// abgeschnitten; das Wort ist ohne das Bild nicht die einzige Information,
+  /// aber es muss lesbar sein).
+  void pruefeUrteilsLabels(WidgetTester tester, String wo) {
+    for (final eintrag in wahlLabels.entries) {
+      final knopf = wahlZiel(eintrag.key);
+      final text = find.descendant(of: knopf, matching: find.byType(RichText));
+      expect(
+        text,
+        findsOneWidget,
+        reason: '$wo: Der Urteils-Knopf „${eintrag.key}“ trägt genau ein Wort.',
+      );
+      final absatz = tester.renderObject<RenderParagraph>(text);
+      final gelesen = absatz.text.toPlainText(includeSemanticsLabels: false);
+      expect(
+        gelesen,
+        eintrag.value,
+        reason: '$wo: Der Urteils-Knopf „${eintrag.key}“ heißt „${eintrag.value}“.',
+      );
+      expect(
+        absatz.didExceedMaxLines,
+        isFalse,
+        reason: '$wo: Das Wort „$gelesen“ am Urteils-Knopf „${eintrag.key}“ ist '
+            'nicht mit Ellipse abgekürzt.',
+      );
+      expect(
+        gelesen.endsWith('…'),
+        isFalse,
+        reason: '$wo: Am Urteils-Knopf „${eintrag.key}“ steht kein „…“.',
+      );
+      // Der Text braucht weniger als die Hälfte der Knopfbreite: Auch eine
+      // breitere Schrift als die Test-Schrift (ein Zeichen = 18 dp) lässt
+      // dem Wort Platz bis zum Knopfrand (Erkenntnis aus PR #47).
+      expect(
+        absatz.getMaxIntrinsicWidth(double.infinity) * 2,
+        lessThan(tester.getSize(knopf).width),
+        reason: '$wo: Das Wort „$gelesen“ lässt reichlich Raum im Urteils-Knopf '
+            '„${eintrag.key}“ (${tester.getSize(knopf).width} dp breit).',
+      );
+      expect(
+        liegtIn(tester.getRect(text), tester.getRect(knopf)),
+        isTrue,
+        reason: '$wo: Das Wort „$gelesen“ liegt vollständig im Urteils-Knopf '
+            '„${eintrag.key}“.',
+      );
+    }
+  }
+
   /// Touch-Ziele der Spielphase ≥ 48 dp, treffbar, nichts überlappt; die
-  /// Preise liegen in ihren Karten.
+  /// Preise liegen in ihren Karten; die Worte an den Urteils-Knöpfen sind
+  /// vollständig lesbar.
   void pruefeLayout(WidgetTester tester, String wo) {
     final interaktiv = <String, Finder>{
       if (los.evaluate().isNotEmpty) 'Los': los,
@@ -628,6 +687,7 @@ void main() {
     }
     pruefeKeineUeberlappung(tester, interaktiv: interaktiv);
     pruefePreiseInKarte(tester, wo);
+    pruefeUrteilsLabels(tester, wo);
   }
 
   /// Touch-Ziele der Belohnung („Nochmal“, „Weiter“) ≥ 48 dp, nichts
