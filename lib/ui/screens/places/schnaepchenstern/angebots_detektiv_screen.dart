@@ -104,8 +104,10 @@ class _Bild extends StatelessWidget {
 /// Münz-Reihe auf einer Glas-Karte (mit dem Laden-Symbol) und daneben das
 /// rote **Prozent-Schild** mit dem Angebotspreis als Münz-Reihe. Das Kind
 /// rechnet nicht und liest nicht – es vergleicht die beiden Münz-Reihen und
-/// urteilt mit einem der beiden Knöpfe: „Wirklich billiger!“ (Lupe mit
-/// Haken) oder „Schwindel!“ (rotes X). Richtig → der Detektiv-Stempel
+/// urteilt mit einem der beiden Knöpfe: „Billiger!“ (Lupe mit Haken; die
+/// Antwort auf Kosmos Frage „Ist das Angebot wirklich billiger?“ – kurz
+/// genug für eine Zeile auf dem Fire HD 10) oder „Schwindel!“ (rotes X).
+/// Richtig → der Detektiv-Stempel
 /// springt zwischen den Karten auf, Kosmo lobt (je nach Art des Angebots),
 /// „Weiter!“ bringt den nächsten Fall (letzter: „Fertig!“). Falsch → der
 /// Knopf wackelt, beide Preis-Karten bekommen eine goldene Kante (Aufklärung
@@ -639,9 +641,15 @@ class _AngebotsDetektivScreenState extends State<AngebotsDetektivScreen> {
     ),
   );
 
-  /// Die Urteils-Zeile: „Wirklich billiger!“ (Lupe mit Haken) und
-  /// „Schwindel!“ (rotes X) – im Spiel die Tippflächen; im Intro und nach
-  /// dem Urteil nicht wählbar (gedämpft, die gewählte bleibt hell).
+  /// Die Urteils-Zeile: „Billiger!“ (Lupe mit Haken) und „Schwindel!“
+  /// (rotes X) – im Spiel die Tippflächen; im Intro und nach dem Urteil
+  /// nicht wählbar (gedämpft, die gewählte bleibt hell).
+  ///
+  /// Die Beschriftung ist absichtlich kurz: Im [EntscheidKnopf] steht das
+  /// Wort in einer Zeile neben dem Bild, und auf dem Fire HD 10 (1280 × 800
+  /// dp, halbe Spielfeldbreite je Knopf) wurde „Wirklich billiger!“ mit
+  /// Ellipse abgeschnitten (Sichtprüfung zu PR #47). Den ganzen Satz sagt
+  /// Kosmo ([KosmoTexte.detektivAnleitung]).
   Widget _wahlZeile() => SizedBox(
     width: AngebotsDetektivScreen.feldBreite,
     height: AngebotsDetektivScreen.wahlHoehe,
@@ -661,7 +669,7 @@ class _AngebotsDetektivScreenState extends State<AngebotsDetektivScreen> {
         _spiel.phase == AngebotsDetektivPhase.spielen && !_spiel.geloest;
     final gewaehlt = _spiel.geloest && _spiel.letzteWahl == wahl;
     final knopf = EntscheidKnopf(
-      label: wahl == DetektivWahl.billiger ? 'Wirklich billiger!' : 'Schwindel!',
+      label: wahl == DetektivWahl.billiger ? 'Billiger!' : 'Schwindel!',
       bild: _Bild(
         wahl == DetektivWahl.billiger
             ? AngebotsDetektivOrt.billigBild

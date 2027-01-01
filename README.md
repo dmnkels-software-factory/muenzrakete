@@ -960,19 +960,23 @@ lib/
                                 Sterne nach `GameState.sterneFuerFehler`
                                 (ohne Eis 3, mit einem Eis 2)
     spiele/welt4_schwierigkeit.dart  Schwierigkeit von „Zwei Läden“ (Issue
-                                „Sechs neue Welten“, AP7) und „Große oder kleine
-                                Packung“ (AP8) auf dem Schnäppchen-Stern nach
-                                Alter: `ZweiLaedenWerte` je Altersstufe (3/4/4
+                                „Sechs neue Welten“, AP7), „Große oder kleine
+                                Packung“ (AP8) und „Angebots-Detektiv“ (AP9)
+                                auf dem Schnäppchen-Stern nach Alter:
+                                `ZweiLaedenWerte` je Altersstufe (3/4/4
                                 Vergleiche, 1–5 / 1–10 / 1–20 €, Unterschied ab
                                 1 / 1 / 0,50 €; Schritt ganze Euro bis Stufe 2,
-                                50 ct ab Stufe 3) und `PackungWerte` (3/4/5
+                                50 ct ab Stufe 3), `PackungWerte` (3/4/5
                                 Vergleiche, Gesamtpreis bis 5 / 10 / 20 €,
                                 Stückpreis 0,50–2 / 0,50–2 / 0,50–3 € in
                                 50-ct-Schritten, Unterschied ab 50 ct,
                                 Stückzahl-Paare 4:2 bis 10:5; in den Stufen
                                 1–2 gerade Stückzahlen, damit die Gesamtpreise
-                                ganze Euro bleiben); die Werte von AP9 kommen
-                                dazu, wenn das Paket gebaut wird
+                                ganze Euro bleiben) und `AngebotsDetektivWerte`
+                                (3/4/5 Fälle, Preise 1–5 / 1–10 / 1–20 € wie
+                                Zwei Läden, Vorteil des echten Angebots ab
+                                1 / 1 / 0,50 €, Aufschlag des Schwindels bis
+                                1 / 2 / 5 €)
     spiele/zwei_laeden_logik.dart
                                 Zustand und Regeln von Zwei Läden (AP7):
                                 `ZweiLaedenZustand` (ChangeNotifier; Phasen
@@ -1006,6 +1010,25 @@ lib/
                                 Vergleich oder geschafft mit Sternen nach
                                 Fehlversuchen), „Nochmal“; Werte in
                                 `PackungWerte` (welt4_schwierigkeit)
+    spiele/angebots_detektiv_logik.dart
+                                Zustand und Regeln von „Angebots-Detektiv“
+                                (AP9): `AngebotsFall` (eine Ware mit Normal-
+                                und Angebotspreis in Cent; `art` wirklich
+                                billiger, gleich teuer oder teurer – nur
+                                „billiger“ ist kein Schwindel),
+                                `AngebotsDetektivZustand`
+                                (ChangeNotifier; Phasen intro, spielen,
+                                geschafft) – je Spiel so viele Fälle, wie die
+                                Stufe verlangt, mit paarweise verschiedenen
+                                Waren (aus `PackungVorrat`), Preisen und der
+                                Art des Angebots per injiziertem Random aus
+                                den `kandidaten` der Stufe; jedes Spiel hat
+                                mindestens ein echtes Angebot und einen
+                                Schwindel; `urteilen` (Lupe oder X → richtig:
+                                Fall gelöst; falsch: Fehlversuch, noch einmal),
+                                `weiter` (nächster Fall oder geschafft mit
+                                Sternen nach Fehlversuchen), „Nochmal“; Werte
+                                in `AngebotsDetektivWerte` (welt4_schwierigkeit)
   ui/
     theme.dart                  Zentrales Design-System (UI-Überholung): Tokens
                                 (AppColors, AppSpacing, AppRadius, AppShadows,
@@ -1404,13 +1427,12 @@ lib/
                                 Fortschritt als Sterne, Knöpfe „Los!“ /
                                 „Fertig!“ (Haken); Erfolg über `gibBelohnung`
     screens/places/schnaepchenstern/  Orte des Schnäppchen-Sterns (Welt 4,
-                                Issue „Sechs neue Welten“, AP7 und AP8):
+                                Issue „Sechs neue Welten“, AP7 bis AP9):
                                 `schnaepchenstern_orte.dart` meldet die drei
                                 Orte des Welt-Katalogs an (`Zwei Läden` spielbar
-                                seit AP7, `Große oder kleine Packung` seit AP8;
-                                `Angebots-Detektiv` bis AP9 als geschlossene
-                                Kachel in `noch_zu_orte.dart`: Schloss,
-                                Abdunkelung, Kosmo sagt „Hier ist noch zu!“);
+                                seit AP7, `Große oder kleine Packung` seit AP8,
+                                `Angebots-Detektiv` seit AP9 – alle drei offen,
+                                keine „noch zu“-Kachel mehr auf dem Stern);
                                 `zwei_laeden_screen.dart` baut „Zwei Läden“
                                 (`ZweiLaedenScreen`, Key `ort_screen_zweiLaeden`)
                                 im `MinigameRahmen` – Waren-Reihe (ein Fach je
@@ -1442,7 +1464,29 @@ lib/
                                 Knöpfe „Los!“ / „Weiter!“ / „Fertig!“,
                                 Belohnung „Günstig gekauft!“; der Zufall ist
                                 injizierbar (`random`, für Tests mit Seed);
-                                Erfolg über `gibBelohnung`
+                                Erfolg über `gibBelohnung`;
+                                `angebots_detektiv_screen.dart` baut den
+                                „Angebots-Detektiv“ (`AngebotsDetektivOrt`,
+                                `AngebotsDetektivScreen`, Key
+                                `ort_screen_angebotsDetektiv`) im
+                                `MinigameRahmen` – Fälle-Reihe (ein Fach je
+                                Fall mit dem Waren-Bild), der laufende Fall als
+                                Normalpreis-Karte (Laden-Symbol, Ware, Münz-
+                                Reihe), Urteils-Spalte (Lupe, nach dem richtigen
+                                Urteil der aufspringende Stempel) und rotes
+                                Prozent-Schild mit dem Angebotspreis als
+                                Münz-Reihe (Stufen 1–2 in 1-€-Stücken ohne
+                                Ziffer, ab Stufe 3 Standard-Stückelung mit
+                                Ziffer; 50 ct als halbe Münze; nirgends ein
+                                Rechenausdruck), Urteils-Knöpfe „Billiger!“
+                                (Lupe mit Haken – kurz genug für eine Zeile
+                                auf dem Fire HD 10) und „Schwindel!“
+                                (rotes X), Wackler des getippten Knopfes und
+                                goldene Kante an beiden Preis-Karten nach
+                                einem Fehlversuch, Knöpfe „Los!“ / „Weiter!“ /
+                                „Fertig!“, Belohnung „Detektiv-Ehre!“ mit dem
+                                Stempel; der Zufall ist injizierbar (`random`,
+                                für Tests mit Seed); Erfolg über `gibBelohnung`
     screens/minigames/geldstadt/  Minispiel „Münzen sortieren“: zuordnen und
                                 sortieren per Drag-and-drop (AP5; Gestalt
                                 UI-Überholung AP2; Kisten und Regal-Fächer
@@ -1569,7 +1613,7 @@ tools/gen_welt3_bilder.dart     Zeichnet die kleinen Grafiken der Welt 3
                                 Ergebnis wird committet, nicht Teil des Builds
 tools/gen_welt4_bilder.dart     Zeichnet die kleinen Grafiken der Welt 4
                                 (Schnäppchen-Stern, Issue „Sechs neue
-                                Welten“, AP7) als 256-px-PNG nach
+                                Welten“, AP7 bis AP9) als 256-px-PNG nach
                                 assets/images/: die Ladenfronten `laden_rot.png`
                                 und `laden_blau.png` für Zwei Läden, die
                                 Packungen `packung_gross.png`, `packung_klein.png`
@@ -1580,9 +1624,15 @@ tools/gen_welt4_bilder.dart     Zeichnet die kleinen Grafiken der Welt 4
                                 vorhandenen Waren-Bilder `keks.png`, `apfel.png`,
                                 `bonbon.png`, `tomate.png`, `banane.png`,
                                 `saft.png`, `milch.png`, `brot.png`,
-                                `schokolade.png`) und für den noch
-                                geschlossenen Angebots-Detektiv `lupe.png`,
-                                `prozent.png`; reines Dart wie
+                                `schokolade.png`) und für den Angebots-Detektiv
+                                (seit AP9 im Spiel) `lupe.png` (Kachel-Piktogramm,
+                                Urteils-Spalte), `prozent.png` (Kachel, Prozent-
+                                Schild, Bild-Demo), `detektiv_billig.png` (Lupe
+                                mit Haken: Knopf „Billiger!“, Demo),
+                                `detektiv_schwindel.png` (rotes X: Knopf
+                                „Schwindel!“) und `detektiv_stempel.png`
+                                (Stempel nach dem richtigen Urteil, Abzeichen
+                                der Belohnung); reines Dart wie
                                 gen_welt3_bilder.dart; Aufruf `dart run
                                 tools/gen_welt4_bilder.dart`, Ergebnis wird
                                 committet, nicht Teil des Builds
@@ -1714,8 +1764,9 @@ test/unit/zwei_laeden_test.dart Zwei Läden (Issue „Sechs neue Welten“, AP7)
                                 Minimum, günstige Seite im Mittel 50 % links),
                                 Sterne nach Fehlversuchen, „Nochmal“ nur aus
                                 der Feier, assert der Werte, Ort und Kacheln
-                                (Zwei Läden offen, zwei noch zu), Freischaltung
-                                nach dem Brauchwas, Altstand bleibt
+                                (Zwei Läden offen; seit AP9 alle drei Orte des
+                                Sterns spielbar, keine „noch zu“-Kachel),
+                                Freischaltung nach dem Brauchwas, Altstand bleibt
 test/unit/packung_test.dart   Große oder kleine Packung (Issue „Sechs neue
                                 Welten“, AP8; 20 Tests): Werte je Altersstufe
                                 gegen Tabelle 1 (3/4/5 Vergleiche,
@@ -1735,9 +1786,27 @@ test/unit/packung_test.dart   Große oder kleine Packung (Issue „Sechs neue
                                 Hälfte günstiger), Fehlversuch und richtige
                                 Wahl, Sterne nach Fehlversuchen, „Nochmal“ nur
                                 aus der Feier, assert der Werte, Ort offen und
-                                in der Registry (Angebots-Detektiv noch zu),
-                                Fleißstern erst mit allen drei Orten frei,
-                                Altstand bleibt
+                                in der Registry (seit AP9 auch der
+                                Angebots-Detektiv offen), Fleißstern erst mit
+                                allen drei Orten frei, Altstand bleibt
+test/unit/angebots_detektiv_test.dart  Angebots-Detektiv (Issue „Sechs neue
+                                Welten“, AP9; 18 Tests): Werte je Altersstufe
+                                gegen Tabelle 1 (3/4/5 Fälle, Preise 1–5 /
+                                1–10 / 1–20 €, Vorteil ab 1 / 1 / 0,50 €,
+                                Aufschlag bis 1 / 2 / 5 €), jede Stufe hat
+                                Kandidaten für alle drei Angebots-Arten,
+                                Kosmo-Sätze (kurz, ohne Vorwurf), Logik über
+                                Seeds (gleicher Seed – gleiche Fälle, jede
+                                Ware nur einmal; über viele Seeds jedes
+                                Spiel mit mindestens einem echten Angebot und
+                                einem Schwindel, alle drei Arten kommen vor),
+                                Fehlversuch und richtiges Urteil, Sterne nach
+                                Fehlversuchen, Fälle je Altersstufe (AK2),
+                                „Nochmal“ nur aus der Feier, assert der Werte,
+                                Ort offen mit seinen Bildern, alle drei Orte
+                                des Schnäppchen-Sterns offen, Abschluss des
+                                Sterns (AK4: Sterne, Ring, Raketenteil, Feier,
+                                Fleißstern frei), Altstand bleibt
 test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 neue Welten“, AP2; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 – Intro, „Los!“,
@@ -2002,7 +2071,8 @@ test/ui/zwei_laeden_ui_test.dart
                                 „Weiter!“), dritter Vergleich „Fertig!“ →
                                 Belohnung „Schnäppchen gefunden!“ mit zwei
                                 Sternen, „Weiter“ zur Kachel mit Häkchen,
-                                die anderen zwei Orte noch zu; mit 9 Jahren
+                                die anderen zwei Orte offen (seit AP8/AP9,
+                                kein Schloss mehr); mit 9 Jahren
                                 vier Vergleiche, 1-€-Stücke in zwei Zeilen
                                 und „Nochmal“; mit 10 Jahren Ziffern in
                                 40 sp ab Stufe 3; größter Inhalt jeder Stufe
@@ -2027,9 +2097,9 @@ test/ui/packung_ui_test.dart Große oder kleine Packung (Issue „Sechs neue
                                 Packung (Stern, Kosmo lobt, „Weiter!“), dritter
                                 Vergleich „Fertig!“ → Belohnung „Günstig
                                 gekauft!“ mit zwei Sternen, „Weiter“ zur Kachel
-                                mit Häkchen, Angebots-Detektiv noch zu; mit
-                                9 Jahren vier Vergleiche, 1-€-Stücke in zwei
-                                Zeilen und „Nochmal“; mit 10 Jahren fünf
+                                mit Häkchen, Angebots-Detektiv seit AP9 offen;
+                                mit 9 Jahren vier Vergleiche, 1-€-Stücke in
+                                zwei Zeilen und „Nochmal“; mit 10 Jahren fünf
                                 Vergleiche mit Ziffern in 40 sp ab Stufe 3;
                                 größter Inhalt jeder Stufe (4 € als vier
                                 Stücke, 9 € als neun Stücke in zwei Zeilen,
@@ -2048,6 +2118,36 @@ test/ui/packung_ui_test.dart Große oder kleine Packung (Issue „Sechs neue
                                 der günstigen Packung schmaler, mit 10 Jahren
                                 die Ziffer „0,50 €“ daneben; Fehlversuch mit
                                 hervorgehobenen Reihen und richtige Wahl
+test/ui/angebots_detektiv_ui_test.dart  Angebots-Detektiv (Issue „Sechs neue
+                                Welten“, AP9; Rolle Entwicklung; 8 Abläufe):
+                                Ablauf auf 1280×800 und 1920×1200 mit 7 Jahren
+                                – Kachel ohne Schloss, Intro (drei Fächer mit
+                                verschiedenen Waren, drei leere Sterne im Chip,
+                                Normalpreis-Karte mit Ware, Laden-Symbol und
+                                Münzen, rotes Prozent-Schild mit Münzen, Preise
+                                1–5 € als 1-€-Stücke ohne Ziffer, Kosmo sagt
+                                die Regel, im Intro nicht urteilbar), „Los!“,
+                                das falsche Urteil (Knopf wackelt, beide
+                                Preis-Karten mit goldener Kante, Kosmo ruft zum
+                                Zählen auf), das richtige (Stempel statt Lupe,
+                                Kosmo lobt, „Weiter!“), zwei weitere Fälle →
+                                „Fertig!“ → Belohnung „Detektiv-Ehre!“ mit
+                                zwei Sternen, „Weiter“ zum Schnäppchen-Stern
+                                mit Häkchen, Fleißstern gesperrt; mit 9 Jahren
+                                vier Fälle, 1-€-Stücke bis zehn in zwei Zeilen
+                                und „Nochmal“; mit 10 Jahren fünf Fälle mit
+                                Ziffern in 40 sp und 50 ct als halbe Münze;
+                                größter Inhalt jeder Stufe (5 € als fünf
+                                Stücke, 10 € als zehn in zwei Zeilen, 20 € mit
+                                Ziffer) mit Systemleisten auf dem Fire HD 10
+                                über einen Seed; dazu der Abschluss des
+                                Schnäppchen-Sterns (AK4: Welt-Feier erst in
+                                der Übersicht, Kosmo feiert, Fleißstern ohne
+                                Schloss, Zinsinsel gesperrt, Raketenteil); in
+                                jeder Phase jede Münze und Ziffer in ihrer
+                                Karte, Touch-Ziele ≥ 48 dp, treffbar, keine
+                                Überlappung, kein Overflow, ohne Lesen, kein
+                                Rechenausdruck, Kosmos Sätze passen in die Blase
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2519,6 +2619,47 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP9c – Angebots-Detektiv (Nachbesserung aus dem Review zu PR #47:
+  Knopf-Beschriftung)** (Issue „Sechs neue Welten mit 18 Minispielen“): Auf
+  dem Fire HD 10 (1280 × 800 dp) wurde das Wort am Urteils-Knopf mit der
+  Ellipse abgeschnitten („Wirklich billig…“). Der Knopf heißt jetzt
+  „Billiger!“ (Lupe mit Haken) – die kurze Antwort auf Kosmos Frage „Ist
+  das Angebot wirklich billiger?“, die der Sprachausgabe-Satz weiter
+  vollständig stellt; „Schwindel!“, beide Bilder und alle Kosmo-Sätze sind
+  unverändert, Keys und Ablauf ebenfalls.
+  `test/ui/angebots_detektiv_ui_test.dart` prüft jetzt in jeder Phase und
+  auf beiden Tablet-Größen, dass beide Worte an den Urteils-Knöpfen in einer
+  Zeile stehen, nicht mit Ellipse abgekürzt sind, weniger als die halbe
+  Knopfbreite brauchen und vollständig im Knopf liegen (mit dem alten Wort
+  war der Test rot, mit dem neuen ist er grün). Keine neuen Abhängigkeiten;
+  `test/abnahme` unverändert (der AP9-Abnahmetest der Rolle Test prüft das
+  Wort nicht wörtlich).
+
+- **AP9b – Angebots-Detektiv (Teil 2: UI-Test mit größtem Inhalt, README)**
+  (Issue „Sechs neue Welten mit 18 Minispielen“): Der offene Rest von AP9 –
+  `test/ui/angebots_detektiv_ui_test.dart` (jetzt 8 Abläufe, Rolle
+  Entwicklung) prüft wie bei AP8b den größten Inhalt jeder Stufe (Erkenntnis
+  „Layout-Overflow bei Maximalinhalt“) auf dem Fire HD 10 mit den
+  Systemleisten der Prüfgrößen (oben 32, unten 48 dp), deterministisch über
+  einen Seed, dessen erster Fall den Höchstpreis der Stufe als Normalpreis
+  zieht: mit 7 Jahren 5 € als fünf 1-€-Stücke in einer Zeile, mit 9 Jahren
+  10 € als zehn Stücke in zwei Zeilen (je fünf), mit 10 Jahren 20 € in der
+  Standard-Stückelung mit Ziffer daneben – jede Münze und Ziffer vollständig
+  in ihrer Karte, das Prozent-Schild daneben, nach „Los!“ ein Fehlversuch
+  (beide Preis-Karten mit goldener Kante, Knopf wackelt, Kosmo ruft zum Zählen
+  auf) und das richtige Urteil (Stempel, Kosmo lobt) ohne Layout-Fehler,
+  alle Touch-Ziele ≥ 48 dp, treffbar, nichts überlappt, Kosmos Sätze passen
+  in die Blase, auch wenn das Spielfeld zwischen den Leisten maßstäblich
+  verkleinert ist. Keine Änderung an der App; der README-Eintrag von AP9a
+  (Teil 1) wurde nachgeholt (Projektstruktur: `angebots_detektiv_logik.dart`,
+  `angebots_detektiv_screen.dart`, `AngebotsDetektivWerte` in
+  `welt4_schwierigkeit.dart`, die drei Detektiv-Bilder in
+  `gen_welt4_bilder.dart`; Testliste: Unit- und UI-Test des Detektivs; die
+  „noch zu“-Aussagen zu Zwei Läden und Packung korrigiert). Die
+  AP7-/AP8-Abnahmetests der Rolle Test erwarten den Detektiv seit PR #46
+  offen und laufen grün; der AP9-Abnahmetest und die AP9-Fotos schreibt die
+  Rolle Test. Keine neuen Abhängigkeiten; `test/abnahme` unverändert.
+
 - **AP9a – Angebots-Detektiv (Teil 1: Logik, Screen, Kosmo, Unit- und
   UI-Test)** (Issue „Sechs neue Welten mit 18 Minispielen“): Der dritte Ort
   des Schnäppchen-Sterns ist spielbar (`AngebotsDetektivOrt` in
@@ -2526,8 +2667,9 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   der Platzhalter `noch_zu_orte.dart` ist entfernt). Ein Sonderangebot – die
   Ware mit ihrem normalen Preis als Münz-Reihe am Laden-Symbol, daneben das
   rote Prozent-Schild mit dem Angebotspreis – wird nur mit Bildern
-  verglichen; das Kind urteilt mit „Wirklich billiger!“ (Lupe mit Haken) oder
-  „Schwindel!“ (rotes X). Richtig → Detektiv-Stempel, Kosmo lobt (je nach Art
+  verglichen; das Kind urteilt mit „Billiger!“ (Lupe mit Haken; bis zum
+  Review zu PR #47 „Wirklich billiger!“) oder „Schwindel!“ (rotes X).
+  Richtig → Detektiv-Stempel, Kosmo lobt (je nach Art
   des Angebots), „Weiter!“; falsch → der Knopf wackelt, beide Preis-Karten
   bekommen eine goldene Kante, Kosmo ruft zum Zählen auf. Die Logik liegt in
   `lib/core/spiele/angebots_detektiv_logik.dart` (`AngebotsFall`,
@@ -2545,10 +2687,11 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   (18 Tests), `test/ui/angebots_detektiv_ui_test.dart` (5 Abläufe: 7 Jahre
   auf beiden Tablet-Größen, 9 Jahre mit „Nochmal“, 10 Jahre mit Ziffern,
   Abschluss des Schnäppchen-Sterns mit Feier und freiem Fleißstern); die
-  Tests zu Zwei Läden und Packung erwarten den Detektiv jetzt offen. Offen
-  (AP9b): Die AP7-/AP8-Abnahmetests der Rolle Test erwarten den Detektiv
-  noch als „noch zu“ und sind damit überholt; kein neuer Abnahmetest des
-  Detektivs. Keine neuen Abhängigkeiten.
+  Tests zu Zwei Läden und Packung erwarten den Detektiv jetzt offen. Die
+  AP7-/AP8-Abnahmetests der Rolle Test erwarteten den Detektiv bei PR #46
+  noch als „noch zu“ und wurden von der Rolle Test angepasst (Detektiv offen,
+  beide Dateien grün); der Abnahmetest und die Fotos zum Detektiv selbst
+  schreibt die Rolle Test. Keine neuen Abhängigkeiten.
 
 - **AP8 – Nachbesserung zu PR #45: 50 ct als halbe Münze** (Issue „Sechs
   neue Welten mit 18 Minispielen“; Review-Mangel): In „Große oder kleine
