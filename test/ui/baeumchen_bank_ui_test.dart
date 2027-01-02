@@ -731,6 +731,57 @@ void main() {
           zinsen,
           reason: 'Alter $alter: Die Zinsen entsprechen Tabelle 1.',
         );
+        if (mitZiffer) {
+          // Entwurf Abschnitt 5: Zahlen ab Stufe 3 in 40–56 sp – die Zins-
+          // Ziffer genau so groß wie die des angelegten Gelds (Hinweis der
+          // Rolle Test zu PR #52), und in voller Größe, nicht verkleinert
+          // durch die FittedBox der Reihe.
+          for (final bereich in const [
+            Key('bank_angelegt'),
+            Key('bank_zinsen'),
+          ]) {
+            final ziffer = find.descendant(
+              of: find.byKey(bereich),
+              matching: find.byKey(const Key('muenz_reihe_ziffer')),
+            );
+            expect(ziffer, findsOneWidget, reason: 'Alter $alter: Ziffer in $bereich.');
+            expect(
+              tester.widget<Text>(ziffer).style,
+              AppText.zahl,
+              reason: 'Alter $alter: Die Ziffer in $bereich steht in 40 sp (AppText.zahl).',
+            );
+            final rect = tester.getRect(ziffer);
+            expect(
+              rect.height,
+              greaterThanOrEqualTo(51.5),
+              reason:
+                  'Alter $alter: Die Ziffer in $bereich steht in voller Größe '
+                  '(52-dp-Zeile, nicht verkleinert): $rect.',
+            );
+          }
+          final karte = tester.getRect(find.byKey(const Key('bank_zinsen')));
+          final zinsZiffer = tester.getRect(
+            find.descendant(
+              of: find.byKey(const Key('bank_zinsen')),
+              matching: find.byKey(const Key('muenz_reihe_ziffer')),
+            ),
+          );
+          expect(
+            karte.contains(zinsZiffer.topLeft) &&
+                karte.contains(zinsZiffer.bottomRight),
+            isTrue,
+            reason: 'Alter $alter: Die Zins-Ziffer liegt ganz in der Zins-Karte.',
+          );
+        } else {
+          expect(
+            find.descendant(
+              of: find.byKey(const Key('bank_zinsen')),
+              matching: find.byKey(const Key('muenz_reihe_ziffer')),
+            ),
+            findsNothing,
+            reason: 'Alter $alter: Vor 10 Jahren keine Ziffer auf der Zins-Karte.',
+          );
+        }
         expect(
           baumStufe(tester),
           3,

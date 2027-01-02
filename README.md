@@ -1214,7 +1214,9 @@ lib/
                                 Glas-Karte mit Bild (Piktogramm) über der
                                 Münz-Reihe des Preises (`MuenzReihe`, Key
                                 `preis_schild_muenzen`), ab Altersstufe 3 mit
-                                Ziffer, in Stufe 1–2 mit 1-€-Stücken
+                                Ziffer (Stil über `zifferStil` wählbar, z. B.
+                                `AppText.zahl` für 40 sp; Standard `AppText.titel`),
+                                in Stufe 1–2 mit 1-€-Stücken
                                 (`einEuroStuecke`, durchgereicht); ohne Preis
                                 der Platzhalter „noch nichts“; reine Anzeige,
                                 kein Touch-Ziel – die
@@ -2880,6 +2882,21 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP13 – Bäumchen-Bank: Zins-Ziffer in 40 sp** (Issue „Sechs neue Welten
+  mit 18 Minispielen“; Hinweis der Rolle Test zu PR #52, Foto ap13-0-8): Die
+  Ziffer der Zins-Karte (`bank_zinsen`) stand im Standard-Stil des
+  Preis-Schilds (`AppText.titel`, 28 sp), die Ziffer des angelegten Gelds
+  daneben schon in `AppText.zahl` (40 sp) – der Entwurf verlangt für Zahlen
+  ab Stufe 3 40–56 sp. Der Baustein `PreisSchild` (`lib/ui/widgets/preis_schild.dart`)
+  hat dafür den optionalen Parameter `zifferStil` (an `MuenzReihe`
+  durchgereicht, Standard unverändert `AppText.titel`, alle anderen Aufrufer
+  unverändert); die Zins-Karte übergibt `AppText.zahl`, beide Ziffern sind ab
+  10 Jahren gleich groß, die Reihe skaliert nicht (FittedBox greift nicht).
+  Keys unverändert. Keine neuen Abhängigkeiten. Tests:
+  `test/ui/baeumchen_bank_ui_test.dart` prüft mit 10 Jahren beide Ziffern auf
+  `AppText.zahl`, unverkleinerte 52-dp-Zeilen und dass die Zins-Ziffer ganz
+  in der Zins-Karte liegt, mit 9 Jahren keine Ziffer (6 Abläufe grün); die
+  Abnahmetests AP10–AP13 der Rolle Test laufen unverändert grün (24/24).
 - **AP13 – Zinsinsel betreten und Bäumchen-Bank** (Issue „Sechs neue Welten
   mit 18 Minispielen“): Die Zinsinsel ist nach dem Fleißstern betretbar und
   zeigt drei Orte (Kosmo stellt sie per `weltIntroZinsinsel` vor). Die
@@ -2891,9 +2908,13 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   Sparen-oder-Leihen sind noch zu (AP14/AP15). Tests:
   `test/unit/welt6_schwierigkeit_test.dart`,
   `test/unit/baeumchen_bank_test.dart`,
-  `test/ui/baeumchen_bank_ui_test.dart` (25 Tests grün; der volle Prüflauf
-  `flutter test --exclude-tags langsam` wurde in diesem Lauf nicht
-  ausgeführt).
+  `test/ui/baeumchen_bank_ui_test.dart` (6 Abläufe, 25 Tests grün). Der
+  volle Prüflauf `flutter test --exclude-tags langsam` (zwei Teilläufe mit
+  `-j 4`) ist bis auf `test/abnahme/struktur_test.dart` AK12 grün (1321 Unit-/
+  UI-Tests, 678 Abnahme-Tests): dessen Namensregel „keine weitere Datei mit
+  dem Segment `bank`“ trifft die neue Abnahmedatei der Rolle Test
+  `sechs_welten_ap13_baeumchen_bank_test.dart` – dort gemeldet, nicht in der
+  App liegend.
 - **AP12 – Limonadenstand: Ziffern ab Stufe 3 in 40 sp** (Issue „Sechs neue
   Welten mit 18 Minispielen“; Review zu PR #51, Foto ap12-0-7): Die Ziffern
   der Münz-Reihen im Limonadenstand standen in 20 sp (`AppText.karte`),

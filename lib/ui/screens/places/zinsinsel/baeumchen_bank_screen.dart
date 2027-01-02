@@ -488,6 +488,9 @@ class _BaeumchenBankScreenState extends State<BaeumchenBankScreen> {
           ),
           preis: _spiel.zinsenCent,
           mitZiffer: _mitZiffer,
+          // Zahlen ab Stufe 3 in 40 sp (Entwurf Abschnitt 5) – so groß wie
+          // die Ziffer des angelegten Gelds darunter (AppText.zahl).
+          zifferStil: AppText.zahl,
           einEuroStuecke: _einEuroStuecke,
         )
       : const PreisSchild(
