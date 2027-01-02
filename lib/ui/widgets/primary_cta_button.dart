@@ -14,6 +14,7 @@ class PrimaryCtaButton extends StatefulWidget {
     super.key,
     required this.label,
     this.symbol,
+    this.symbolFarbe,
     this.onTap,
     this.vollerBreite = false,
     this.hoehe = AppTouch.comfort,
@@ -24,6 +25,15 @@ class PrimaryCtaButton extends StatefulWidget {
 
   /// Piktogramm neben dem Text (eigenes Symbol, farbig fertig).
   final Symbol? symbol;
+
+  /// Färbt [symbol] in dieser Farbe (multiplikativ): Für Symbole, die weiß
+  /// gezeichnet sind (der Kreispfeil „Nochmal“, gedacht für die lila Fläche
+  /// der Belohnung), ist die weiße Pille ein unsichtbarer Grund – mit
+  /// [AppColors.aktionText] entsteht das Koralle-Symbol mit mindestens 3:1
+  /// Kontrast (Entwurf, Gestaltung; Sichtprüfung zu PR #48). Aus Weiß wird
+  /// genau die Farbe, die Zeichnung bleibt erhalten. `null` (Standard) → das
+  /// Symbol bleibt, wie es ist.
+  final Color? symbolFarbe;
 
   /// Aktion beim Antippen.
   final VoidCallback? onTap;
@@ -43,11 +53,20 @@ class _PrimaryCtaButtonState extends State<PrimaryCtaButton> {
 
   @override
   Widget build(BuildContext context) {
+    final symbol = widget.symbol;
+    final symbolFarbe = widget.symbolFarbe;
     final inhalt = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.symbol != null) ...[
-          SymbolBild(widget.symbol!, groesse: 28),
+        if (symbol != null) ...[
+          if (symbolFarbe != null)
+            ColorFiltered(
+              key: const Key('cta_symbol_farbe'),
+              colorFilter: ColorFilter.mode(symbolFarbe, BlendMode.modulate),
+              child: SymbolBild(symbol, groesse: 28),
+            )
+          else
+            SymbolBild(symbol, groesse: 28),
           const SizedBox(width: AppSpacing.s8),
         ],
         Flexible(

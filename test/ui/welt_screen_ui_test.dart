@@ -1674,6 +1674,92 @@ void main() {
         );
       },
     );
+
+    // Test-Befund zu PR #48 („Große oder kleine Packung“, Runde 4): Die
+    // Belohnung im Minispiel löste einen Level-Aufstieg aus, und die
+    // Level-Feier stand sofort unter dem Minispiel – unsichtbar, aber mit
+    // Fanfare und Kosmos Lob, das dem Minispiel das Wort abschnitt (zwei
+    // Sätze auf einmal). Wie die Welt-Feier (Review zu PR #37) wartet sie
+    // jetzt im Spielstand und feiert erst mit der Rückkehr.
+    testWidgets(
+      'Level-Feier wartet auf die Rückkehr in die Spielwelt: Unter dem Ort weder Fanfare noch Lob, mit der Rückkehr Feier und genau ein Satz (Test-Befund zu PR #48)',
+      (tester) async {
+        alsAufloesung(tester, const Size(800, 1280));
+        final stand = await weltMitStand(tester);
+        final sprache = spracheVon(tester);
+        final sound =
+            (ServiceScope.maybeOf(
+                      tester.element(find.byKey(const Key('welt_zurueck_button'))),
+                    )!
+                    .sound
+                as SchaltbarerSoundService)
+                .inner as FakeSoundService;
+        final lob = KosmoTexte.levelAufstieg(2);
+
+        // Das Kind geht in die Bank; die Belohnung dort bringt 120 XP → Level 2.
+        await tester.tap(find.byKey(const Key('ort_karte_bank')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('ort_screen_bank')), findsOneWidget);
+        final zuvor = sprache.aufrufe.length;
+        await stand.gibBelohnung(
+          xpGewinn: 120,
+          centGewinn: 10,
+          sterneGewinn: 1,
+          welt: WeltId.welt1,
+          ort: Welt1Orte.bank,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          stand.levelAufstiegAusstehend,
+          isTrue,
+          reason: 'Voraussetzung: Der Aufstieg wartet auf die Feier.',
+        );
+        expect(
+          find.byKey(const Key('levelup_feier'), skipOffstage: false),
+          findsNothing,
+          reason: 'Unter dem Ort wird die Feier nicht einmal gebaut.',
+        );
+        expect(
+          sound.hatGespielt(SoundEffekt.levelUp),
+          isFalse,
+          reason: 'Unter dem Ort spielt keine Fanfare.',
+        );
+        expect(
+          sprache.hatGesprochen(lob),
+          isFalse,
+          reason: 'Unter dem Ort spricht Kosmo das Lob nicht – es würde dem '
+              'Minispiel das Wort abschneiden.',
+        );
+        expect(sprache.aufrufe.length, zuvor, reason: 'Unter dem Ort sagt Kosmo nichts neues.');
+
+        // Rückkehr: Die Feier steht vorne, mit Fanfare und genau einem Lob.
+        await tester.tap(find.byKey(const Key('ort_zurueck_button')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('levelup_feier')),
+          findsOneWidget,
+          reason: 'Mit der Rückkehr wird der Aufstieg in der Spielwelt gefeiert.',
+        );
+        expect(sound.hatGespielt(SoundEffekt.levelUp), isTrue, reason: 'Die Fanfare kommt mit der Feier.');
+        expect(
+          sprache.aufrufe.where((s) => s == lob).length,
+          1,
+          reason: 'Kosmo lobt den Aufstieg genau einmal – nicht schon unter dem Ort.',
+        );
+        expect(sprache.aufrufe.last, lob, reason: 'Kosmo lobt den Aufstieg, sonst nichts.');
+
+        // „Weiter!“ beendet die Feier; der Spielstand meldet sie als gefeiert.
+        await tester.tap(find.byKey(const Key('levelup_weiter')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('levelup_feier')), findsNothing);
+        expect(stand.levelAufstiegAusstehend, isFalse, reason: 'Die Feier ist als gefeiert vermerkt.');
+        expect(
+          sprache.aufrufe.where((s) => s == lob).length,
+          1,
+          reason: 'Nach „Weiter!“ kommt kein zweites Lob.',
+        );
+      },
+    );
   });
 
   // Issue „Planeten ohne sichtbare Namen, Auswahl kaum erkennbar“, AP1: Der

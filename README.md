@@ -1029,6 +1029,31 @@ lib/
                                 `weiter` (nächster Fall oder geschafft mit
                                 Sternen nach Fehlversuchen), „Nochmal“; Werte
                                 in `AngebotsDetektivWerte` (welt4_schwierigkeit)
+    spiele/welt5_schwierigkeit.dart
+                                Schwierigkeit der Jobs auf dem Fleißstern
+                                (Welt 5, Issue „Sechs neue Welten“, AP10) nach
+                                Alter: `JobsWerte` (Zeitlimit je Job, Einheiten
+                                je Job, Lohn je Einheit in Cent, Zahl der
+                                Kisten beim Pakete sortieren) und
+                                `JobsRegeln.werte` – Tabelle 1, Spalten 1–3
+                                über `tabelle_stufe.dart`: 60 / 50 / 45 s,
+                                3 / 4 / 5 Einheiten, 1 / 1 / 2 € je Einheit,
+                                2 / 3 / 3 Kisten
+    spiele/jobs_logik.dart      Zustand und Regeln von „Jobs“ (AP10):
+                                `JobArt` (blumen, roboter, pakete),
+                                `JobsZustand` (ChangeNotifier; Phasen intro,
+                                wahl, spielen, nochmal, geschafft) – das Kind
+                                wählt einen Job, erledigt seine Einheiten
+                                (`einheitErledigen` für Blumen und Flecken,
+                                `paketSortieren(kiste)` für die Pakete: die
+                                falsche Kiste ist ein Fehlversuch, das Paket
+                                bleibt), jeder Schritt bringt Lohn in den
+                                Topf (`lohnCent`), alle drei Jobs → geschafft
+                                mit Sternen nach Fehlversuchen und
+                                abgelaufenen Uhren (`zeitAbgelaufen` von der
+                                Uhr des Screens gemeldet, die Logik hat keinen
+                                Timer); die Farbpunkte der Pakete kommen aus
+                                dem injizierten Random
   ui/
     theme.dart                  Zentrales Design-System (UI-Überholung): Tokens
                                 (AppColors, AppSpacing, AppRadius, AppShadows,
@@ -1067,7 +1092,11 @@ lib/
     widgets/scene_background.dart  Hintergrund von Start-Screen und Spielwelt:
                                 zeigt den Weltraum-Hintergrund (Name erhalten)
     widgets/primary_cta_button.dart  Haupt-Button „Candy“ ≥ 56 dp (AP1):
-                                weiße Pille, Korallrot-Schrift (UI-Überholung 2)
+                                weiße Pille, Korallrot-Schrift (UI-Überholung 2);
+                                optional `symbolFarbe` färbt weiße Symbole
+                                (z. B. den Kreispfeil „Nochmal“) multiplikativ
+                                in Koralle, damit sie auf der Pille sichtbar
+                                sind (PR #48)
     widgets/back_circle_button.dart  Runder Zurück-Button 56 dp (AP1)
     widgets/alters_picker.dart  Alterspicker (Issue „Sechs neue Welten“, AP2a):
                                 fünf Zahlenknöpfe 6–10 in einer Reihe, je
@@ -1510,6 +1539,26 @@ android/                        Android-App: minSdk 28, eigenes Icon (Adaptive
                                 app/build.gradle.kts signiert den release-Typ
                                 nicht (kein Schlüssel im Build – die Factory
                                 signiert die APK erst beim Ausliefern)
+    screens/places/fleissstern/  Orte des Fleißsterns (Welt 5, Issue „Sechs
+                                neue Welten“, AP10): `fleissstern_orte.dart`
+                                meldet die drei Orte in Katalog-Reihenfolge –
+                                `JobsOrt` (offen, Piktogramm Gießkanne, Roboter
+                                und Paket), `FleissUhrNochZuOrt` (AP11, Schloss,
+                                Uhr-Bild) und `LimonadenstandNochZuOrt`
+                                (AP12, Schloss, Saft-Glas); `jobs_screen.dart`
+                                baut den Screen `ort_screen_jobs`: Intro mit
+                                „Los!“ → Wahl aus drei Kacheln → Blumen gießen
+                                (Knospen blühen nach Tipp), Roboter putzen
+                                (Flecken nach Tipp weg, Haken), Pakete sortieren
+                                (Paket mit Farbpunkt, Kisten als Knöpfe, die
+                                falsche wackelt) – Lohn als Münz-Reihe im
+                                Lohntopf (verkleinert sich bei viel Lohn statt
+                                überzulaufen, Fortschritts-Balken in fester
+                                Breite rechts, füllt sich von links), Gießkanne
+                                unter der Blumenreihe, Uhr je Job in der
+                                Kopfzeile, nach allen drei Jobs Belohnung
+                                „Alle Jobs geschafft!“; Kosmo-Sätze
+                                `KosmoTexte.jobs…`
 assets/images/                  Grafiken als PNG: Münzen, Scheine (nur die
                                 drei Werte des Spiels: 5, 10 und 20 €; eigenes
                                 Spielgeld, kein Abbild echter Scheine), Waren,
@@ -1635,6 +1684,18 @@ tools/gen_welt4_bilder.dart     Zeichnet die kleinen Grafiken der Welt 4
                                 der Belohnung); reines Dart wie
                                 gen_welt3_bilder.dart; Aufruf `dart run
                                 tools/gen_welt4_bilder.dart`, Ergebnis wird
+                                committet, nicht Teil des Builds
+tools/gen_welt5_bilder.dart     Zeichnet die kleinen Grafiken der Welt 5
+                                (Fleißstern, Issue „Sechs neue Welten“,
+                                AP10) als 256-px-PNG nach assets/images/:
+                                `giesskanne.png`, `blume.png` (Blumen gießen),
+                                `roboter.png`, `fleck.png`, `schwamm.png`
+                                (Roboter putzen), `paket.png`, `kiste.png`
+                                (Pakete sortieren; Farbpunkte aus den
+                                Bereichsfarben der App), `uhr.png` (Kachel
+                                „Fleiß-Uhr“ bis AP11); gleicher PNG-Encoder
+                                wie gen_welt4_bilder.dart; Aufruf `dart run
+                                tools/gen_welt5_bilder.dart`, Ergebnis wird
                                 committet, nicht Teil des Builds
 tools/android_sdk_setup.dart    Bootstrapped das Android-SDK auf dem
                                 Build-Runner (Download + Entpacken + Lizenzen;
@@ -1807,6 +1868,20 @@ test/unit/angebots_detektiv_test.dart  Angebots-Detektiv (Issue „Sechs neue
                                 des Schnäppchen-Sterns offen, Abschluss des
                                 Sterns (AK4: Sterne, Ring, Raketenteil, Feier,
                                 Fleißstern frei), Altstand bleibt
+test/unit/jobs_test.dart        Jobs auf dem Fleißstern (Issue „Sechs neue
+                                Welten“, AP10; 21 Tests): Werte je
+                                Altersstufe gegen Tabelle 1, Spalten 1–3
+                                (60/50/45 s, 3/4/5 Einheiten, 1/1/2 €,
+                                höchster Lohn je Job, Kisten 2/3/3, mehr
+                                Stufe = weniger Zeit, mehr Einheiten), Logik
+                                (Intro/Wahl, Blumen und Roboter mit Lohn,
+                                Pakete mit falscher Kiste als Fehlversuch,
+                                alle drei Jobs → geschafft mit Sternen nach
+                                Fehlversuchen, Ablauf der Uhr → Nochmal mit
+                                bleibendem Lohn, neu mit leerem Topf, Stufe 3
+                                mit fünf Einheiten und drei Kisten, Farbpunkte
+                                nur aus dem Seed), Orte des Fleißsterns in
+                                Katalog und Registry (nur „Jobs“ offen)
 test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 neue Welten“, AP2; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 – Intro, „Los!“,
@@ -1845,6 +1920,14 @@ test/unit/preis_schild_test.dart Preis-Schild (Issue „Sechs neue Welten“, AP
                                 dem größten Inhalt der Eisdiele (10 Jahre: 8 €
                                 mit Ziffer) je ein Drittel der Theke, mittig,
                                 ohne Überlauf auf dem Fire HD 10
+test/unit/primary_cta_button_test.dart
+                                Haupt-Button mit `symbolFarbe` (Issue „Sechs
+                                neue Welten“, PR #48): ohne Schalter kein
+                                Farbfilter und dasselbe Symbol; mit Schalter
+                                ein `ColorFiltered` (modulativ, Key
+                                `cta_symbol_farbe`) genau um das Symbol, die
+                                PNG-Datei wird weiter gezeigt, Beschriftung
+                                daneben
 test/unit/symbol_bild_test.dart Eigenes Symbol-Widget (Issue „Eigene Symbole“):
                                 PNG je Symbol ohne Tint, Platzhalter mit
                                 Opacity 0,35, in Knöpfen kein „Bild“-Flag und
@@ -2148,6 +2231,31 @@ test/ui/angebots_detektiv_ui_test.dart  Angebots-Detektiv (Issue „Sechs neue
                                 Karte, Touch-Ziele ≥ 48 dp, treffbar, keine
                                 Überlappung, kein Overflow, ohne Lesen, kein
                                 Rechenausdruck, Kosmos Sätze passen in die Blase
+test/ui/jobs_ui_test.dart       Jobs auf dem Fleißstern (Issue „Sechs neue
+                                Welten“, AP10; Rolle Entwicklung; 14 Abläufe):
+                                auf 1280×800 und 1920×1200 der Fleißstern nach
+                                dem Schnäppchen-Stern – Kosmo-Intro per
+                                Sprach-Fake, drei Kacheln mit verschiedenen
+                                Bildern (Jobs offen, Fleiß-Uhr und Limonadenstand
+                                mit Schloss, „noch zu“ beim Antippen); mit
+                                7 Jahren durch alle drei Jobs (Wahl, Blumen
+                                blühen, Flecken weg, falsche Kiste wackelt mit
+                                Kosmo-Erklärung, richtige Kiste) bis zur
+                                Belohnung „Alle Jobs geschafft!“ mit zwei
+                                Sternen, „Weiter“ zum Fleißstern mit Häkchen,
+                                Zinsinsel gesperrt; mit 9 Jahren vier Einheiten
+                                und „Nochmal“ in der Belohnung, mit 10 Jahren
+                                fünf Einheiten, 2 € je Einheit mit Ziffer, drei
+                                Kisten; Ablauf der Uhr → „Nochmal“ → Wahl;
+                                Lohntopf mit 13 € (gemeldeter Fall aus PR #48:
+                                eine abgelaufene Uhr) und 21 € (drei Uhren) –
+                                jedes 1-€-Stück im Topf und zählbar, Balken in
+                                voller Breite rechts, kein Layout-Fehler;
+                                Balken füllt sich von links; Gießkanne unter
+                                der Blumenreihe (beide Tablets); „Nochmal“-Knopf
+                                mit Koralle-Symbol, Belohnung weiß auf Lila – in
+                                jeder Phase Touch-Ziele ≥ 48 dp, keine
+                                Überlappungen, Kosmos Sätze passen in die Blase
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2618,6 +2726,87 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 ## Stand
 
 Änderungen (neueste oben):
+
+- **AP10 – Fleißstern betreten und Jobs spielen** (Issue „Sechs neue Welten
+  mit 18 Minispielen“): Der Fleißstern ist nach dem Schnäppchen-Stern
+  betretbar (bestehender Welt-Screen, Kosmo-Intro `KosmoTexte.
+  weltIntroFleissStern` per Sprachausgabe) und zeigt drei Orte ohne Lesen
+  erkennbar: „Jobs“ offen (Piktogramm Gießkanne, Roboter, Paket), „Fleiß-Uhr“
+  (AP11) und „Limonadenstand“ (AP12) mit Schloss und „noch zu“-Hinweis –
+  die Liste steht in `lib/ui/screens/places/fleissstern/fleissstern_orte.dart`
+  und wird in `place_registry.dart` angemeldet. „Jobs“
+  (`lib/ui/screens/places/fleissstern/jobs_screen.dart`, Key
+  `ort_screen_jobs`) ist ein Ort mit drei Geschicklichkeitsspielen: Intro
+  mit „Los!“ → Wahl aus drei Kacheln → **Blumen gießen** (Knospen als
+  gedämpfte Blumen, jede angetippte blüht auf), **Roboter putzen** (Roboter
+  mit voll sichtbaren Flecken, jeder angetippte Fleck verschwindet aus der
+  Szene, Haken im Topf), **Pakete sortieren**
+  (Paket mit Farbpunkt in einer Bereichsfarbe, Kisten mit Farbpunkten als
+  Knöpfe; die falsche Kiste wackelt, Kosmo erklärt den Farbpunkt, das Paket
+  bleibt). Jede erledigte Einheit bringt Lohn als Münz-Reihe in den
+  Lohntopf (ab Stufe 3 mit Ziffer); je Job läuft die Uhr in der Kopfzeile
+  (`SpielUhr`, wie beim Sparschwein-Rennen – die Logik hat keinen Timer);
+  läuft sie ab, bleibt der Lohn und „Nochmal“ führt zur Wahl. Nach allen
+  drei Jobs Belohnung „Alle Jobs geschafft!“ (Sterne nach Fehlversuchen
+  und abgelaufenen Uhren; +30 XP, +0,20 €; Ort im Spielstand → Sterne, Ring,
+  Raketenteil und Feier über den bestehenden Mechanismus, die Zinsinsel
+  bleibt bis AP11/AP12 gesperrt). Werte je Altersstufe in
+  `lib/core/spiele/welt5_schwierigkeit.dart` (Tabelle 1, Spalten 1–3):
+  60 / 50 / 45 s, 3 / 4 / 5 Einheiten, 1 / 1 / 2 € je Einheit, 2 / 3 / 3
+  Kisten; Logik `lib/core/spiele/jobs_logik.dart` (`JobsZustand`,
+  `JobArt`), Kosmo-Sätze `KosmoTexte.jobs…` (wie bei AP1–AP9 ohne eigene
+  Sprachdatei, System-Sprachausgabe). Grafiken aus
+  `tools/gen_welt5_bilder.dart` (`dart run tools/gen_welt5_bilder.dart`):
+  `giesskanne.png`, `blume.png`, `roboter.png`, `fleck.png`, `schwamm.png`,
+  `paket.png`, `kiste.png`, `uhr.png`. Abweichung vom Entwurf: „Flecken
+  wegwischen“ ist ein Tipp (der Fleck blendet aus, der Haken erscheint im
+  Topf) statt eines Ziehens – für 6-Jährige direkter und ohne Lesen; Hinweis
+  an das Design. Tests:
+  `test/unit/jobs_test.dart` (21 Tests: Tabelle-1-Werte, Logik über alle
+  Jobs, Zeitablauf, Sterne, Orte) und `test/ui/jobs_ui_test.dart`
+  (15 Abläufe: Fleißstern mit drei Kacheln und Kosmo-Intro auf beiden
+  Tablets, Durchlauf mit 7 Jahren inklusive Fehlversuch bis zur Belohnung
+  und Häkchen, 9 Jahre mit „Nochmal“, 10 Jahre mit Ziffer und drei Kisten,
+  Ablauf der Uhr, Lohntopf mit 13 € und 21 €, Balkenfüllung von links,
+  Gießkanne unter der Blumenreihe, Koralle-Symbol auf „Nochmal“, im
+  Roboter-Job verschwindet der weggeputzte Fleck bei voll sichtbaren offenen
+  Flecken, beim Blumen gießen bleibt Knospe gedämpft und Blüte hell; in jeder
+  Phase Touch-Ziele ≥ 48 dp, keine Überlappungen, Kosmos Sätze passen in
+  die Blase) sowie `test/unit/primary_cta_button_test.dart` (2 Tests zum
+  Schalter `symbolFarbe`). Keine neuen Abhängigkeiten; `test/abnahme`
+  unverändert.
+  *Nachbesserung (PR #48, Test-Befund und Sichtprüfung):* Der Lohntopf lief
+  bei 9 Jahren mit 13 € als 1-€-Stücken über (die Münz-Reihe stand ohne
+  Breitengrenze in der Reihe und verdrängte die Fortschritts-Spalte). Jetzt
+  füllt die Münz-Reihe die Fläche zwischen Geldsack und Spalte und
+  verkleinert sich bei viel Lohn proportional (`FittedBox`, `scaleDown`,
+  wie beim Einkaufswagen in PR #39); die Fortschritts-Spalte (Balken plus
+  Sternchen) hat eine feste Breite von 120 dp rechts. Die Füllung des
+  Balkens beginnt links (vorher mittig ausgerichtet). Unter der
+  Blumenreihe steht die Gießkanne (wie der Schwamm unter dem Roboter). Der
+  „Nochmal“-Knopf zeigt den Kreispfeil in Koralle: `PrimaryCtaButton` hat
+  dafür den optionalen Schalter `symbolFarbe` (multiplikativer Farbfilter um
+  das Symbol; `SymbolBild` selbst bleibt ohne Tint, die Belohnung zeigt
+  „Nochmal“ weiterhin weiß auf Lila). *Zweite Nachbesserung (roter Schritt
+  `flutter test`, `sechs_welten_ap8_packung_test`):* Die Level-Feier wurde
+  wie zuvor die Welt-Feier (Review zu PR #37) schon unter dem Minispiel
+  gebaut, sobald eine Belohnung einen Level-Aufstieg auslöste – unsichtbar,
+  aber mit Fanfare und Kosmos Lob, das dem Minispiel das Wort abschnitt
+  (zwei Sätze auf einmal; in der Packung in Runde 4 durch die gesammelten
+  XP). `world_screen.dart` baut jetzt beide Feiern erst, wenn die
+  Spielwelt vorn liegt; die Flag wartet im Spielstand, mit der Rückkehr
+  feiert die Spielwelt. Test: `test/ui/welt_screen_ui_test.dart`
+  („Level-Feier wartet auf die Rückkehr …“). *Dritte Nachbesserung (Review
+  zu PR #48, Roboter-Job):* Die Einblend-Animation der Einheiten war für
+  den Roboter-Job vertauscht – ein weggeputzter Fleck stand voll da, die
+  offenen gedämpft, sodass der Fortschritt in der Szene nicht zu sehen war.
+  `_einheitsZelle` hat dafür den Schalter `erledigtAusblenden` (nur
+  `_roboter()` setzt ihn): offene Flecken voll sichtbar, der weggeputzte
+  blendet aus (200 ms) und ist nicht mehr tippbar; die Blumen bleiben
+  unverändert (Knospe gedämpft, gegossene Blüte hell mit Pop). Tests in
+  `test/ui/jobs_ui_test.dart`: zwei neue Abläufe („Roboter putzen: Ein
+  weggeputzter Fleck verschwindet …“, „Blumen gießen bleibt unverändert
+  …“) plus Sichtbarkeitsprüfungen im 7-Jahre-Durchlauf.
 
 - **AP9c – Angebots-Detektiv (Nachbesserung aus dem Review zu PR #47:
   Knopf-Beschriftung)** (Issue „Sechs neue Welten mit 18 Minispielen“): Auf
