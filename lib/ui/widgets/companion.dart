@@ -512,6 +512,41 @@ class KosmoTexte {
   static const String bankNochmal =
       'Alles auf Anfang! Leg dein Geld wieder in die Erde!';
 
+  /// „Leihen kostet etwas“ auf der Zinsinsel (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP14): Kosmo erklärt den Ort (Vorlage des Konzept-
+  /// Entwurfs: „Kosmo leiht dir 5 Euro und will 6 Euro zurück“), fordert nach
+  /// „Los!“ zum Nehmen auf ([leihenNehmen]), erklärt nach dem Nehmen die
+  /// Rückgabe samt roter Münze ([leihenGeliehen]), zählt jedes zurückgelegte
+  /// Stück ([leihenStueckZurueck]), hebt die rote Münze hervor
+  /// ([leihenRoteZurueck]), korrigiert ein „Fertig“ ohne sie
+  /// ([leihenRoteFehlt]) und schließt ab ([leihenFertig], [leihenNochmal]).
+  /// Jeder Satz kurz genug für die vier Zeilen der Seitenpalte auf dem Fire
+  /// HD 10, ohne Vorwurf; Beträge nennt Kosmo in Worten
+  /// ([BankRegeln.geldWorte]).
+  static const String leihenAnleitung =
+      'Kosmo leiht dir Geld! Gib es zurück – plus eine rote Münze: Leihen kostet etwas!';
+  static const String leihenNehmen = 'Tippe die Hand und nimm das Geld von Kosmo!';
+
+  /// Das Geld liegt beim Kind: [geliehenCent] in gleich großen Stücken.
+  static String leihenGeliehen(int geliehenCent) =>
+      'Hier sind ${BankRegeln.geldWorte(geliehenCent)}! Gib alle Stücke zurück – und die rote Münze aus deinem Beutel!';
+
+  /// [anzahl] von [gesamt] geliehenen Stücken liegen wieder bei Kosmo; sind
+  /// alle zurück, fehlt nur noch die rote Münze.
+  static String leihenStueckZurueck(int anzahl, int gesamt) => anzahl == gesamt
+      ? 'Alle $gesamt Stücke sind zurück! Jetzt fehlt nur noch die rote Münze!'
+      : 'Schon $anzahl von $gesamt Stücken zurück!';
+  static const String leihenRoteZurueck =
+      'Die rote Münze ist von deinem eigenen Geld – das kostet das Leihen!';
+  static const String leihenRoteFehlt =
+      'Da fehlt noch die rote Münze aus deinem Beutel! Geliehenes kommt teurer zurück!';
+
+  /// Alles zurück: [zurueckCent] zurückgegeben, aber nur [geliehenCent]
+  /// bekommen – [kostenCent] hat das Leihen gekostet.
+  static String leihenFertig(int geliehenCent, int zurueckCent, int kostenCent) =>
+      'Juhu! Du hast ${BankRegeln.geldWorte(zurueckCent)} zurückgegeben, aber nur ${BankRegeln.geldWorte(geliehenCent)} bekommen. Leihen kostet ${BankRegeln.geldWorte(kostenCent)}!';
+  static const String leihenNochmal = 'Alles auf Anfang! Kosmo leiht dir wieder Geld!';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

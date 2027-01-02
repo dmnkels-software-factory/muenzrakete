@@ -1596,13 +1596,31 @@ android/                        Android-App: minSdk 28, eigenes Icon (Adaptive
                                 Wachstumsstufen auf der Erde mit dem
                                 angelegten Geld als Münz-Reihe, Zins-Karte,
                                 Sonnen-Knopf „Nächster Tag“ und „Ernten“),
-                                `LeihenOrt` und `SparenOderLeihenOrt` (noch
-                                zu, Schloss; AP14/AP15). Werte je Altersstufe
-                                in `core/spiele/welt6_schwierigkeit.dart`
+                                `LeihenOrt` (AP14, offen, Piktogramm Hand mit
+                                drei goldenen und einer roten Münze; öffnet
+                                `leihen_screen.dart`: Kosmo mit der Angebots-
+                                Karte, Rückgabe-Leiste mit sechs Fächern – fünf
+                                mit goldinem Rand für die geliehenen Stücke,
+                                eines mit rotem Rand für die rote Münze –,
+                                darunter „Dein Geld“ mit den geliehenen
+                                Stücken als Knöpfen und dem eigenen Beutel mit
+                                der roten Münze; „Los!“ → „Geld nehmen“ →
+                                Stück für Stück zurücklegen → „Fertig“ (ohne
+                                die rote Münze erklärt Kosmo den Fehler und
+                                die Leiste wackelt) → Belohnung „Alles
+                                zurückgegeben!“ mit „Nochmal“) und
+                                `SparenOderLeihenOrt` (noch zu, Schloss;
+                                AP15). Werte je Altersstufe in
+                                `core/spiele/welt6_schwierigkeit.dart`
                                 (5/10/20 € anlegen, 3/4/5 Tage, 1/2/4 €
-                                Zinsen; dazu Leih- und Spar-oder-Leih-Werte),
-                                Logik in `core/spiele/baeumchen_bank_logik.dart`,
-                                Bilder aus `tools/gen_welt6_bilder.dart`.
+                                Zinsen; dazu Leih-Werte 5/5/10 € geliehen,
+                                6/6/12 € zurück, und Spar-oder-Leih-Werte),
+                                Logik in `core/spiele/baeumchen_bank_logik.dart`
+                                und `core/spiele/leihen_logik.dart`
+                                (`LeihZustand`: Phase, zurückgegebene Stücke,
+                                rote Münze, Fehlversuche, Sterne), Bilder aus
+                                `tools/gen_welt6_bilder.dart` (seit AP14 auch
+                                `leihen_hand.png` und `muenze_rot.png`).
     screens/places/fleissstern/  Orte des Fleißsterns (Welt 5, Issue „Sechs
                                 neue Welten“, AP10): `fleissstern_orte.dart`
                                 meldet die drei Orte in Katalog-Reihenfolge –
@@ -1991,6 +2009,21 @@ test/unit/limonadenstand_test.dart  Limonadenstand auf dem Fleißstern
                                 Gleichstand mit zwei Sternen, neu mit neuer
                                 Schlange, jede Änderung meldet genau einmal),
                                 Ort in Katalog und Registry
+test/unit/leihen_test.dart  „Leihen kostet etwas“ auf der Zinsinsel (Issue
+                                „Sechs neue Welten“, AP14; 13 Tests): Werte je
+                                Altersstufe gegen Tabelle 1 (5 € in fünf
+                                1-€-Stücken und 6 € zurück bis 9 Jahre, 10 €
+                                in fünf 2-€-Stücken und 12 € ab 10 Jahren; die
+                                rote Münze ist 1 € bzw. 2 €), Ablauf (Intro →
+                                „Los!“ → Geld nehmen → Stück für Stück zurück,
+                                die rote Münze darf auch früher, mit der
+                                letzten Münze geschafft mit drei Sternen;
+                                „Fertig“ ohne die rote Münze zählt als Fehler
+                                und kostet Sterne nach der Spielstand-Regel;
+                                „Nochmal“ setzt alles zurück), jede Änderung
+                                meldet genau einmal, Ort in Katalog und Registry
+                                (nur Sparen-oder-Leihen noch zu), eigenes
+                                Kachel-Bild
 test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 neue Welten“, AP2; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 – Intro, „Los!“,
@@ -2411,6 +2444,30 @@ test/ui/limonadenstand_ui_test.dart  Limonadenstand auf dem Fleißstern (Issue
                                 Test aus den Münz-Reihen; in jeder Phase
                                 Touch-Ziele ≥ 48 dp, keine Überlappungen,
                                 Kosmos Sätze passen in die Blase
+test/ui/leihen_ui_test.dart  „Leihen kostet etwas“ auf der Zinsinsel (Issue
+                                „Sechs neue Welten“, AP14; Rolle Entwicklung;
+                                5 Abläufe): mit 7 Jahren auf 1280×800 und
+                                1920×1200 durch die Runde – Kachel ohne
+                                Schloss, Kosmo-Anleitung („Kosmo leiht dir
+                                Geld! …“), fünf 1-€-Stücke im Angebot, „Los!“,
+                                „Geld nehmen“, fünf Stücke als Knöpfe zurück
+                                (Kosmo zählt mit, Fächer füllen sich, Fortschritts-
+                                Sterne), „Fertig“ ohne die rote Münze (Kosmo
+                                erklärt, Wackler, kein Erfolg), rote Münze aus
+                                dem eigenen Beutel → Belohnung „Alles
+                                zurückgegeben!“ mit zwei Sternen und der Hand
+                                als Abzeichen, „Nochmal“ → drei Sterne,
+                                „Weiter“ zur Zinsinsel mit Häkchen, Herzstern
+                                gesperrt; mit 9 Jahren fünf 1-€-Stücke ohne
+                                Ziffern, mit 10 Jahren fünf 2-€-Stücke, die
+                                rote Münze so groß wie ein Stück, Ziffern in
+                                40 sp („10 €“, „12 €“, „2 €“); in jeder Phase
+                                Touch-Ziele ≥ 48 dp, keine Überlappungen,
+                                Kosmo (Rakete) hält ≥ 12 dp Abstand zu seiner
+                                Angebots-Karte und zur Kopfzeile (Szene:
+                                16 dp), Kosmos Sätze passen in die Blase; die
+                                Zinsinsel-Kacheln (Leihen offen, Sparen-oder-
+                                Leihen mit Schloss, verschiedene Bilder)
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2882,6 +2939,38 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP14 – Leihen kostet etwas** (Issue „Sechs neue Welten mit 18
+  Minispielen“): Der zweite Ort der Zinsinsel ist spielbar. Kosmo leiht dem
+  Kind Geld in gleich großen Stücken („Los!“ → „Geld nehmen“); das Kind
+  legt die Stücke in die Rückgabe-Leiste (fünf Fächer mit goldinem Rand)
+  und dazu die **rote** Münze aus seinem eigenen Beutel (rotes Fach) – sie
+  ist der Preis des Leihens. „Fertig“ ohne die rote Münze wackelt mit der
+  Leiste, Kosmo erklärt „Geliehenes kommt teurer zurück!“ und der Versuch
+  kostet Sterne; mit der letzten Münze folgt die Belohnung „Alles
+  zurückgegeben!“ (Abzeichen: Hand mit Münzen), „Nochmal“ startet Kosmos
+  Angebot von vorn. Beträge je Altersstufe nach Tabelle 1: bis 9 Jahre 5 €
+  als fünf 1-€-Stücke, 6 € zurück (rote Münze 1 €); ab 10 Jahren 10 € als
+  fünf 2-€-Stücke, 12 € zurück (rote Münze 2 €) mit Ziffern in 40 sp
+  (`AppText.zahl`). Ohne Lesen: Münzen statt Zahlen, farbige Fächer,
+  Bild-Demo Hand → Stück → rote Münze → Haken, Kosmo-Sätze per
+  Sprachausgabe (`KosmoTexte.leihen…`). Neue Dateien:
+  `lib/core/spiele/leihen_logik.dart` (`LeihZustand`, `LeihPhase`),
+  `lib/ui/screens/places/zinsinsel/leihen_screen.dart` (`LeihenScreen`,
+  `RoteMuenze`), Bilder `leihen_hand.png` (Kachel, Knopf, Abzeichen) und
+  `muenze_rot.png` aus `tools/gen_welt6_bilder.dart` – die Leihen-Kachel
+  hat damit ein eigenes Bild (vorher teilte sie sich `leihen.png` mit der
+  Sparen-oder-Leih-Kachel). `LeihenOrt` ist offen (kein Schloss mehr);
+  `SparenOderLeihenOrt` bleibt „noch zu“ (AP15). Angepasst: die
+  noch-zu-Erwartungen in `test/unit/jobs_test.dart`,
+  `fleiss_uhr_test.dart`, `limonadenstand_test.dart` (nur noch
+  `sparenOderLeihen`) und der Zinsinsel-Ablauf in
+  `test/ui/baeumchen_bank_ui_test.dart` (Leihen offen, Sparen-oder-Leihen
+  mit Schloss). Tests neu: `test/unit/leihen_test.dart` (13),
+  `test/ui/leihen_ui_test.dart` (5 Abläufe: beide Tablet-Größen, 9 und 10
+  Jahre, Kacheln). Der Abnahmetest der Rolle Test
+  `test/abnahme/sechs_welten_ap13_baeumchen_bank_test.dart` erwartet Leihen
+  noch mit Schloss (zwei seiner sechs Abläufe rot) – dort gemeldet; AP10–AP12
+  laufen grün (18/18). Keine neuen Abhängigkeiten.
 - **AP13 – Bäumchen-Bank: Zins-Ziffer in 40 sp** (Issue „Sechs neue Welten
   mit 18 Minispielen“; Hinweis der Rolle Test zu PR #52, Foto ap13-0-8): Die
   Ziffer der Zins-Karte (`bank_zinsen`) stand im Standard-Stil des
@@ -2910,11 +2999,12 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   `test/unit/baeumchen_bank_test.dart`,
   `test/ui/baeumchen_bank_ui_test.dart` (6 Abläufe, 25 Tests grün). Der
   volle Prüflauf `flutter test --exclude-tags langsam` (zwei Teilläufe mit
-  `-j 4`) ist bis auf `test/abnahme/struktur_test.dart` AK12 grün (1321 Unit-/
-  UI-Tests, 678 Abnahme-Tests): dessen Namensregel „keine weitere Datei mit
-  dem Segment `bank`“ trifft die neue Abnahmedatei der Rolle Test
-  `sechs_welten_ap13_baeumchen_bank_test.dart` – dort gemeldet, nicht in der
-  App liegend.
+  `-j 4`) war bis auf `test/abnahme/struktur_test.dart` AK12 rot;
+  dessen Namensregel „keine weitere Datei mit dem Segment `bank`“ traf die
+  neue Abnahmedatei der Rolle Test
+  `sechs_welten_ap13_baeumchen_bank_test.dart` – die Rolle Test hat die
+  Regel seitdem angepasst (Dateien nach dem Schema `sechs_welten_ap<n>_…`
+  zählen nicht), der Prüflauf ist grün.
 - **AP12 – Limonadenstand: Ziffern ab Stufe 3 in 40 sp** (Issue „Sechs neue
   Welten mit 18 Minispielen“; Review zu PR #51, Foto ap12-0-7): Die Ziffern
   der Münz-Reihen im Limonadenstand standen in 20 sp (`AppText.karte`),

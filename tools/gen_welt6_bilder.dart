@@ -9,14 +9,16 @@
 // Erdhügel (`baeumchen_0.png` Setzling, `baeumchen_1.png` klein,
 // `baeumchen_2.png` groß, `baeumchen_3.png` groß mit goldenen Früchten – die
 // Früchte sind die Zinsen; `baeumchen_3.png` ist zugleich das Kachel-Bild),
-// eine einzelne Frucht (`frucht.png`, Abzeichen der Belohnung) und für die
-// Kachel des noch nicht gebauten Orts „Leihen kostet etwas“ (AP14) eine Münze
-// mit Kreispfeil (`leihen.png`: Geld geht weg und kommt zurück). Die Kachel
-// „Erst sparen oder gleich leihen“ (AP15) nutzt das vorhandene Sparschwein
-// mit `leihen.png`. Wie tools/gen_welt5_bilder.dart mit eigenem PNG-Encoder
-// (CRC32 + zlib aus dart:io), ohne Paket-Abhängigkeit. In der App wird nichts
-// im Code gezeichnet: Die Formen entstehen hier, die App lädt die fertigen
-// Dateien.
+// eine einzelne Frucht (`frucht.png`, Abzeichen der Belohnung), eine Münze
+// mit Kreispfeil (`leihen.png`: Geld geht weg und kommt zurück – Bild der
+// Kachel „Erst sparen oder gleich leihen“, AP15, zusammen mit dem
+// Sparschwein) und für „Leihen kostet etwas“ (AP14) eine offene Hand mit
+// drei goldenen und einer roten Münze (`leihen_hand.png`: Kachel und Knopf
+// „Geld nehmen“) sowie die rote Münze (`muenze_rot.png`: die Münze, die das
+// Leihen kostet – sie kommt aus dem eigenen Beutel des Kindes). Wie
+// tools/gen_welt5_bilder.dart mit eigenem PNG-Encoder (CRC32 + zlib aus
+// dart:io), ohne Paket-Abhängigkeit. In der App wird nichts im Code
+// gezeichnet: Die Formen entstehen hier, die App lädt die fertigen Dateien.
 //
 // Aufruf (aus dem Projektwurzelverzeichnis): dart run tools/gen_welt6_bilder.dart
 // Die Ergebnisse werden committet; das Skript muss nicht Teil des Builds sein.
@@ -169,6 +171,11 @@ const _goldHell = Farbe(255, 228, 130);
 const _weiss = Farbe(255, 255, 255, 0.6);
 const _tuerkis = Farbe(70, 200, 190);
 const _tuerkisDunkel = Farbe(40, 150, 145);
+const _rot = Farbe(255, 93, 93);
+const _rotDunkel = Farbe(190, 40, 56);
+const _rotHell = Farbe(255, 150, 150);
+const _haut = Farbe(246, 200, 160);
+const _hautDunkel = Farbe(214, 160, 120);
 
 // ---------- Bäumchen-Bank (AP13) ----------
 
@@ -294,6 +301,60 @@ Float32List _leihen() {
   return l.bild;
 }
 
+/// Die rote Münze („Leihen kostet etwas“, AP14): so groß wie ein ganzes
+/// Stück, in Rot mit dunklem Rand – ohne Wertzahl, denn was sie kostet zeigt
+/// die Stückelung daneben (in Stufe 3 die Ziffer). Sie ist die Münze, die das
+/// Kind zusätzlich aus seinem eigenen Beutel zurückgibt.
+Float32List _roteMuenze() {
+  final l = _Leinwand();
+  l.mitKontur(_kr(128, 128, 100), _rot);
+  l.form(
+    (x, y) => _kreis(x, y, 128, 128, 80) * (1 - _kreis(x, y, 128, 128, 70)),
+    _rotDunkel,
+  );
+  l.form((x, y) => _kreis(x, y, 128, 128, 56), _rotHell);
+  l.form((x, y) => _kreis(x, y, 96, 94, 16), _weiss);
+  return l.bild;
+}
+
+/// Eine offene Hand mit drei goldenen und einer roten Münze darüber
+/// („Leihen kostet etwas“, AP14): Kosmo reicht Geld, eine Münze kommt teurer
+/// zurück – ohne Lesen erkennbar als Kachel-Bild und Knopf „Geld nehmen“.
+Float32List _leihenHand() {
+  final l = _Leinwand();
+  // Daumen (Kapsel von der linken Handkante nach oben links).
+  l.form(_strichForm((78, 206), (40, 172), 34), _kontur);
+  l.form(_strichForm((78, 206), (40, 172), 24), _haut);
+  // Vier Finger als runde Rechtecke, erst alle Konturen, dann gefüllt.
+  for (final x in [72.0, 104.0, 136.0, 168.0]) {
+    l.form(
+      (px, py) => _rundRect(px, py, x - 17, 145, x + 17, 204, 12),
+      _kontur,
+    );
+  }
+  for (final x in [72.0, 104.0, 136.0, 168.0]) {
+    l.form(
+      (px, py) => _rundRect(px, py, x - 12, 150, x + 12, 204, 12),
+      _haut,
+    );
+  }
+  // Handfläche (Ellipse) über den Fingerwurzeln.
+  l.mitKontur(_el(128, 200, 72, 40), _haut);
+  l.form((x, y) => _ellipse(x, y, 150, 212, 26, 12), _hautDunkel);
+  // Münzen darüber: hinten drei goldene, davor eine rote.
+  for (final (cx, cy) in <(double, double)>[(74, 78), (128, 64), (182, 78)]) {
+    l.mitKontur(_kr(cx, cy, 30), _gold);
+    l.form((x, y) => _kreis(x, y, cx - 9, cy - 9, 6), _weiss);
+  }
+  l.mitKontur(_kr(128, 122, 36), _rot);
+  l.form(
+    (x, y) => _kreis(x, y, 128, 122, 28) * (1 - _kreis(x, y, 128, 122, 22)),
+    _rotDunkel,
+  );
+  l.form((x, y) => _kreis(x, y, 116, 110, 7), _weiss);
+  return l.bild;
+}
+
 // ---------- PNG-Encoder (wie tools/gen_welt5_bilder.dart) ----------
 
 final Uint32List _crcTabelle = _crcTabelleBauen();
@@ -368,8 +429,11 @@ void main() {
     'baeumchen_3.png': _baeumchen(3),
     // Abzeichen der Belohnung: eine einzelne Frucht.
     'frucht.png': _fruchtBild(),
-    // Kachel „Leihen kostet etwas“ bis AP14 kommt.
+    // Münze mit Kreispfeil (Kachel „Erst sparen oder gleich leihen“, AP15).
     'leihen.png': _leihen(),
+    // Leihen kostet etwas (AP14): Hand mit Geld und die rote Münze.
+    'leihen_hand.png': _leihenHand(),
+    'muenze_rot.png': _roteMuenze(),
   };
   final ziel = Directory('assets/images')..createSync(recursive: true);
   for (final eintrag in dateien.entries) {
