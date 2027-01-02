@@ -165,7 +165,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK1/AK2: Kind (7 Jahre) öffnet die App auf dem Fire HD 10: Solange der Fleißstern nicht geschafft ist, trägt die Zinsinsel das Schloss und ein Tipp sagt kindgerecht, dass auf dem Fleißstern noch drei Orte fehlen; mit geschafftem Fleißstern (Neustart) trägt sie kein Schloss (der Herzstern dahinter bleibt gesperrt); das Kind tippt sie an – Kosmo stellt sie per Sprachausgabe vor (ein Satz, gesprochen wie in der Blase, beginnt mit „Willkommen“, nennt die Zinsinsel, sagt, dass Geld wachsen kann, kein Sperr-Hinweis, kindgerecht), unter der Planeten-Reihe steht „Zinsinsel“; drei Orts-Kacheln (Bäumchen-Bank, Leihen kostet etwas, Erst sparen oder gleich leihen) mit Bildern, paarweise verschieden, jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; „Bäumchen-Bank“ ist offen (kein Schloss, nicht abgedunkelt, noch kein Häkchen) mit einem Bild, das nur auf ihr vorkommt, die beiden anderen tragen Schloss und Abdunkelung; ein Tipp auf eine gesperrte Kachel lässt Kosmo kindgerecht sagen, dass hier noch zu ist, und öffnet kein Spiel; die Bäumchen-Bank öffnet sich auf einen Tipp, der Zurück-Pfeil führt zurück; ein Tipp auf die Sprechblase liest die Vorstellung erneut vor; nach einem Neustart stellt Kosmo die Zinsinsel wieder vor',
+    'AK1/AK2: Kind (7 Jahre) öffnet die App auf dem Fire HD 10: Solange der Fleißstern nicht geschafft ist, trägt die Zinsinsel das Schloss und ein Tipp sagt kindgerecht, dass auf dem Fleißstern noch drei Orte fehlen; mit geschafftem Fleißstern (Neustart) trägt sie kein Schloss (der Herzstern dahinter bleibt gesperrt); das Kind tippt sie an – Kosmo stellt sie per Sprachausgabe vor (ein Satz, gesprochen wie in der Blase, beginnt mit „Willkommen“, nennt die Zinsinsel, sagt, dass Geld wachsen kann, kein Sperr-Hinweis, kindgerecht), unter der Planeten-Reihe steht „Zinsinsel“; drei Orts-Kacheln (Bäumchen-Bank, Leihen kostet etwas, Erst sparen oder gleich leihen) mit Bildern, paarweise verschieden, jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; „Bäumchen-Bank“ und „Leihen kostet etwas“ sind offen (kein Schloss, nicht abgedunkelt, noch kein Häkchen), jede mit einem Bild, das nur auf ihr vorkommt; nur „Erst sparen oder gleich leihen“ trägt Schloss und Abdunkelung; ein Tipp auf die gesperrte Kachel lässt Kosmo kindgerecht sagen, dass hier noch zu ist, und öffnet kein Spiel; die Bäumchen-Bank öffnet sich auf einen Tipp, der Zurück-Pfeil führt zurück; ein Tipp auf die Sprechblase liest die Vorstellung erneut vor; nach einem Neustart stellt Kosmo die Zinsinsel wieder vor',
     (tester) async {
       final waechter = LayoutWaechter();
       final lauf = Ap5Lauf.starten(tester);
@@ -357,24 +357,27 @@ void main() {
             '$wo: Die Bäumchen-Bank-Kachel trägt ein Bild, das nur auf ihr '
             'vorkommt – der spielbare Ort ist ohne Lesen eindeutig.',
       );
-      // Die Bäumchen-Bank ist offen; Leihen und Sparen-oder-Leihen (AP14,
-      // AP15) sind noch zu – Schloss und Abdunkelung.
-      expect(
-        gesperrt(lauf, 'baeumchenBank'),
-        isFalse,
-        reason: '$wo: „Bäumchen-Bank“ trägt kein Schloss – offen.',
-      );
-      expect(
-        abdunklung(lauf, 'baeumchenBank'),
-        1.0,
-        reason: '$wo: „Bäumchen-Bank“ ist nicht abgedunkelt – ohne Lesen erkennbar spielbar.',
-      );
-      expect(
-        lauf.hakenDerKachel('baeumchenBank'),
-        isFalse,
-        reason: '$wo: Die Bäumchen-Bank ist noch nicht geschafft.',
-      );
-      for (final ort in const ['leihen', 'sparenOderLeihen']) {
+      // Die Bäumchen-Bank (AP13) und „Leihen kostet etwas“ (AP14) sind offen;
+      // nur „Erst sparen oder gleich leihen“ (AP15) ist noch zu – Schloss
+      // und Abdunkelung.
+      for (final ort in const ['baeumchenBank', 'leihen']) {
+        expect(
+          gesperrt(lauf, ort),
+          isFalse,
+          reason: '$wo: „$ort“ trägt kein Schloss – offen.',
+        );
+        expect(
+          abdunklung(lauf, ort),
+          1.0,
+          reason: '$wo: „$ort“ ist nicht abgedunkelt – ohne Lesen erkennbar spielbar.',
+        );
+        expect(
+          lauf.hakenDerKachel(ort),
+          isFalse,
+          reason: '$wo: „$ort“ ist noch nicht geschafft.',
+        );
+      }
+      for (final ort in const ['sparenOderLeihen']) {
         expect(
           gesperrt(lauf, ort),
           isTrue,
@@ -403,10 +406,11 @@ void main() {
         reason: '$wo: Erneut wird die Vorstellung vorgelesen.',
       );
 
-      // 5. Ein Tipp auf eine noch-zu-Kachel: Kosmo sagt kindgerecht, dass
-      //    hier noch zu ist; kein Spiel öffnet sich, das Schloss bleibt.
+      // 5. Ein Tipp auf die noch-zu-Kachel („Erst sparen oder gleich leihen“):
+      //    Kosmo sagt kindgerecht, dass hier noch zu ist; kein Spiel öffnet
+      //    sich, das Schloss bleibt.
       final zuvorZu = lauf.gesprochen.length;
-      await tester.tap(lauf.ortKachel('leihen'));
+      await tester.tap(lauf.ortKachel('sparenOderLeihen'));
       await tester.pumpAndSettle();
       expect(
         lauf.gesprochen.length,
@@ -429,7 +433,7 @@ void main() {
         reason: '$wo: Die gesperrte Kachel öffnet kein Spiel.',
       );
       expect(
-        gesperrt(lauf, 'leihen'),
+        gesperrt(lauf, 'sparenOderLeihen'),
         isTrue,
         reason: '$wo: Das Schloss bleibt auf der Kachel.',
       );
@@ -494,7 +498,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK3/AK5: Kind (7 Jahre) mit geschafftem Fleißstern öffnet auf dem Fire HD 10 die Bäumchen-Bank: Kosmo erklärt per Sprachausgabe („Leg dein Geld in die Erde! …“), der Beutel zeigt 5 € als fünf zählbare 1-€-Stücke (noch nicht tippbar), das Bäumchen ist ein Setzling, die Zins-Karte ein Fragezeichen, drei leere Tages-Sterne, die Bild-Demo (Münze → Setzling → Sonne → Bäumchen mit Früchten), „Los!“; nach „Los!“ tippt das Kind die Stücke der Reihe nach in die Erde – jedes wandert aus dem Beutel auf den Hügel, Kosmo zählt mit („Schon 1 Euro in der Erde! …“), die Sonne bleibt gedämpft; mit dem fünften Stück: Beutel leer mit Häkchen, die Sonne ist frei, „Ernten“ steht da, Kosmo ruft zum ersten Tag; Tag 1: das Bäumchen wächst (Bild wechselt), ein Tages-Stern voll, Kosmo sagt den Tag; „Ernten“ zu früh: das Bäumchen wackelt, Kosmo erklärt ohne Vorwurf („Noch nicht! Das Geld braucht Zeit …“), keine Belohnung, die Sonne bleibt frei; Tag 2, Tag 3: das Bäumchen trägt Früchte, die Zins-Karte zeigt die Frucht mit 1 € als Münze, Kosmo sagt „Schau, Früchte! Das sind deine Zinsen …“, nur noch „Ernten“; „Ernten“ → Belohnung „Früchte geerntet!“ mit 2 Sternen (ein zu frühes Ernten) und der Frucht als Abzeichen, Kosmo jubelt per Sprachausgabe („Juhu! Du hast 1 Euro Zinsen geerntet: Jetzt sind es 6 Euro!“), der Ort steht mit 2 Sternen in der Datei; „Nochmal“ → frische Runde mit vollem Beutel (Kosmo „Alles auf Anfang! …“); die zweite Runde ohne Fehler → 3 Sterne; „Weiter“ führt zur Zinsinsel: Die Kachel trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, Leihen und Sparen-oder-Leihen bleiben gesperrt, der Herzstern bleibt gesperrt, der Fortschritt steht in der Datei und überlebt einen Neustart; keine Tastatur, jeder Knopf trägt ein Bild, alle Beträge sind Münzen ohne Ziffer, Bäumchen, Sonne, Frucht und Beutel sind Bilder, kein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; komplett offline',
+    'AK3/AK5: Kind (7 Jahre) mit geschafftem Fleißstern öffnet auf dem Fire HD 10 die Bäumchen-Bank: Kosmo erklärt per Sprachausgabe („Leg dein Geld in die Erde! …“), der Beutel zeigt 5 € als fünf zählbare 1-€-Stücke (noch nicht tippbar), das Bäumchen ist ein Setzling, die Zins-Karte ein Fragezeichen, drei leere Tages-Sterne, die Bild-Demo (Münze → Setzling → Sonne → Bäumchen mit Früchten), „Los!“; nach „Los!“ tippt das Kind die Stücke der Reihe nach in die Erde – jedes wandert aus dem Beutel auf den Hügel, Kosmo zählt mit („Schon 1 Euro in der Erde! …“), die Sonne bleibt gedämpft; mit dem fünften Stück: Beutel leer mit Häkchen, die Sonne ist frei, „Ernten“ steht da, Kosmo ruft zum ersten Tag; Tag 1: das Bäumchen wächst (Bild wechselt), ein Tages-Stern voll, Kosmo sagt den Tag; „Ernten“ zu früh: das Bäumchen wackelt, Kosmo erklärt ohne Vorwurf („Noch nicht! Das Geld braucht Zeit …“), keine Belohnung, die Sonne bleibt frei; Tag 2, Tag 3: das Bäumchen trägt Früchte, die Zins-Karte zeigt die Frucht mit 1 € als Münze, Kosmo sagt „Schau, Früchte! Das sind deine Zinsen …“, nur noch „Ernten“; „Ernten“ → Belohnung „Früchte geerntet!“ mit 2 Sternen (ein zu frühes Ernten) und der Frucht als Abzeichen, Kosmo jubelt per Sprachausgabe („Juhu! Du hast 1 Euro Zinsen geerntet: Jetzt sind es 6 Euro!“), der Ort steht mit 2 Sternen in der Datei; „Nochmal“ → frische Runde mit vollem Beutel (Kosmo „Alles auf Anfang! …“); die zweite Runde ohne Fehler → 3 Sterne; „Weiter“ führt zur Zinsinsel: Die Kachel trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, „Erst sparen oder gleich leihen“ bleibt gesperrt, „Leihen kostet etwas“ bleibt offen (noch ohne Häkchen), der Herzstern bleibt gesperrt, der Fortschritt steht in der Datei und überlebt einen Neustart; keine Tastatur, jeder Knopf trägt ein Bild, alle Beträge sind Münzen ohne Ziffer, Bäumchen, Sonne, Frucht und Beutel sind Bilder, kein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; komplett offline',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = bankWerteJeStufe[0];
@@ -619,20 +623,40 @@ void main() {
       lauf.pruefeBankLayout('$wo (Belohnung, zweite Runde)', bereich: find.byKey(const Key('belohnung')));
 
       // 9. „Weiter“ → Zinsinsel: Häkchen und 3 Sterne, HUD zählt, Datei;
-      //    Leihen und Sparen-oder-Leihen weiter gesperrt, Herzstern gesperrt.
+      //    „Erst sparen oder gleich leihen“ weiter gesperrt, „Leihen kostet
+      //    etwas“ offen (AP14, hier nicht gespielt – kein Häkchen), Herzstern
+      //    gesperrt.
       await lauf.bankWeiterZurKachel(
         sterne: 3,
         hudSterneDavor: hudSterneDavor,
         weitereSterne: 2,
         wo: wo,
       );
-      for (final ort in const ['leihen', 'sparenOderLeihen']) {
-        expect(
-          gesperrt(lauf, ort),
-          isTrue,
-          reason: '$wo: „$ort“ trägt weiter das Schloss.',
-        );
-      }
+      expect(
+        gesperrt(lauf, 'sparenOderLeihen'),
+        isTrue,
+        reason: '$wo: „Erst sparen oder gleich leihen“ trägt weiter das Schloss.',
+      );
+      expect(
+        abdunklung(lauf, 'sparenOderLeihen'),
+        lessThan(1.0),
+        reason: '$wo: „Erst sparen oder gleich leihen“ bleibt abgedunkelt – gesperrt.',
+      );
+      expect(
+        gesperrt(lauf, 'leihen'),
+        isFalse,
+        reason: '$wo: „Leihen kostet etwas“ trägt kein Schloss – seit AP14 offen.',
+      );
+      expect(
+        abdunklung(lauf, 'leihen'),
+        1.0,
+        reason: '$wo: „Leihen kostet etwas“ ist nicht abgedunkelt – spielbar.',
+      );
+      expect(
+        lauf.hakenDerKachel('leihen'),
+        isFalse,
+        reason: '$wo: „Leihen kostet etwas“ ist in diesem Ablauf nicht gespielt – noch kein Häkchen.',
+      );
 
       // 10. Neustart: Der Fortschritt bleibt.
       await lauf.appOeffnen();
