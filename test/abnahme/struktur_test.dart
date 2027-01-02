@@ -1166,6 +1166,14 @@ void main() {
               ordner.length,
               datei.pfad.length - '_test.dart'.length,
             );
+            // Die Abnahmetests der „Sechs neuen Welten“ folgen dem Schema
+            // `sechs_welten_ap<Nummer>_<ort>` und prüfen Orte eigener Welten,
+            // deren Namen die Spezifikation vorgibt (etwa die Bäumchen-Bank
+            // der Zinsinsel) – sie sind keine weitere Suite zur Bank der
+            // ersten Welt. Deren Schutz bleibt: die drei bisherigen Dateien
+            // hießen nicht so, und die nächsten Schritte melden jeden ihrer
+            // Tests, der sich unter anderem Namen fortsetzt.
+            if (RegExp(r'^sechs_welten_ap\d+_').hasMatch(name)) continue;
             if (RegExp(r'(^|_)bank($|_)').hasMatch(name)) {
               befunde.add(
                 '${datei.pfad} heißt wie eine weitere Suite der Bank – die '
