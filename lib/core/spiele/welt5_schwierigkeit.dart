@@ -1,10 +1,12 @@
 /// Schwierigkeit der Minispiele des Fleißsterns (Welt 5) nach Alter (Issue
-/// „Sechs neue Welten mit 18 Minispielen“, AP10; Werte aus Tabelle 1 der
-/// Spezifikation, Spalte 1–3 über `tabelle_stufe.dart`).
+/// „Sechs neue Welten mit 18 Minispielen“, AP10 und AP11; Werte aus Tabelle 1
+/// der Spezifikation, Spalte 1–3 über `tabelle_stufe.dart`).
 ///
 /// Reine Daten ohne UI: Die Spiele lesen beim Start die Werte ihrer Stufe aus
 /// dem [SchwierigkeitsProfil] des Kindes und kennen selbst keine Zahlen.
 library;
+
+import 'package:flutter/foundation.dart' show listEquals;
 
 import '../state/alter_stufe.dart';
 
@@ -89,4 +91,94 @@ abstract final class JobsRegeln {
 
   /// Die Jobs-Werte der Stufe von [stufe].
   static JobsWerte fuer(Altersstufe stufe) => werte[stufe]!;
+}
+
+/// Werte der Fleiß-Uhr („Mehr Arbeit, mehr Lohn, einfache Uhr“) für eine
+/// Altersstufe (Tabelle 1, Zeile „Mehr Arbeit, einfache Uhr“; AP11).
+///
+/// Der Ort hat [aufgaben] Aufgabenkarten mit den Löhnen [lohnCentJeAufgabe]
+/// (in Reihenfolge der Karten). Das Kind erledigt sie, während die einfache
+/// Uhr läuft: Jede Aufgabe kostet Arbeitzeit ([UhrZustand] kennt nur den
+/// Ablauf, die Sekunden meldet der Screen), die Uhr füllt sich in
+/// [zeitLimit]. Sind alle Aufgaben vor Ablauf erledigt, ist der Ort
+/// geschafft – der Lohn ist der ganze Topf ([maxLohnCent]); mehr Stufe heißt
+/// mehr Aufgaben, mehr Lohn und weniger Zeit.
+class UhrWerte {
+  const UhrWerte({required this.zeitLimit, required this.lohnCentJeAufgabe});
+
+  /// Zeitlimit der Runde (die Uhr füllt sich in dieser Zeit): 90 / 80 / 70 s.
+  final Duration zeitLimit;
+
+  /// Lohn je Aufgabe in Cent, in der Reihenfolge der Karten – die Summe ist
+  /// der Lohn der Tabelle (3 / 4 / 6 €): Stufe 1 und 2 bringen jede Aufgabe
+  /// 1 €, ab Stufe 3 bringt die letzte (fünfte) Aufgabe 2 €.
+  final List<int> lohnCentJeAufgabe;
+
+  /// Zahl der Aufgaben (Karten): 3 / 4 / 5.
+  int get aufgaben => lohnCentJeAufgabe.length;
+
+  /// Höchster Lohn der Runde (Cent): alle Aufgaben erledigt.
+  int get maxLohnCent =>
+      lohnCentJeAufgabe.fold(0, (summe, cent) => summe + cent);
+
+  @override
+  bool operator ==(Object other) =>
+      other is UhrWerte &&
+      other.zeitLimit == zeitLimit &&
+      listEquals(other.lohnCentJeAufgabe, lohnCentJeAufgabe);
+
+  @override
+  int get hashCode => Object.hash(zeitLimit, Object.hashAll(lohnCentJeAufgabe));
+
+  @override
+  String toString() =>
+      'UhrWerte(${zeitLimit.inSeconds} s, $aufgaben Aufgaben, '
+      '${lohnCentJeAufgabe.join('/')} Cent)';
+}
+
+/// Regeln der Fleiß-Uhr: die Werte je Altersstufe, die Viertel-Marken der
+/// Uhr und die Sterne nach der übrig behaltenen Zeit.
+abstract final class UhrRegeln {
+  UhrRegeln._();
+
+  /// Tabelle 1, Zeile „Mehr Arbeit, einfache Uhr“: Stufe 1 „3 Aufgaben in
+  /// 90 s, Lohn 3 €“, Stufe 2 „4 Aufgaben in 80 s, 4 €“, Stufe 3 „5 Aufgaben
+  /// in 70 s, 6 €“. Der Lohn der Zeile ist der Lohn der ganzen Runde; die
+  /// Aufgaben bringen ihn in gleichen Teilen, den Rest (1 €) die letzte
+  /// Aufgabe – so ist „mehr Arbeit = mehr Lohn“ an jeder Karte ablesbar und
+  /// die Summe bleibt der Wert der Tabelle.
+  static const Map<Altersstufe, UhrWerte> werte = {
+    Altersstufe.jahr6bis7: UhrWerte(
+      zeitLimit: Duration(seconds: 90),
+      lohnCentJeAufgabe: [100, 100, 100],
+    ),
+    Altersstufe.jahr8bis9: UhrWerte(
+      zeitLimit: Duration(seconds: 80),
+      lohnCentJeAufgabe: [100, 100, 100, 100],
+    ),
+    Altersstufe.jahr10: UhrWerte(
+      zeitLimit: Duration(seconds: 70),
+      lohnCentJeAufgabe: [100, 100, 100, 100, 200],
+    ),
+  };
+
+  /// Die Uhr-Werte der Stufe von [stufe].
+  static UhrWerte fuer(Altersstufe stufe) => werte[stufe]!;
+
+  /// Die Sekunden, in denen die Uhr „tickt“ (Entwurf: Ticken bei 25 / 50 /
+  /// 75 %): die Viertel des [limit], aufgerundet (90 s → 23 / 45 / 68).
+  static List<int> viertelMarken(Duration limit) => [
+    for (var viertel = 1; viertel <= 3; viertel++)
+      (limit.inSeconds * viertel / 4).ceil(),
+  ];
+
+  /// Sterne der Runde nach dem Anteil der Uhr, der bei der letzten
+  /// erledigten Aufgabe noch übrig war ([restAnteil] 0–1): mindestens die Hälfte →
+  /// 3 Sterne, mindestens ein Viertel → 2, sonst 1. Wer schnell arbeitet,
+  /// behält Zeit – das ist der Lohn der Uhr („Mehr Arbeit kostet Zeit“).
+  static int sterneFuerRest(double restAnteil) {
+    if (restAnteil >= 0.5) return 3;
+    if (restAnteil >= 0.25) return 2;
+    return 1;
+  }
 }

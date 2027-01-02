@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/registry/modules.dart';
 import '../../../theme.dart';
+import '../../../widgets/coin.dart';
+import 'fleiss_uhr_screen.dart';
 import 'jobs_screen.dart';
 
 /// Ort „Jobs“ auf dem Fleißstern (Issue „Sechs neue Welten mit 18
@@ -51,16 +53,17 @@ class JobsOrt extends Place {
 }
 
 /// Ort „Fleiß-Uhr“ auf dem Fleißstern (AP11 „Mehr Arbeit, mehr Lohn, einfache
-/// Uhr“): noch zu – die Kachel trägt das Schloss, Kosmo sagt beim Antippen,
-/// dass hier noch gebaut wird. Der Welt-Screen zeigt den Ort über den
-/// Welt-Katalog, sobald er in der Registry angemeldet ist.
-class FleissUhrNochZuOrt extends Place {
-  const FleissUhrNochZuOrt();
+/// Uhr“): Die Kachel öffnet direkt das Minispiel – Aufgabenkarten erledigen,
+/// während die einfache Uhr läuft ([FleissUhrScreen]).
+class FleissUhrOrt extends Place {
+  const FleissUhrOrt();
 
-  /// Stabile Orts-ID – Schlüssel im Welt-Katalog (`fleissUhr`).
+  /// Stabile Orts-ID – Schlüssel im Welt-Katalog (`fleissUhr`), im Spielstand
+  /// (`fortschritt`), in der Ort-Registry und in den Test-Keys
+  /// (`ort_karte_fleissUhr`).
   static const String idWert = 'fleissUhr';
 
-  /// Bild-Datei der Kachel (tools/gen_welt5_bilder.dart).
+  /// Bild-Datei der Kachel und der Uhr im Spiel (tools/gen_welt5_bilder.dart).
   static const String uhrBild = 'assets/images/uhr.png';
 
   @override
@@ -72,19 +75,21 @@ class FleissUhrNochZuOrt extends Place {
   @override
   String get unterzeile => 'Mehr Arbeit, mehr Lohn';
 
-  /// Die Uhr – ohne Lesen erkennbar: „Hier dreht sich alles um die Zeit“.
+  /// Die Uhr neben einer Münze – ohne Lesen erkennbar: „Hier kostet Arbeit
+  /// Zeit und bringt Lohn“.
   @override
-  Widget get pictogram => const _Bild(
-    FleissUhrNochZuOrt.uhrBild,
-    key: Key('fleissUhr_uhr'),
-    groesse: 96,
+  Widget get pictogram => const Row(
+    key: Key('fleissUhr_piktogramm'),
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _Bild(FleissUhrOrt.uhrBild, key: Key('fleissUhr_uhr'), groesse: 96),
+      SizedBox(width: AppSpacing.s8),
+      GeldStueckWidget(key: Key('fleissUhr_muenze'), cent: 100, groesse: 56),
+    ],
   );
 
   @override
-  bool get nochZu => true;
-
-  @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
+  Widget buildScreen(BuildContext context) => const FleissUhrScreen();
 }
 
 /// Ort „Limonadenstand“ auf dem Fleißstern (AP12): noch zu – die Kachel trägt
@@ -145,12 +150,12 @@ class _Bild extends StatelessWidget {
 }
 
 /// Die drei Orte des Fleißsterns (Welt 5) in der Reihenfolge des
-/// Welt-Katalogs: Jobs (AP10) ist spielbar; Fleiß-Uhr (AP11) und
-/// Limonadenstand (AP12) sind noch zu. Die Liste liegt in einer eigenen
+/// Welt-Katalogs: Jobs (AP10) und Fleiß-Uhr (AP11) sind spielbar; der
+/// Limonadenstand (AP12) ist noch zu. Die Liste liegt in einer eigenen
 /// Datei, damit die Registry sie ohne Kreis zwischen den Spiel-Dateien
 /// importiert (`place_registry.dart`).
 const List<Place> fleissSternOrte = [
   JobsOrt(),
-  FleissUhrNochZuOrt(),
+  FleissUhrOrt(),
   LimonadenstandNochZuOrt(),
 ];

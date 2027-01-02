@@ -82,7 +82,7 @@ class PlaceRegistry {
   /// Tests, die zusätzliche Orte angemeldet haben: die drei Orte der
   /// bisherigen Welt, die bereits gebauten Orte der neuen Welten (Wunschmond,
   /// Brauchwas und Schnäppchen-Stern komplett, AP1 bis AP9; vom Fleißstern
-  /// die drei Kacheln mit spielbaren Jobs, AP10 – Fleiß-Uhr und
+  /// die drei Kacheln mit spielbaren Jobs, AP10, und Fleiß-Uhr, AP11 – der
   /// Limonadenstand noch zu).
   void zuruecksetzen() {
     _orte
