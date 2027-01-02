@@ -282,6 +282,54 @@ void main() {
   int uhrLimit(WidgetTester tester) =>
       tester.widget<SpielUhr>(find.byType(SpielUhr)).limit.inSeconds;
 
+  /// Lässt die Uhr des laufenden Jobs in Sekundenschritten ablaufen.
+  Future<void> uhrAblaufen(WidgetTester tester, int sekunden) async {
+    for (var s = 0; s < sekunden + 1; s++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  }
+
+  /// Das Stück [i] der Lohn-Reihe `jobs_lohn` (nicht das der Kosmo-Demo).
+  Finder stueck(int i) => find.descendant(
+    of: find.byKey(const Key('jobs_lohn')),
+    matching: find.byKey(Key('muenz_$i')),
+  );
+
+  /// Prüft den Lohntopf mit dem aktuellen Lohn: Jedes Stück der Reihe
+  /// `jobs_lohn` liegt vollständig in der Topf-Karte, ist höchstens
+  /// [JobsScreen.muenzGroesse] groß (die Reihe verkleinert sich, statt
+  /// überzulaufen) und mindestens [mindestens] groß (zählbar); die
+  /// Fortschritts-Spalte (Balken `jobs_einheiten`) steht in voller Breite
+  /// ([JobsScreen.einheitenBreite]) am rechten Rand der Karte.
+  void pruefeLohntopf(WidgetTester tester, {required double mindestens, required String wo}) {
+    final topf = tester.getRect(find.byKey(const Key('jobs_lohntopf')));
+    for (var i = 0; ; i++) {
+      final muenze = stueck(i);
+      if (muenze.evaluate().isEmpty) break;
+      final rect = tester.getRect(muenze);
+      expect(
+        rect.left >= topf.left - 0.5 &&
+            rect.right <= topf.right + 0.5 &&
+            rect.top >= topf.top - 0.5 &&
+            rect.bottom <= topf.bottom + 0.5,
+        isTrue,
+        reason: '$wo: Das Stück $i liegt vollständig im Topf ($rect in $topf).',
+      );
+      expect(rect.width, lessThanOrEqualTo(JobsScreen.muenzGroesse + 0.5),
+          reason: '$wo: Das Stück $i ist höchstens ${JobsScreen.muenzGroesse} dp breit ($rect).');
+      expect(rect.width, greaterThanOrEqualTo(mindestens),
+          reason: '$wo: Das Stück $i ist noch zählbar (≥ $mindestens dp, $rect).');
+      expect(rect.height, closeTo(rect.width, 0.5), reason: '$wo: Das Stück $i bleibt rund ($rect).');
+    }
+    final balken = tester.getRect(find.byKey(const Key('jobs_einheiten')));
+    expect(balken.width, closeTo(JobsScreen.einheitenBreite, 0.5),
+        reason: '$wo: Der Balken behält seine Breite ($balken).');
+    expect(balken.right, lessThanOrEqualTo(topf.right), reason: '$wo: Der Balken liegt im Topf ($balken in $topf).');
+    expect(balken.right, greaterThanOrEqualTo(topf.right - AppSpacing.s16 - 2),
+        reason: '$wo: Der Balken steht am rechten Rand der Karte ($balken in $topf).');
+  }
+
   // -------------------------------------------------------------------------
   // AK1, AK2, AK5: Fleißstern betreten, Kosmo-Intro, drei Orte.
   // -------------------------------------------------------------------------
@@ -690,4 +738,302 @@ void main() {
     pruefeLayout(tester, 'Nochmal');
     waechter.pruefen();
   });
+
+  // -------------------------------------------------------------------------
+  // Nachbesserung zu PR #48 (Test-Befund): Der Lohntopf läuft bei vielen
+  // 1-€-Stücken über. Jeder abgebrochene Job lässt seinen Lohn stehen, die
+  // Stufen 1–2 zählen jeden Euro als Stück – die Münz-Reihe verkleinert sich
+  // jetzt, die Fortschritts-Spalte bleibt in voller Breite am rechten Rand.
+  // -------------------------------------------------------------------------
+
+  testWidgets(
+    'Jobs mit 9 Jahren auf dem Fire HD 10: Nach einer abgelaufenen Uhr liegen 13 € als dreizehn 1-€-Stücke im Topf – jedes Stück liegt im Topf und bleibt zählbar, der Balken behält seine Breite am rechten Rand, kein Layout-Fehler (AK5)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, querKlein.groesse);
+      await jobsOeffnen(tester, alter: 9);
+      await tippen(tester, los);
+
+      // Blumen: 4 €.
+      await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_blumen')));
+      for (var i = 0; i < 4; i++) {
+        await tippen(tester, find.byKey(Key('jobs_einheit_$i')));
+      }
+      pruefeLohn(tester, 400, stufe3: false, wo: '13 €, nach Blumen');
+      pruefeLohntopf(tester, mindestens: JobsScreen.muenzGroesse - 1, wo: '13 €, nach Blumen');
+
+      // Roboter: ein Fleck, dann läuft die Uhr ab – der Lohn bleibt.
+      await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_roboter')));
+      await tippen(tester, find.byKey(const Key('jobs_einheit_0')));
+      await uhrAblaufen(tester, 50);
+      expect(find.byKey(const Key('jobs_nochmal')), findsOneWidget);
+      pruefeLohn(tester, 500, stufe3: false, wo: '13 €, Zeit um');
+      pruefeLayout(tester, '13 €, Zeit um');
+      await tippen(tester, find.byKey(const Key('jobs_nochmal')));
+
+      // Roboter nochmal (4 €), Pakete (4 €) → 13 €.
+      await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_roboter')));
+      for (var i = 0; i < 4; i++) {
+        await tippen(tester, find.byKey(Key('jobs_einheit_$i')));
+        pruefeLayout(tester, '13 €, Roboter Fleck $i');
+      }
+      pruefeLohn(tester, 900, stufe3: false, wo: '13 €, nach Roboter');
+      pruefeLohntopf(tester, mindestens: JobsScreen.muenzGroesse - 1, wo: '13 €, nach Roboter');
+      await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_pakete')));
+      for (var i = 0; i < 4; i++) {
+        final farbe = farbIndex(tester, const Key('jobs_paket_farbe'));
+        await tippen(tester, find.byKey(Key('jobs_kiste_fläche_$farbe')));
+        pruefeLayout(tester, '13 €, Paket $i');
+      }
+      pruefeLohn(tester, 1300, stufe3: false, wo: '13 €, nach Paketen');
+      expect(belohnung, findsOneWidget);
+      pruefeLayout(tester, '13 €, Belohnung');
+
+      // Dreizehn zählbare Stücke in voller Sichtbarkeit im Topf.
+      for (var i = 0; i < 13; i++) {
+        expect(stueck(i), findsOneWidget, reason: '13 €: Stück $i steht da.');
+      }
+      expect(stueck(13), findsNothing, reason: '13 €: genau dreizehn Stücke.');
+      pruefeLohntopf(tester, mindestens: 30, wo: '13 € im Topf');
+      for (var i = 0; i < 4; i++) {
+        final stern = tester.getRect(find.byKey(Key('jobs_einheit_stern_$i')));
+        final topf = tester.getRect(find.byKey(const Key('jobs_lohntopf')));
+        expect(topf.contains(stern.center), isTrue, reason: '13 €: Das Sternchen $i liegt im Topf ($stern).');
+        expect(stern.width, closeTo(JobsScreen.sternchenGroesse, 0.5), reason: '13 €: Das Sternchen $i ist nicht zusammengequetscht ($stern).');
+      }
+      waechter.pruefen();
+    },
+  );
+
+  testWidgets(
+    'Jobs mit 9 Jahren auf dem Fire HD 10: Dreimal die Uhr ablaufen lassen (9 €) und alle drei Jobs geschafft (12 €) – 21 € im Topf bleiben in Ordnung: die Stücke verkleinert, aber zählbar und im Topf, der Balken in voller Breite, kein Layout-Fehler (AK5)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, querKlein.groesse);
+      await jobsOeffnen(tester, alter: 9);
+      await tippen(tester, los);
+
+      // Drei Jobs je drei Einheiten, dann die Uhr ab – 9 € bleiben.
+      for (final job in ['blumen', 'roboter', 'pakete']) {
+        await tippen(tester, find.byKey(Key('jobs_kachel_fläche_$job')));
+        for (var i = 0; i < 3; i++) {
+          if (job == 'pakete') {
+            final farbe = farbIndex(tester, const Key('jobs_paket_farbe'));
+            await tippen(tester, find.byKey(Key('jobs_kiste_fläche_$farbe')));
+          } else {
+            await tippen(tester, find.byKey(Key('jobs_einheit_$i')));
+          }
+        }
+        await uhrAblaufen(tester, 50);
+        expect(find.byKey(const Key('jobs_nochmal')), findsOneWidget, reason: '21 €, $job: Die Uhr ist abgelaufen.');
+        pruefeLayout(tester, '21 €, $job Zeit um');
+        await tippen(tester, find.byKey(const Key('jobs_nochmal')));
+      }
+      pruefeLohn(tester, 900, stufe3: false, wo: '21 €, nach drei Uhren');
+
+      // Alle drei Jobs geschafft → 21 €.
+      for (final job in ['blumen', 'roboter', 'pakete']) {
+        await tippen(tester, find.byKey(Key('jobs_kachel_fläche_$job')));
+        for (var i = 0; i < 4; i++) {
+          if (job == 'pakete') {
+            final farbe = farbIndex(tester, const Key('jobs_paket_farbe'));
+            await tippen(tester, find.byKey(Key('jobs_kiste_fläche_$farbe')));
+          } else {
+            await tippen(tester, find.byKey(Key('jobs_einheit_$i')));
+          }
+          pruefeLayout(tester, '21 €, $job Schritt $i');
+        }
+      }
+      pruefeLohn(tester, 2100, stufe3: false, wo: '21 €, fertig');
+      expect(belohnung, findsOneWidget);
+      for (var i = 0; i < 21; i++) {
+        expect(stueck(i), findsOneWidget, reason: '21 €: Stück $i steht da.');
+      }
+      expect(stueck(21), findsNothing, reason: '21 €: genau einundzwanzig Stücke.');
+      pruefeLohntopf(tester, mindestens: 16, wo: '21 € im Topf');
+      pruefeLayout(tester, '21 €, Belohnung');
+      waechter.pruefen();
+    },
+  );
+
+  // -------------------------------------------------------------------------
+  // Sichtprüfung zu PR #48: Die Füllung des Fortschrittsbalkens beginnt links
+  // und wächst nach rechts (sie stand mittig im Balken).
+  // -------------------------------------------------------------------------
+
+  testWidgets(
+    'Jobs: Der Fortschrittsbalken im Lohntopf füllt sich von links nach rechts – nach einem Drittel links ein Drittel gold, nach zwei Dritteln zwei (AK3)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, querKlein.groesse);
+      await jobsOeffnen(tester);
+      await tippen(tester, los);
+      await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_blumen')));
+
+      double fuellung() => tester.getRect(find.byKey(const Key('jobs_einheiten_fuellung'))).width;
+      double balken() => tester.getRect(find.byKey(const Key('jobs_einheiten'))).width;
+      double abstandLinks() =>
+          tester.getRect(find.byKey(const Key('jobs_einheiten_fuellung'))).left -
+          tester.getRect(find.byKey(const Key('jobs_einheiten'))).left;
+
+      expect(abstandLinks(), closeTo(0, 0.5), reason: 'Noch nichts erledigt: Die Füllung beginnt links.');
+      expect(fuellung(), closeTo(0, 0.5), reason: 'Noch nichts erledigt: kein goldener Bereich.');
+      await tippen(tester, find.byKey(const Key('jobs_einheit_0')));
+      expect(abstandLinks(), closeTo(0, 0.5), reason: 'Nach einem Drittel: Die Füllung beginnt links.');
+      expect(fuellung(), closeTo(balken() / 3, 1), reason: 'Nach einem Drittel: links ein Drittel gold.');
+      await tippen(tester, find.byKey(const Key('jobs_einheit_1')));
+      expect(abstandLinks(), closeTo(0, 0.5), reason: 'Nach zwei Dritteln: Die Füllung beginnt links.');
+      expect(fuellung(), closeTo(2 * balken() / 3, 1), reason: 'Nach zwei Dritteln: links zwei Drittel gold.');
+      await tippen(tester, find.byKey(const Key('jobs_einheit_2')));
+      expect(fuellung(), closeTo(balken(), 0.5), reason: 'Alles erledigt: der ganze Balken gold.');
+      waechter.pruefen();
+    },
+  );
+
+  // -------------------------------------------------------------------------
+  // Sichtprüfung zu PR #48: Unter der Blumenreihe fehlte die Gießkanne
+  // (Entwurf: „Gießkanne unter Blumenreihe“, wie der Schwamm beim Roboter).
+  // -------------------------------------------------------------------------
+
+  for (final (name: groessenName, groesse: groesse) in zielAufloesungen) {
+    final wo = 'Blumen gießen auf $groessenName';
+    testWidgets(
+      'Blumen gießen auf $groessenName: Unter der Blumenreihe steht die Gießkanne als Bild (64 dp, mittig, ohne die Blumen zu verdecken); beim Roboter der Schwamm unter dem Roboter (AK3, AK5)',
+      (tester) async {
+        final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, groesse);
+        await jobsOeffnen(tester);
+        await tippen(tester, los);
+        await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_blumen')));
+
+        final kanne = find.byKey(const Key('jobs_giesskanne'));
+        expect(kanne, findsOneWidget, reason: '$wo: Die Gießkanne steht in der Szene.');
+        expect(
+          assetNamenIn(kanne),
+          {JobsScreen.giesskanneBild},
+          reason: '$wo: Es ist das Gießkanne-Bild.',
+        );
+        final kanneRect = tester.getRect(kanne);
+        expect(kanneRect.width, closeTo(JobsScreen.werkzeugGroesse, 0.5), reason: '$wo: 64 dp breit ($kanneRect).');
+        expect(kanneRect.height, closeTo(JobsScreen.werkzeugGroesse, 0.5), reason: '$wo: 64 dp hoch ($kanneRect).');
+        final szene = tester.getRect(find.byKey(const Key('jobs_szene_blumen')));
+        expect(szene.contains(kanneRect.center), isTrue, reason: '$wo: Die Kanne liegt in der Szene ($kanneRect in $szene).');
+        expect(kanneRect.center.dx, closeTo(szene.center.dx, 1), reason: '$wo: Die Kanne steht mittig unter der Reihe.');
+        for (var i = 0; i < 3; i++) {
+          final blume = tester.getRect(find.byKey(Key('jobs_einheit_$i')));
+          expect(kanneRect.top, greaterThanOrEqualTo(blume.bottom), reason: '$wo: Die Kanne liegt unter Blume $i ($kanneRect / $blume).');
+          expect(kanneRect.overlaps(blume), isFalse, reason: '$wo: Die Kanne verdeckt Blume $i nicht.');
+          expect(
+            find.byKey(Key('jobs_einheit_$i')).hitTestable(),
+            i == 0 ? findsOneWidget : findsNothing,
+            reason: '$wo: Nur die nächste Blume ist tippbar, die Kanne stört nicht.',
+          );
+        }
+        // Die Blumen stehen mit der Kanne zusammen in der Szene, nicht abgeschnitten.
+        for (var i = 0; i < 3; i++) {
+          final blume = tester.getRect(find.byKey(Key('jobs_einheit_$i')));
+          expect(blume.height, closeTo(JobsScreen.einheitGroesse, 0.5), reason: '$wo: Blume $i ist 120 dp hoch ($blume).');
+          expect(szene.contains(blume.center), isTrue, reason: '$wo: Blume $i liegt in der Szene.');
+        }
+        pruefeLayout(tester, wo);
+
+        // Der Schwamm unter dem Roboter: dasselbe Muster.
+        await tippen(tester, find.byKey(const Key('jobs_einheit_0')));
+        await tippen(tester, find.byKey(const Key('jobs_einheit_1')));
+        await tippen(tester, find.byKey(const Key('jobs_einheit_2')));
+        await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_roboter')));
+        final schwamm = tester.getRect(find.byKey(const Key('jobs_schwamm')));
+        final roboter = tester.getRect(find.byKey(const Key('jobs_roboter_bild')));
+        expect(schwamm.top, greaterThanOrEqualTo(roboter.bottom), reason: '$wo: Der Schwamm liegt unter dem Roboter.');
+        expect(kanne, findsNothing, reason: '$wo: In der Roboter-Szene steht keine Gießkanne.');
+        waechter.pruefen();
+      },
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Sichtprüfung zu PR #48: Das Symbol des weißen „Nochmal“-Knopfs (weißer
+  // Kreispfeil) war auf der weißen Pille unsichtbar – jetzt in Koralle.
+  // -------------------------------------------------------------------------
+
+  testWidgets(
+    'Jobs: „Nochmal“ nach der abgelaufenen Uhr trägt den Kreispfeil in Koralle auf der weißen Pille (mindestens 3:1), „Los!“ den Koralle-Pfeil; in der Belohnung bleibt „Nochmal“ weiß auf Lila (AK3, AK5)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+        addTearDown(waechter.stoppen);
+        alsAufloesung(tester, querKlein.groesse);
+        await jobsOeffnen(tester);
+        expect(
+          find.descendant(of: los, matching: find.byType(SymbolBild)).hitTestable(),
+          findsOneWidget,
+          reason: '„Los!“ trägt sein Symbol.',
+        );
+        expect(
+          tester.widget<SymbolBild>(find.descendant(of: los, matching: find.byType(SymbolBild))).symbol,
+          Symbol.pfeilRechtsAktion,
+          reason: '„Los!“ zeigt den Koralle-Pfeil (farbig fertig, ohne Filter).',
+        );
+        expect(
+          find.descendant(of: los, matching: find.byType(ColorFiltered)),
+          findsNothing,
+          reason: '„Los!“ braucht keinen Farbfilter.',
+        );
+
+        await tippen(tester, los);
+        await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_blumen')));
+        await uhrAblaufen(tester, 60);
+        final nochmal = find.byKey(const Key('jobs_nochmal'));
+        expect(nochmal, findsOneWidget, reason: 'Nach Ablauf der Uhr steht „Nochmal“.');
+        final filter = find.descendant(of: nochmal, matching: find.byKey(const Key('cta_symbol_farbe')));
+        expect(filter, findsOneWidget, reason: '„Nochmal“ färbt sein Symbol.');
+        expect(
+          tester.widget<ColorFiltered>(filter).colorFilter,
+          const ColorFilter.mode(AppColors.aktionText, BlendMode.modulate),
+          reason: 'Multiplikativ in Koralle (die Schriftfarbe des Knopfs): aus Weiß wird Koralle.',
+        );
+        expect(
+          tester.widget<SymbolBild>(find.descendant(of: filter, matching: find.byType(SymbolBild))).symbol,
+          Symbol.nochmal,
+          reason: 'Dasselbe Symbol (Kreispfeil) wie in der Belohnung.',
+        );
+        expect(
+          find.descendant(of: nochmal, matching: find.byType(Image)),
+          findsOneWidget,
+          reason: 'Der Knopf trägt weiterhin sein Bild (ohne Lesen erkennbar).',
+        );
+
+        // In der Belohnung bleibt „Nochmal“ weiß auf der lila Fläche – kein Filter.
+        await tippen(tester, nochmal);
+        await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_blumen')));
+        for (var i = 0; i < 3; i++) {
+          await tippen(tester, find.byKey(Key('jobs_einheit_$i')));
+        }
+        await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_roboter')));
+        for (var i = 0; i < 3; i++) {
+          await tippen(tester, find.byKey(Key('jobs_einheit_$i')));
+        }
+        await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_pakete')));
+        for (var i = 0; i < 3; i++) {
+          final farbe = farbIndex(tester, const Key('jobs_paket_farbe'));
+          await tippen(tester, find.byKey(Key('jobs_kiste_fläche_$farbe')));
+        }
+        expect(belohnung, findsOneWidget);
+        final belohnungNochmal = find.byKey(const Key('belohnung_nochmal_button'));
+        expect(
+          tester.widget<SymbolBild>(find.descendant(of: belohnungNochmal, matching: find.byType(SymbolBild))).symbol,
+          Symbol.nochmal,
+          reason: 'Die Belohnung zeigt denselben Kreispfeil.',
+        );
+        expect(
+          find.descendant(of: belohnungNochmal, matching: find.byType(ColorFiltered)),
+          findsNothing,
+          reason: 'Auf Lila bleibt der Kreispfeil weiß – kein Filter.',
+        );
+        waechter.pruefen();
+      },
+  );
 }

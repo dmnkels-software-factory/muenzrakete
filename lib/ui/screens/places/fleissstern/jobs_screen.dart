@@ -32,9 +32,10 @@ import 'fleissstern_orte.dart';
 /// selbst hat keinen Timer) schafft; jeder erledigte Schritt bringt
 /// [JobsWerte.lohnCentJeEinheit] Lohn in den Lohntopf (Münz-Reihe oben):
 ///
-/// - **Blumen gießen**: eine Reihe Knospen; jede angetippte Blume blüht auf.
-/// - **Roboter putzen**: der schmutzige Roboter mit einer Reihe Flecken;
-///   jeder angetippte Fleck ist weg (Haken).
+/// - **Blumen gießen**: eine Reihe Knospen mit der Gießkanne darunter; jede
+///   angetippte Blume blüht auf.
+/// - **Roboter putzen**: der schmutzige Roboter mit dem Schwamm darunter und
+///   einer Reihe Flecken; jeder angetippte Fleck ist weg (Haken).
 /// - **Pakete sortieren**: ein Paket mit Farbpunkt, darunter die Kisten mit
 ///   Farbpunkten; die Kiste mit demselben Farbpunkt nimmt das Paket, die
 ///   falsche wackelt (Fehlversuch, Kosmo erklärt).
@@ -67,8 +68,9 @@ import 'fleissstern_orte.dart';
 /// `jobs_lohn` (Münz-Reihe), `jobs_einheiten` (Füllbalken),
 /// `jobs_kachel_<name>` (Job-Wahl: `blumen`, `roboter`, `pakete`),
 /// `jobs_szene_<name>` (laufender Job), `jobs_einheit_$i` (Blume bzw. Fleck
-/// als Tippfläche), `jobs_paket`, `jobs_paket_farbe`, `jobs_kiste_$i`,
-/// `jobs_kiste_farbe_$i`.
+/// als Tippfläche), `jobs_giesskanne` (die Gießkanne unter der Blumenreihe),
+/// `jobs_einheiten_fuellung` (die Füllung des Balkens), `jobs_paket`,
+/// `jobs_paket_farbe`, `jobs_kiste_$i`, `jobs_kiste_farbe_$i`.
 class JobsScreen extends StatefulWidget {
   const JobsScreen({super.key, this.random});
 
@@ -115,6 +117,21 @@ class JobsScreen extends StatefulWidget {
 
   /// Größe der Münzen im Lohntopf (dp).
   static const double muenzGroesse = 36;
+
+  /// Größe der Einheiten-Sternchen (Haken / leerer Stern) im Lohntopf (dp).
+  static const double sternchenGroesse = 20;
+
+  /// Breite der Fortschritts-Spalte im Lohntopf (Füllbalken und Sternchen,
+  /// dp): fest, damit sie auch mit fünf Einheiten (116 dp Sternchen-Reihe)
+  /// Platz hat und der Münz-Reihe eine begrenzte Fläche bleibt – der Lohn
+  /// wächst mit jedem abgebrochenen Job weiter (kein Deckel), die Reihe
+  /// verkleinert sich dann ([FittedBox], `scaleDown`) statt überzulaufen
+  /// (Test-Befund zu PR #48: 13 € als 1-€-Stücke ließen der Spalte 56 dp).
+  static const double einheitenBreite = 120;
+
+  /// Größe der Gießkanne unter der Blumenreihe bzw. des Schwamms unter dem
+  /// Roboter (dp) – das Werkzeug gehört zum Job-Bild (Entwurf, Welt 5).
+  static const double werkzeugGroesse = 64;
 
   /// Deckkraft einer noch offenen Einheit (Knospe, Fleck wartet).
   static const double offenOpazitaet = 0.45;
@@ -421,8 +438,17 @@ class _JobsScreenState extends State<JobsScreen> {
   );
 
   /// Der Lohntopf: Geldsack mit dem Lohn als Münz-Reihe (Stufen 1–2 in
-  /// zählbaren 1-€-Stücken, ab Stufe 3 mit Ziffer) und der Füllbalken der
-  /// Einheiten des laufenden Jobs.
+  /// zählbaren 1-€-Stücken, ab Stufe 3 mit Ziffer) und rechts die
+  /// Fortschritts-Spalte (Füllbalken der Einheiten des laufenden Jobs, darunter
+  /// die Sternchen) in fester Breite ([JobsScreen.einheitenBreite]).
+  ///
+  /// Die Münz-Reihe füllt die Fläche dazwischen ([Expanded]) und beginnt links
+  /// am Geldsack: Ist der Lohn breiter als die Fläche (jeder abgebrochene Job
+  /// lässt seinen Lohn stehen, die Stufen 1–2 zählen jeden Euro als Stück),
+  /// verkleinert sie sich proportional ([MuenzReihe] → `FittedBox`,
+  /// `scaleDown`) statt die Fortschritts-Spalte zu verdrängen – die Stücke
+  /// bleiben zählbar und liegen vollständig im Topf; die Spalte steht immer
+  /// am rechten Rand, egal wie viel Lohn im Topf ist.
   Widget _lohntopf() => _karte(
     key: const Key('jobs_lohntopf'),
     hoehe: JobsScreen.lohntopfHoehe,
@@ -430,16 +456,22 @@ class _JobsScreenState extends State<JobsScreen> {
       children: [
         const _Bild(JobsScreen.lohntopfBild, key: Key('jobs_lohntopf_bild'), groesse: 64),
         const SizedBox(width: AppSpacing.s12),
-        MuenzReihe(
-          key: const Key('jobs_lohn'),
-          cent: _spiel.lohnCent,
-          groesse: JobsScreen.muenzGroesse,
-          mitZiffer: _mitZiffer,
-          einEuroStuecke: _einEuroStuecke,
-          zifferStil: AppText.karte,
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: MuenzReihe(
+              key: const Key('jobs_lohn'),
+              cent: _spiel.lohnCent,
+              groesse: JobsScreen.muenzGroesse,
+              mitZiffer: _mitZiffer,
+              einEuroStuecke: _einEuroStuecke,
+              zifferStil: AppText.karte,
+            ),
+          ),
         ),
         const SizedBox(width: AppSpacing.s16),
-        Expanded(
+        SizedBox(
+          width: JobsScreen.einheitenBreite,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -453,9 +485,16 @@ class _JobsScreenState extends State<JobsScreen> {
                     fit: StackFit.expand,
                     children: [
                       Container(color: AppColors.bahn),
+                      // Die Füllung beginnt links und wächst nach rechts –
+                      // bei `StackFit.expand` wäre sie sonst mittig
+                      // ausgerichtet (Sichtprüfung zu PR #48).
                       FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
                         widthFactor: _spiel.fortschritt,
-                        child: Container(color: AppColors.gold),
+                        child: Container(
+                          key: const Key('jobs_einheiten_fuellung'),
+                          color: AppColors.gold,
+                        ),
                       ),
                     ],
                   ),
@@ -470,7 +509,7 @@ class _JobsScreenState extends State<JobsScreen> {
                     SymbolBild(
                       i < _spiel.erledigt ? Symbol.haken : Symbol.sternLeer,
                       key: Key('jobs_einheit_stern_$i'),
-                      groesse: 20,
+                      groesse: JobsScreen.sternchenGroesse,
                     ),
                   ],
                 ],
@@ -569,16 +608,28 @@ class _JobsScreenState extends State<JobsScreen> {
     JobArt.pakete => JobsScreen.paketBild,
   };
 
-  /// Blumen gießen: eine Reihe Blumen; die offenen stehen als Knospen
-  /// gedämpft, jede angetippte blüht auf (Pop 300 ms) und ist nicht mehr
-  /// tippbar.
-  Widget _blumen() => Row(
+  /// Blumen gießen: eine Reihe Blumen mit der Gießkanne darunter (Entwurf:
+  /// „Gießkanne unter Blumenreihe“ – wie der Schwamm beim Roboter); die
+  /// offenen stehen als Knospen gedämpft, jede angetippte blüht auf (Pop
+  /// 300 ms) und ist nicht mehr tippbar. Die Reihe hat die Höhe einer
+  /// Einheit, damit Kanne und Reihe zusammen in der Szene stehen.
+  Widget _blumen() => Column(
     key: const Key('jobs_szene_blumen'),
+    mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      for (var i = 0; i < _spiel.werte.einheiten; i++) ...[
-        if (i > 0) const SizedBox(width: AppSpacing.s16),
-        Expanded(child: _einheitsZelle(i, kind: const _Bild(JobsScreen.blumeBild, groesse: JobsScreen.einheitGroesse))),
-      ],
+      SizedBox(
+        height: JobsScreen.einheitGroesse,
+        child: Row(
+          children: [
+            for (var i = 0; i < _spiel.werte.einheiten; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.s16),
+              Expanded(child: _einheitsZelle(i, kind: const _Bild(JobsScreen.blumeBild, groesse: JobsScreen.einheitGroesse))),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.s8),
+      const _Bild(JobsScreen.giesskanneBild, key: Key('jobs_giesskanne'), groesse: JobsScreen.werkzeugGroesse),
     ],
   );
 
@@ -598,7 +649,7 @@ class _JobsScreenState extends State<JobsScreen> {
               child: const _Bild(JobsScreen.roboterBild, key: Key('jobs_roboter_bild'), groesse: JobsScreen.roboterGroesse),
             ),
             const SizedBox(height: AppSpacing.s8),
-            const _Bild(JobsScreen.schwammBild, key: Key('jobs_schwamm'), groesse: 64),
+            const _Bild(JobsScreen.schwammBild, key: Key('jobs_schwamm'), groesse: JobsScreen.werkzeugGroesse),
           ],
         ),
       ),
@@ -744,7 +795,8 @@ class _JobsScreenState extends State<JobsScreen> {
 
   /// Die Knopf-Zeile: „Los!“ im Intro; „Nochmal“ nach einer abgelaufenen
   /// Uhr; sonst leer, die Zeile hält ihre Höhe, damit nichts springt. In der
-  /// Feier deckt die Belohnung das Feld.
+  /// Feier deckt die Belohnung das Feld. Die Symbole stehen in Koralle auf
+  /// der weißen Pille (der weiße Kreispfeil wäre unsichtbar).
   Widget _knoepfe() {
     final Widget? knopf = switch (_spiel.phase) {
       JobsPhase.intro => PrimaryCtaButton(
@@ -759,6 +811,7 @@ class _JobsScreenState extends State<JobsScreen> {
         key: const Key('jobs_nochmal'),
         label: 'Nochmal',
         symbol: Symbol.nochmal,
+        symbolFarbe: AppColors.aktionText,
         vollerBreite: true,
         hoehe: AppTouch.ziehObjekt,
         onTap: _nochmal,

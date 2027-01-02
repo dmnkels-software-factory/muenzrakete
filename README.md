@@ -1092,7 +1092,11 @@ lib/
     widgets/scene_background.dart  Hintergrund von Start-Screen und Spielwelt:
                                 zeigt den Weltraum-Hintergrund (Name erhalten)
     widgets/primary_cta_button.dart  Haupt-Button „Candy“ ≥ 56 dp (AP1):
-                                weiße Pille, Korallrot-Schrift (UI-Überholung 2)
+                                weiße Pille, Korallrot-Schrift (UI-Überholung 2);
+                                optional `symbolFarbe` färbt weiße Symbole
+                                (z. B. den Kreispfeil „Nochmal“) multiplikativ
+                                in Koralle, damit sie auf der Pille sichtbar
+                                sind (PR #48)
     widgets/back_circle_button.dart  Runder Zurück-Button 56 dp (AP1)
     widgets/alters_picker.dart  Alterspicker (Issue „Sechs neue Welten“, AP2a):
                                 fünf Zahlenknöpfe 6–10 in einer Reihe, je
@@ -1548,9 +1552,13 @@ android/                        Android-App: minSdk 28, eigenes Icon (Adaptive
                                 (Flecken nach Tipp weg, Haken), Pakete sortieren
                                 (Paket mit Farbpunkt, Kisten als Knöpfe, die
                                 falsche wackelt) – Lohn als Münz-Reihe im
-                                Lohntopf, Uhr je Job in der Kopfzeile, nach
-                                allen drei Jobs Belohnung „Alle Jobs
-                                geschafft!“; Kosmo-Sätze `KosmoTexte.jobs…`
+                                Lohntopf (verkleinert sich bei viel Lohn statt
+                                überzulaufen, Fortschritts-Balken in fester
+                                Breite rechts, füllt sich von links), Gießkanne
+                                unter der Blumenreihe, Uhr je Job in der
+                                Kopfzeile, nach allen drei Jobs Belohnung
+                                „Alle Jobs geschafft!“; Kosmo-Sätze
+                                `KosmoTexte.jobs…`
 assets/images/                  Grafiken als PNG: Münzen, Scheine (nur die
                                 drei Werte des Spiels: 5, 10 und 20 €; eigenes
                                 Spielgeld, kein Abbild echter Scheine), Waren,
@@ -1912,6 +1920,14 @@ test/unit/preis_schild_test.dart Preis-Schild (Issue „Sechs neue Welten“, AP
                                 dem größten Inhalt der Eisdiele (10 Jahre: 8 €
                                 mit Ziffer) je ein Drittel der Theke, mittig,
                                 ohne Überlauf auf dem Fire HD 10
+test/unit/primary_cta_button_test.dart
+                                Haupt-Button mit `symbolFarbe` (Issue „Sechs
+                                neue Welten“, PR #48): ohne Schalter kein
+                                Farbfilter und dasselbe Symbol; mit Schalter
+                                ein `ColorFiltered` (modulativ, Key
+                                `cta_symbol_farbe`) genau um das Symbol, die
+                                PNG-Datei wird weiter gezeigt, Beschriftung
+                                daneben
 test/unit/symbol_bild_test.dart Eigenes Symbol-Widget (Issue „Eigene Symbole“):
                                 PNG je Symbol ohne Tint, Platzhalter mit
                                 Opacity 0,35, in Knöpfen kein „Bild“-Flag und
@@ -2216,7 +2232,7 @@ test/ui/angebots_detektiv_ui_test.dart  Angebots-Detektiv (Issue „Sechs neue
                                 Überlappung, kein Overflow, ohne Lesen, kein
                                 Rechenausdruck, Kosmos Sätze passen in die Blase
 test/ui/jobs_ui_test.dart       Jobs auf dem Fleißstern (Issue „Sechs neue
-                                Welten“, AP10; Rolle Entwicklung; 7 Abläufe):
+                                Welten“, AP10; Rolle Entwicklung; 14 Abläufe):
                                 auf 1280×800 und 1920×1200 der Fleißstern nach
                                 dem Schnäppchen-Stern – Kosmo-Intro per
                                 Sprach-Fake, drei Kacheln mit verschiedenen
@@ -2230,7 +2246,14 @@ test/ui/jobs_ui_test.dart       Jobs auf dem Fleißstern (Issue „Sechs neue
                                 Zinsinsel gesperrt; mit 9 Jahren vier Einheiten
                                 und „Nochmal“ in der Belohnung, mit 10 Jahren
                                 fünf Einheiten, 2 € je Einheit mit Ziffer, drei
-                                Kisten; Ablauf der Uhr → „Nochmal“ → Wahl – in
+                                Kisten; Ablauf der Uhr → „Nochmal“ → Wahl;
+                                Lohntopf mit 13 € (gemeldeter Fall aus PR #48:
+                                eine abgelaufene Uhr) und 21 € (drei Uhren) –
+                                jedes 1-€-Stück im Topf und zählbar, Balken in
+                                voller Breite rechts, kein Layout-Fehler;
+                                Balken füllt sich von links; Gießkanne unter
+                                der Blumenreihe (beide Tablets); „Nochmal“-Knopf
+                                mit Koralle-Symbol, Belohnung weiß auf Lila – in
                                 jeder Phase Touch-Ziele ≥ 48 dp, keine
                                 Überlappungen, Kosmos Sätze passen in die Blase
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
@@ -2739,12 +2762,37 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   6-Jährige direkter und ohne Lesen; Hinweis an das Design. Tests:
   `test/unit/jobs_test.dart` (21 Tests: Tabelle-1-Werte, Logik über alle
   Jobs, Zeitablauf, Sterne, Orte) und `test/ui/jobs_ui_test.dart`
-  (7 Abläufe: Fleißstern mit drei Kacheln und Kosmo-Intro auf beiden
+  (14 Abläufe: Fleißstern mit drei Kacheln und Kosmo-Intro auf beiden
   Tablets, Durchlauf mit 7 Jahren inklusive Fehlversuch bis zur Belohnung
   und Häkchen, 9 Jahre mit „Nochmal“, 10 Jahre mit Ziffer und drei Kisten,
-  Ablauf der Uhr; in jeder Phase Touch-Ziele ≥ 48 dp, keine Überlappungen,
-  Kosmos Sätze passen in die Blase). Keine neuen Abhängigkeiten;
-  `test/abnahme` unverändert.
+  Ablauf der Uhr, Lohntopf mit 13 € und 21 €, Balkenfüllung von links,
+  Gießkanne unter der Blumenreihe, Koralle-Symbol auf „Nochmal“; in jeder
+  Phase Touch-Ziele ≥ 48 dp, keine Überlappungen, Kosmos Sätze passen in
+  die Blase) sowie `test/unit/primary_cta_button_test.dart` (2 Tests zum
+  Schalter `symbolFarbe`). Keine neuen Abhängigkeiten; `test/abnahme`
+  unverändert.
+  *Nachbesserung (PR #48, Test-Befund und Sichtprüfung):* Der Lohntopf lief
+  bei 9 Jahren mit 13 € als 1-€-Stücken über (die Münz-Reihe stand ohne
+  Breitengrenze in der Reihe und verdrängte die Fortschritts-Spalte). Jetzt
+  füllt die Münz-Reihe die Fläche zwischen Geldsack und Spalte und
+  verkleinert sich bei viel Lohn proportional (`FittedBox`, `scaleDown`,
+  wie beim Einkaufswagen in PR #39); die Fortschritts-Spalte (Balken plus
+  Sternchen) hat eine feste Breite von 120 dp rechts. Die Füllung des
+  Balkens beginnt links (vorher mittig ausgerichtet). Unter der
+  Blumenreihe steht die Gießkanne (wie der Schwamm unter dem Roboter). Der
+  „Nochmal“-Knopf zeigt den Kreispfeil in Koralle: `PrimaryCtaButton` hat
+  dafür den optionalen Schalter `symbolFarbe` (multiplikativer Farbfilter um
+  das Symbol; `SymbolBild` selbst bleibt ohne Tint, die Belohnung zeigt
+  „Nochmal“ weiterhin weiß auf Lila). *Zweite Nachbesserung (roter Schritt
+  `flutter test`, `sechs_welten_ap8_packung_test`):* Die Level-Feier wurde
+  wie zuvor die Welt-Feier (Review zu PR #37) schon unter dem Minispiel
+  gebaut, sobald eine Belohnung einen Level-Aufstieg auslöste – unsichtbar,
+  aber mit Fanfare und Kosmos Lob, das dem Minispiel das Wort abschnitt
+  (zwei Sätze auf einmal; in der Packung in Runde 4 durch die gesammelten
+  XP). `world_screen.dart` baut jetzt beide Feiern erst, wenn die
+  Spielwelt vorn liegt; die Flag wartet im Spielstand, mit der Rückkehr
+  feiert die Spielwelt. Test: `test/ui/welt_screen_ui_test.dart`
+  („Level-Feier wartet auf die Rückkehr …“).
 
 - **AP9c – Angebots-Detektiv (Nachbesserung aus dem Review zu PR #47:
   Knopf-Beschriftung)** (Issue „Sechs neue Welten mit 18 Minispielen“): Auf

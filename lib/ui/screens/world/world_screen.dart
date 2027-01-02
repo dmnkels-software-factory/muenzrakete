@@ -187,14 +187,16 @@ class _WorldScreenState extends State<WorldScreen> {
   /// Spielstand als gefeiert. Beide nacheinander – nie zwei Lobesworte
   /// durcheinander.
   ///
-  /// Die Feier zum Abschluss einer Welt baut dieser Screen erst, wenn die
-  /// Spielwelt vorn liegt ([vorn] – Review zu PR #37): Sie endet von selbst
-  /// und lobt per Sprachausgabe; unter einem Ort oder Minispiel liefe sie
-  /// dort unbemerkt ab, Fanfare und Lob schnitten dem Minispiel das Wort ab,
-  /// und nach „Weiter“ wäre sie schon vorbei. Die Flag wartet im Spielstand;
-  /// mit der Rückkehr baut dieser Screen neu auf und feiert dann.
+  /// Beide Feiern baut dieser Screen erst, wenn die Spielwelt vorn liegt
+  /// ([vorn] – Review zu PR #37 für die Welt-Feier; Test-Befund zu PR #48
+  /// für die Level-Feier): Sie enden von selbst bzw. loben per Sprachausgabe
+  /// beim Erscheinen; unter einem Ort oder Minispiel liefe sie dort unbemerkt
+  /// ab, Fanfare und Lob schnitten dem Minispiel das Wort ab (Kosmo sprach
+  /// zwei Sätze auf einmal), und nach „Weiter“ wäre sie schon vorbei. Die
+  /// Flags warten im Spielstand; mit der Rückkehr baut dieser Screen neu auf
+  /// und feiert dann.
   Widget? _overlay(GameState? stand, double kopfzeileUnten, {required bool vorn}) {
-    if (stand == null) return null;
+    if (stand == null || !vorn) return null;
     if (stand.levelAufstiegAusstehend) {
       return LevelUpFeier(
         level: stand.level,
@@ -203,7 +205,7 @@ class _WorldScreenState extends State<WorldScreen> {
       );
     }
     final welt = stand.weltFeierAusstehend;
-    if (welt == null || !vorn) return null;
+    if (welt == null) return null;
     return WeltFeier(welt: welt, beimFertig: () => stand.weltGefeiert(welt));
   }
 
