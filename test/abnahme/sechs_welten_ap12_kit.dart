@@ -829,12 +829,10 @@ extension SechsWeltenAp12Schritte on Ap5Lauf {
     }
     if (sichtbar('limo_ergebnis')) {
       expect(
-        find
-            .descendant(
-              of: find.byKey(const Key('limo_ergebnis')),
-              matching: find.byWidgetPredicate((w) => w is Image || w is SymbolBild),
-            )
-            .evaluate(),
+        find.descendant(
+          of: find.byKey(const Key('limo_ergebnis')),
+          matching: find.byWidgetPredicate((w) => w is Image || w is SymbolBild),
+        ),
         findsWidgets,
         reason: '$wo: Die Ergebnis-Karte zeigt Bilder (Pfeil/Waage, Krug, Kasse).',
       );
