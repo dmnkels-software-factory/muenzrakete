@@ -511,9 +511,9 @@ void main() {
 
   testWidgets(
     'Zinsinsel: Nach der Freischaltung zeigt der Planet drei Orte ohne Lesen '
-    'erkennbar – Bäumchen-Bank offen, Leihen und Sparen-oder-Leihen mit '
+    'erkennbar – Bäumchen-Bank und Leihen offen, Sparen-oder-Leihen mit '
     'Schloss –, Kosmo stellt ihn per Sprachausgabe vor und erklärt die '
-    'geschlossenen Kacheln (AK1, AK2)',
+    'geschlossene Kachel (AK1, AK2)',
     (tester) async {
       final waechter = LayoutWaechter();
       addTearDown(waechter.stoppen);
@@ -562,7 +562,7 @@ void main() {
         reason: 'AK2: Der Satz steht in der Blase.',
       );
 
-      // Drei Kacheln mit verschiedenen Bildern; zwei mit Schloss.
+      // Drei Kacheln mit verschiedenen Bildern; eine mit Schloss.
       final offen = find.byKey(const Key('ort_karte_baeumchenBank'));
       final leihen = find.byKey(const Key('ort_karte_leihen'));
       final sparenOderLeihen = find.byKey(
@@ -592,26 +592,26 @@ void main() {
         isFalse,
         reason: 'AK1: Die Kacheln überlappen nicht.',
       );
-      expect(
-        find.descendant(
-          of: offen,
-          matching: find.byKey(const Key('ort_schloss')),
-        ),
-        findsNothing,
-        reason: 'AK1: Die Bäumchen-Bank ist offen.',
-      );
-      for (final kachel in [leihen, sparenOderLeihen]) {
+      for (final kachel in [offen, leihen]) {
         expect(
           find.descendant(
             of: kachel,
             matching: find.byKey(const Key('ort_schloss')),
           ),
-          findsOneWidget,
-          reason: 'AK1: Leihen und Sparen-oder-Leihen tragen das Schloss.',
+          findsNothing,
+          reason: 'AK1: Die Bäumchen-Bank und „Leihen kostet etwas“ sind offen.',
         );
       }
-      // Ohne Lesen erkennbar: drei verschiedene Bilder (Bäumchen, Münze mit
-      // Kreispfeil, Sparschwein mit Fragezeichen und Münze).
+      expect(
+        find.descendant(
+          of: sparenOderLeihen,
+          matching: find.byKey(const Key('ort_schloss')),
+        ),
+        findsOneWidget,
+        reason: 'AK1: Sparen-oder-Leihen trägt das Schloss.',
+      );
+      // Ohne Lesen erkennbar: drei verschiedene Bilder (Bäumchen, Hand mit
+      // Münzen, Sparschwein mit Fragezeichen und Münze mit Kreispfeil).
       expect(
         find.descendant(
           of: offen,
@@ -636,7 +636,7 @@ void main() {
 
       // Eine geschlossene Kachel: Kosmo sagt, dass hier noch zu ist.
       final zuvor = sprache.aufrufe.length;
-      await tester.tap(leihen);
+      await tester.tap(sparenOderLeihen);
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(
         sprache.aufrufe.length,
@@ -649,7 +649,7 @@ void main() {
         reason: 'AK1: Kosmo sagt, dass hier noch zu ist.',
       );
       expect(
-        find.byKey(const Key('ort_screen_leihen')),
+        find.byKey(const Key('ort_screen_sparenOderLeihen')),
         findsNothing,
         reason: 'AK1: Die geschlossene Kachel öffnet kein Spiel.',
       );

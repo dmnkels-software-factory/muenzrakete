@@ -6,6 +6,7 @@ import '../../../widgets/coin.dart';
 import '../../../widgets/sparschwein.dart';
 import '../../../widgets/symbol_bild.dart';
 import 'baeumchen_bank_screen.dart';
+import 'leihen_screen.dart';
 
 /// Ort „Bäumchen-Bank“ auf der Zinsinsel (Issue „Sechs neue Welten mit 18
 /// Minispielen“, AP13): Die Kachel öffnet direkt das Minispiel – Geld in die
@@ -53,18 +54,23 @@ class BaeumchenBankOrt extends Place {
   Widget buildScreen(BuildContext context) => const BaeumchenBankScreen();
 }
 
-/// Ort „Leihen kostet etwas“ auf der Zinsinsel (AP14): bis das Spiel kommt
-/// ist die Kachel noch zu (Schloss) – die Münze mit dem Kreispfeil sagt ohne
-/// Lesen, dass es ums Leihen und Zurückgeben geht.
+/// Ort „Leihen kostet etwas“ auf der Zinsinsel (Issue „Sechs neue Welten mit
+/// 18 Minispielen“, AP14): Die Kachel öffnet direkt das Minispiel – Kosmo
+/// leiht Geld, das Kind gibt die Stücke und die rote Münze aus seinem
+/// eigenen Beutel zurück ([LeihenScreen]). Die Hand mit den goldenen und der
+/// roten Münze sagt ohne Lesen: „Hier bekommt und gibst du Geld – eine Münze
+/// mehr“.
 class LeihenOrt extends Place {
   const LeihenOrt();
 
-  /// Stabile Orts-ID – Schlüssel im Welt-Katalog (`leihen`) und im
-  /// Spielstand (`fortschritt`).
+  /// Stabile Orts-ID – Schlüssel im Welt-Katalog (`leihen`), im Spielstand
+  /// (`fortschritt`), in der Ort-Registry und in den Test-Keys
+  /// (`ort_karte_leihen`).
   static const String idWert = 'leihen';
 
-  /// Bild-Datei der Kachel (tools/gen_welt6_bilder.dart).
-  static const String leihenBild = 'assets/images/leihen.png';
+  /// Bild-Datei der Kachel (tools/gen_welt6_bilder.dart): die Hand mit dem
+  /// Geld.
+  static const String leihenBild = 'assets/images/leihen_hand.png';
 
   @override
   String get id => idWert;
@@ -76,9 +82,6 @@ class LeihenOrt extends Place {
   String get unterzeile => 'Geliehenes kommt teurer zurück';
 
   @override
-  bool get nochZu => true;
-
-  @override
   Widget get pictogram => const _Bild(
     LeihenOrt.leihenBild,
     key: Key('leihen_piktogramm'),
@@ -86,7 +89,7 @@ class LeihenOrt extends Place {
   );
 
   @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
+  Widget buildScreen(BuildContext context) => const LeihenScreen();
 }
 
 /// Ort „Erst sparen oder gleich leihen“ auf der Zinsinsel (AP15): bis das
@@ -112,6 +115,10 @@ class SparenOderLeihenOrt extends Place {
   @override
   bool get nochZu => true;
 
+  /// Bild-Datei der Kachel (tools/gen_welt6_bilder.dart): die Münze mit dem
+  /// Kreispfeil – Geld geht weg und kommt zurück.
+  static const String leihenBild = 'assets/images/leihen.png';
+
   @override
   Widget get pictogram => const Row(
     key: Key('sparenOderLeihen_piktogramm'),
@@ -126,7 +133,7 @@ class SparenOderLeihenOrt extends Place {
       SymbolBild(Symbol.frage, key: Key('sparenOderLeihen_frage'), groesse: 48),
       SizedBox(width: AppSpacing.s8),
       _Bild(
-        LeihenOrt.leihenBild,
+        SparenOderLeihenOrt.leihenBild,
         key: Key('sparenOderLeihen_leihen'),
         groesse: 80,
       ),
@@ -158,8 +165,8 @@ class _Bild extends StatelessWidget {
 }
 
 /// Die drei Orte der Zinsinsel (Welt 6) in der Reihenfolge des Welt-Katalogs:
-/// Bäumchen-Bank (AP13) ist spielbar; Leihen kostet etwas (AP14) und Erst
-/// sparen oder gleich leihen (AP15) sind noch zu. Die Liste liegt in einer
+/// Bäumchen-Bank (AP13) und Leihen kostet etwas (AP14) sind spielbar; Erst
+/// sparen oder gleich leihen (AP15) ist noch zu. Die Liste liegt in einer
 /// eigenen Datei, damit die Registry sie ohne Kreis zwischen den Spiel-Dateien
 /// importiert (`place_registry.dart`).
 const List<Place> zinsinselOrte = [

@@ -84,7 +84,8 @@ class PlaceRegistry {
   /// bisherigen Welt, die bereits gebauten Orte der neuen Welten (Wunschmond,
   /// Brauchwas, Schnäppchen-Stern und Fleißstern komplett, AP1 bis AP12 –
   /// Jobs, Fleiß-Uhr und Limonadenstand spielbar; Zinsinsel mit der
-  /// Bäumchen-Bank spielbar, Leihen und Sparen-oder-Leihen noch zu, AP13).
+  /// Bäumchen-Bank und Leihen kostet etwas spielbar, Sparen-oder-Leihen noch
+  /// zu, AP13 und AP14).
   void zuruecksetzen() {
     _orte
       ..clear()
