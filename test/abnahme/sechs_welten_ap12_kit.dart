@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:muenzrakete/app.dart' show MuenzRaketeApp;
 import 'package:muenzrakete/core/welten/welt_id.dart';
+import 'package:muenzrakete/ui/theme.dart' show AppText;
 import 'package:muenzrakete/ui/widgets/coin.dart';
 import 'package:muenzrakete/ui/widgets/companion.dart' show KosmoTexte;
 import 'package:muenzrakete/ui/widgets/muenz_reihe.dart';
 import 'package:muenzrakete/ui/widgets/primary_cta_button.dart';
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
 
-import 'ui_kit.dart' show loeseBilderAuf, sammleInteraktive;
+import 'ui_kit.dart' show sammleInteraktive;
 import 'sechs_welten_ap1_kit.dart';
 import 'sechs_welten_ap6_kit.dart';
 import 'welten_ap5_kit.dart';
@@ -48,6 +48,12 @@ import 'welten_ap5_kit.dart';
 ///   nichts überlappt – abgeschaltete Flächen (unter einem `IgnorePointer`:
 ///   Kunden, die nicht an der Reihe sind, gesperrte Plus-/Minus-Knöpfe) sind
 ///   keine Touch-Ziele und müssen nur untreffbar sein.
+/// - [SechsWeltenAp12Schritte.pruefeLimoZiffern] (von der Layout-Prüfung in
+///   jeder Phase aufgerufen, ab Stufe 3): Jede Ziffer in 40 sp
+///   ([AppText.zahl], Entwurf Abschnitt 5), vollständig in ihrer Karte, kein
+///   Münz-Stück und keine andere Ziffer überlappend; in den Reihen mit der
+///   Ziffer daneben oder unter den Münzen eine unverkleinerte 52-dp-Zeile
+///   (nur die Kunden-Ziffer darf auf die Kartenbreite schrumpfen).
 ///
 /// Die Schlange der Kunden zieht der Screen aus dem Zufall (kein Seed) – die
 /// Tests lesen das Geld der Kunden vom Bildschirm, bevor sie entscheiden, und
@@ -166,6 +172,35 @@ bool _liegtIn(Rect innen, Rect aussen) =>
     innen.top >= aussen.top - 0.5 &&
     innen.right <= aussen.right + 0.5 &&
     innen.bottom <= aussen.bottom + 0.5;
+
+/// Überlappen [a] und [b] sich sichtbar (mehr als 0,5 dp in beiden Richtungen)?
+bool _ueberlappt(Rect a, Rect b) {
+  final schnitt = a.intersect(b);
+  return !schnitt.isEmpty && schnitt.width > 0.5 && schnitt.height > 0.5;
+}
+
+/// Das Rect von [box] auf dem Bildschirm – beide Ecken einzeln umgerechnet,
+/// damit eine Verkleinerung durch eine `FittedBox` (Skalierung) sichtbar wird
+/// (`getRect` rechnet nur die linke obere Ecke um und nimmt die lokale Größe).
+Rect _aufDemBildschirm(RenderBox box) {
+  final obenLinks = box.localToGlobal(Offset.zero);
+  final untenRechts = box.localToGlobal(box.size.bottomRight(Offset.zero));
+  return Rect.fromPoints(obenLinks, untenRechts);
+}
+
+/// Die Zeilenhöhe der Ziffern ab Stufe 3 in voller Größe (40 sp × 1,3 –
+/// [AppText.zahl]): 52 dp. Nichts darf sie verkleinern.
+const double _zifferZeileHoehe = 52;
+
+/// Liegt [element] unter der Belohnung (Key `belohnung`) – der Karte, die
+/// als Feier über dem abgedunkelten Spielfeld steht? Ohne Belohnung auf dem
+/// Bildschirm: nein.
+bool _liegtUnterBelohnung(Element element) {
+  for (final e in find.byKey(const Key('belohnung')).evaluate()) {
+    if (_istNachfahreVon(element, e)) return true;
+  }
+  return false;
+}
 
 /// Ist [element] für das Kind abgeschaltet – liegt unter einem aktiven
 /// [IgnorePointer] (oder [AbsorbPointer])? Dann reagiert es auf keinen Tipp
@@ -507,6 +542,198 @@ extension SechsWeltenAp12Schritte on Ap5Lauf {
         zifferIn(bereich),
         MuenzReihe.kurz(cent),
         reason: '$wo: Ab Stufe 3 steht die Ziffer „${MuenzReihe.kurz(cent)}“ neben den Münzen (gelesen: ${zifferIn(bereich)}).',
+      );
+      expect(
+        zifferStilIn(bereich),
+        AppText.zahl,
+        reason: '$wo: Die Ziffer steht in 40 sp (AppText.zahl – Entwurf: Zahlen ab Stufe 3 40–56 sp).',
+      );
+    }
+  }
+
+  /// Der Textstil der Ziffer in [bereich]; `null` ohne Ziffer.
+  TextStyle? zifferStilIn(Finder bereich) {
+    final ziffer = find.descendant(
+      of: bereich,
+      matching: find.byKey(const Key('muenz_reihe_ziffer')),
+    );
+    if (ziffer.evaluate().isEmpty) return null;
+    return tester.widget<Text>(ziffer).style;
+  }
+
+  /// Prüft die Ziffern, die ab Stufe 3 auf dem Limonadenstand stehen
+  /// (Tabelle 1: „ab Stufe 3 zusätzlich als Ziffern“; Entwurf Abschnitt 5:
+  /// „Zahlen (ab Stufe 3) 40–56 sp“ – Review zu PR #51: 20 sp waren zu
+  /// klein). Ohne Ziffern (bis Stufe 2) geschieht nichts.
+  ///
+  /// - Jede Ziffer steht in 40 sp ([AppText.zahl]).
+  /// - Jede Ziffer liegt vollständig in ihrer Karte (Geld-, Krug-, Becher-,
+  ///   Kunden-, Ergebnis-Karte, Abzeichen) – sie läuft nicht über – und
+  ///   überlappt kein Münz-Stück und keine andere Ziffer.
+  /// - In den Reihen mit der Ziffer daneben (Restgeld, Kasse, Krugpreis,
+  ///   Ergebnis-Ausgaben und -Einnahmen, Abzeichen) und unter den Münzen
+  ///   (Becherpreis, Ergebnis-Betrag) steht die Zeile in voller Größe
+  ///   ([_zifferZeileHoehe] hoch) – keine `FittedBox` hat sie verkleinert.
+  /// - Bei den Kunden (sechs Karten à 108 dp fassen keine 40-sp-Ziffer neben
+  ///   den Münzen) steht die Ziffer unter ihren Münzen; die Münzen bleiben
+  ///   28 dp (zählbar), die Ziffer ist höchstens 40 sp und mindestens so hoch
+  ///   wie die Münzen – sie darf allein auf die Kartenbreite verkleinert
+  ///   werden (Hinweis der Entwicklung zu PR #51; ob das so bleibt, entscheidet
+  ///   das Design).
+  void pruefeLimoZiffern(String wo) {
+    final screen = find.byKey(const Key('ort_screen_limonadenstand'));
+    final ziffern = find
+        .descendant(of: screen, matching: find.byKey(const Key('muenz_reihe_ziffer')))
+        .evaluate()
+        .toList();
+    if (ziffern.isEmpty) return;
+    expect(
+      ziffern,
+      isNotEmpty,
+      reason: '$wo: Ab Stufe 3 stehen Ziffern neben den Münzen.',
+    );
+    final karten = <Finder>[
+      find.byKey(const Key('limo_geld_karte')),
+      find.byKey(const Key('limo_krug_karte')),
+      find.byKey(const Key('limo_becher_karte')),
+      find.byKey(const Key('limo_ergebnis')),
+      find.byKey(const Key('limo_abzeichen')),
+      for (var i = 0; i < limoKunden(); i++) find.byKey(Key('limo_kunde_$i')),
+    ];
+    final kartenRects = [
+      for (final karte in karten)
+        if (karte.evaluate().isNotEmpty)
+          _aufDemBildschirm(karte.evaluate().single.renderObject! as RenderBox),
+    ];
+    final zifferRects = <({String daten, Rect rect, bool inBelohnung})>[];
+    for (final e in ziffern) {
+      final text = e.widget as Text;
+      expect(
+        text.style,
+        AppText.zahl,
+        reason: '$wo: Die Ziffer „${text.data}“ steht in 40 sp (AppText.zahl) – Entwurf: Zahlen ab Stufe 3 40–56 sp.',
+      );
+      final rect = _aufDemBildschirm(e.renderObject! as RenderBox);
+      zifferRects.add((
+        daten: text.data ?? '',
+        rect: rect,
+        inBelohnung: _liegtUnterBelohnung(e),
+      ));
+      expect(
+        kartenRects.any((karte) => _liegtIn(rect, karte)),
+        isTrue,
+        reason: '$wo: Die Ziffer „${text.data}“ liegt vollständig in ihrer Karte – sie läuft nicht über ($rect; Karten: $kartenRects).',
+      );
+    }
+    // Keine Ziffer überlappt ein Münz-Stück oder eine andere Ziffer –
+    // innerhalb derselben Ebene: Das Abzeichen der Belohnung liegt als
+    // Karte über dem abgedunkelten Spielfeld; was darunter liegt, ist
+    // verdeckt und darf unter ihm liegen.
+    final stuecke = find
+        .descendant(
+          of: screen,
+          matching: find.byWidgetPredicate((w) => w is GeldStueckWidget),
+        )
+        .evaluate();
+    for (final e in stuecke) {
+      final stueck = _aufDemBildschirm(e.renderObject! as RenderBox);
+      final stueckInBelohnung = _liegtUnterBelohnung(e);
+      for (final z in zifferRects) {
+        if (z.inBelohnung != stueckInBelohnung) continue;
+        expect(
+          _ueberlappt(z.rect, stueck),
+          isFalse,
+          reason: '$wo: Die Ziffer „${z.daten}“ überlappt kein Münz-Stück (${z.rect} / $stueck).',
+        );
+      }
+    }
+    for (var i = 0; i < zifferRects.length; i++) {
+      for (var j = i + 1; j < zifferRects.length; j++) {
+        final a = zifferRects[i];
+        final b = zifferRects[j];
+        if (a.inBelohnung != b.inBelohnung) continue;
+        expect(
+          _ueberlappt(a.rect, b.rect),
+          isFalse,
+          reason: '$wo: Die Ziffern „${a.daten}“ und „${b.daten}“ überlappen sich nicht (${a.rect} / ${b.rect}).',
+        );
+      }
+    }
+    // Voll große Zeilen (52 dp) – nur die Kunden sind von der Regel ausgenommen.
+    for (final schluessel in const [
+      'limo_restgeld',
+      'limo_einnahmen',
+      'limo_krug_preis',
+      'limo_becher_preis',
+      'limo_ergebnis_ausgaben',
+      'limo_ergebnis_einnahmen',
+      'limo_ergebnis_betrag',
+      'limo_abzeichen_betrag',
+    ]) {
+      final reihe = find.byKey(Key(schluessel));
+      if (reihe.evaluate().isEmpty) continue;
+      final ziffer = find.descendant(
+        of: reihe,
+        matching: find.byKey(const Key('muenz_reihe_ziffer')),
+      );
+      if (ziffer.evaluate().isEmpty) continue;
+      final rect = _aufDemBildschirm(
+        ziffer.evaluate().single.renderObject! as RenderBox,
+      );
+      expect(
+        rect.height,
+        greaterThanOrEqualTo(_zifferZeileHoehe - 0.5),
+        reason: '$wo: Die Ziffer in „$schluessel“ steht in voller Größe – eine $_zifferZeileHoehe-dp-Zeile (40 sp), nicht verkleinert: $rect.',
+      );
+      expect(
+        rect.height,
+        lessThanOrEqualTo(_zifferZeileHoehe + 0.5),
+        reason: '$wo: Die Ziffer in „$schluessel“ ist nicht größer als 40 sp ($_zifferZeileHoehe dp): $rect.',
+      );
+    }
+    // Kunden: Ziffer unter den Münzen, Münzen 28 dp, Ziffer höchstens 40 sp
+    // und mindestens so hoch wie die Münzen.
+    for (var i = 0; i < limoKunden(); i++) {
+      final geld = find.byKey(Key('limo_kunde_geld_$i'));
+      final ziffer = find.descendant(
+        of: geld,
+        matching: find.byKey(const Key('muenz_reihe_ziffer')),
+      );
+      if (ziffer.evaluate().isEmpty) continue;
+      final rect = _aufDemBildschirm(
+        ziffer.evaluate().single.renderObject! as RenderBox,
+      );
+      final muenzen = find.descendant(
+        of: geld,
+        matching: find.byKey(const Key('muenz_0')),
+      );
+      expect(
+        muenzen,
+        findsOneWidget,
+        reason: '$wo: Kunde $i hat Münzen – sein Geld als zählbare Stücke.',
+      );
+      final muenzenRect = _aufDemBildschirm(
+        muenzen.evaluate().single.renderObject! as RenderBox,
+      );
+      expect(
+        muenzenRect.height,
+        greaterThanOrEqualTo(27.5),
+        reason: '$wo: Die Münzen des Kunden $i bleiben 28 dp groß – zählbar ($muenzenRect).',
+      );
+      expect(
+        rect.top,
+        greaterThanOrEqualTo(muenzenRect.bottom - 0.5),
+        reason: '$wo: Die Ziffer des Kunden $i steht unter seinen Münzen – nicht in ihnen ($rect / $muenzenRect).',
+      );
+      expect(
+        rect.height,
+        lessThanOrEqualTo(_zifferZeileHoehe + 0.5),
+        reason: '$wo: Die Ziffer des Kunden $i ist höchstens 40 sp groß: $rect.',
+      );
+      expect(
+        rect.height,
+        greaterThanOrEqualTo(muenzenRect.height - 0.5),
+        reason: '$wo: Die Ziffer des Kunden $i ist mindestens so hoch wie seine Münzen – auch verkleinert noch lesbar: $rect.',
       );
     }
   }
@@ -901,7 +1128,11 @@ extension SechsWeltenAp12Schritte on Ap5Lauf {
   /// auf dem Bildschirm liegen, an der Mitte treffbar sein und ≥ 48 dp
   /// messen. Überlappung nur erlaubt, wenn das eine Element im anderen liegt
   /// (Vorfahre und Nachfahre) und vollständig enthalten ist.
+  ///
+  /// Stehen ab Stufe 3 Ziffern auf dem Screen, prüft zusätzlich
+  /// [pruefeLimoZiffern]: 40 sp, in ihrer Karte, nichts überlappend.
   void pruefeLimoLayout(String wo, {Finder? bereich}) {
+    pruefeLimoZiffern(wo);
     final logisch = tester.view.physicalSize / tester.view.devicePixelRatio;
     final alle = sammleInteraktive(tester, bereich: bereich);
     final elemente = [
