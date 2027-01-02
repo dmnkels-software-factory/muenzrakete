@@ -1286,9 +1286,9 @@ extension SechsWeltenAp11Schritte on Ap5Lauf {
   /// Schließt die Belohnung mit „Weiter“ und prüft, dass das Kind auf dem
   /// Fleißstern steht, die Fleiß-Uhr-Kachel Häkchen und [sterne] Sterne trägt,
   /// das HUD die Sterne zählt und der Fortschritt in der Datei auf dem Gerät
-  /// steht; der Limonadenstand ist noch nicht geschafft (Schloss), die
-  /// Zinsinsel gesperrt. [weitereSterne]: Sterne früherer Erfolge derselben
-  /// Sitzung.
+  /// steht; der Limonadenstand ist seit AP12 offen (kein Schloss), aber in
+  /// diesem Ablauf nicht gespielt (kein Haken), die Zinsinsel gesperrt.
+  /// [weitereSterne]: Sterne früherer Erfolge derselben Sitzung.
   Future<void> weiterZurKachel(
     UhrStufeWerte stufe, {
     required int sterne,
@@ -1340,13 +1340,15 @@ extension SechsWeltenAp11Schritte on Ap5Lauf {
         of: ortKachel('limonadenstand'),
         matching: find.byKey(const Key('ort_schloss')),
       ),
-      findsOneWidget,
-      reason: '$wo: „Limonadenstand“ ist noch zu – Schloss.',
+      findsNothing,
+      reason:
+          '$wo: „Limonadenstand“ trägt kein Schloss – seit AP12 ein '
+          'spielbarer Ort (sein Spiel prüft die Abnahme AP12).',
     );
     expect(
       hakenDerKachel('limonadenstand'),
       isFalse,
-      reason: '$wo: „Limonadenstand“ ist noch nicht geschafft.',
+      reason: '$wo: „Limonadenstand“ ist in diesem Ablauf nicht gespielt – kein Haken.',
     );
     expect(
       schlossAn(6),

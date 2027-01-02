@@ -236,19 +236,19 @@ void main() {
   }
 
   /// Prüft den Zustand der beiden anderen Orte des Fleißsterns nach dem
-  /// Jobs-Spiel: Der Limonadenstand ist noch zu (Schloss, abgedunkelt, kein
-  /// Haken); die Fleiß-Uhr ist seit AP11 ein spielbarer Ort – offen (kein
-  /// Schloss), aber in diesem Test nicht gespielt (kein Haken).
+  /// Jobs-Spiel: Die Fleiß-Uhr ist seit AP11 und der Limonadenstand seit AP12
+  /// spielbare Orte – beide offen (kein Schloss), aber in diesem Test nicht
+  /// gespielt (kein Haken); kein Ort des Fleißsterns ist mehr gesperrt.
   void pruefeAndereOrte(Ap5Lauf lauf, {required String wo}) {
     expect(
       gesperrt(lauf, 'limonadenstand'),
-      isTrue,
-      reason: '$wo: „Limonadenstand“ ist noch zu – Schloss.',
+      isFalse,
+      reason: '$wo: „Limonadenstand“ trägt kein Schloss – seit AP12 ein spielbarer Ort.',
     );
     expect(
       lauf.hakenDerKachel('limonadenstand'),
       isFalse,
-      reason: '$wo: „Limonadenstand“ ist noch nicht geschafft.',
+      reason: '$wo: „Limonadenstand“ ist in diesem Ablauf nicht gespielt – kein Haken.',
     );
     expect(
       gesperrt(lauf, 'fleissUhr'),
@@ -265,9 +265,9 @@ void main() {
   /// Schließt die Belohnung mit „Weiter“ und prüft, dass das Kind auf dem
   /// Fleißstern steht, die Jobs-Kachel Häkchen und [sterne] Sterne trägt, das
   /// HUD die Sterne zählt und der Fortschritt in der Datei auf dem Gerät
-  /// steht; der Limonadenstand ist noch nicht geschafft (Schloss), die
-  /// Fleiß-Uhr offen (seit AP11 spielbar, hier nicht gespielt), die Zinsinsel
-  /// gesperrt. [weitereSterne]: Sterne früherer Erfolge derselben Sitzung.
+  /// steht; Limonadenstand und Fleiß-Uhr sind offen (seit AP11/AP12 spielbar,
+  /// hier nicht gespielt – kein Haken), die Zinsinsel gesperrt. [weitereSterne]:
+  /// Sterne früherer Erfolge derselben Sitzung.
   Future<void> weiterZurKachel(
     Ap5Lauf lauf, {
     required int sterne,
@@ -335,7 +335,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK1/AK2/AK3/AK5: Kind (7 Jahre) mit geschafftem Schnäppchen-Stern öffnet die App auf dem Fire HD 10: Der Fleißstern trägt kein Schloss (die Zinsinsel dahinter bleibt gesperrt); das Kind tippt ihn an – Kosmo stellt ihn per Sprachausgabe vor (ein Satz, gesprochen wie in der Blase, beginnt mit „Willkommen“, nennt den Fleißstern, kindgerecht), unter der Planeten-Reihe steht „Fleißstern“; drei Orts-Kacheln (Jobs, Fleiß-Uhr, Limonadenstand) mit paarweise verschiedenen Bildern, jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; „Jobs“ ist offen (kein Schloss, nicht abgedunkelt), der Limonadenstand gesperrt (Schloss, abgedunkelt) – ein Tipp darauf sagt kindgerecht „noch zu“ und öffnet kein Spiel (die Fleiß-Uhr ist seit AP11 offen; ihr Spiel prüft die Abnahme AP11); ein Tipp auf die Sprechblase liest die Vorstellung erneut vor; „Jobs“ öffnet sich auf einen Tipp, der Zurück-Pfeil führt zurück; im Intro sagt Kosmo die Regel („… jede Arbeit bringt Lohn!“), drei Job-Kacheln mit drei verschiedenen Bildern (noch nicht wählbar), drei leere Sterne, der Topf leer, „Los!“; nach „Los!“ ruft Kosmo zur Wahl; Blumen gießen: die Uhr im Kopf zeigt 60 und tickt, drei gedämpfte Knospen, jede angetippte Blume blüht hell auf (die Knospen daneben bleiben gedämpft) und bringt 1 € in den Topf (zählbare 1-€-Stücke ohne Ziffer), Kosmo schweigt bei der Arbeit und meldet danach den Lohn (3 Euro), der Stern wird voll; Roboter putzen: drei voll sichtbare Flecken, jeder Tipp putzt einen Fleck weg (aus der Szene verschwunden, die offenen stehen voll sichtbar da) und bringt 1 € → 6 Euro; Pakete sortieren: das Paket mit Farbpunkt, zwei Kisten mit verschiedenen Farbpunkten – die falsche Kiste wackelt, Kosmo erklärt ohne Vorwurf, das Paket bleibt, der Lohn auch; die richtige Kiste nimmt das Paket, drei Pakete → 9 Euro, Kosmo jubelt; Belohnung „Alle Jobs geschafft!“ mit 2 Sternen (ein Fehlversuch) und der Gießkanne; „Nochmal“ legt ein neues Spiel auf (leerer Topf, alle Sterne leer, Kosmo ruft zur Wahl), die zweite Runde ohne Fehler → 3 Sterne; „Weiter“ führt zum Fleißstern: Die Jobs-Kachel trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, der Fortschritt steht in der Datei und überlebt einen Neustart (Limonadenstand noch zu, Fleiß-Uhr offen ohne Haken, die Zinsinsel gesperrt), Kosmo stellt den Fleißstern nach dem Neustart wieder vor; keine Tastatur, jeder Knopf trägt ein Bild, der Lohn sind Münzen, nirgends ein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; komplett offline',
+    'AK1/AK2/AK3/AK5: Kind (7 Jahre) mit geschafftem Schnäppchen-Stern öffnet die App auf dem Fire HD 10: Der Fleißstern trägt kein Schloss (die Zinsinsel dahinter bleibt gesperrt); das Kind tippt ihn an – Kosmo stellt ihn per Sprachausgabe vor (ein Satz, gesprochen wie in der Blase, beginnt mit „Willkommen“, nennt den Fleißstern, kindgerecht), unter der Planeten-Reihe steht „Fleißstern“; drei Orts-Kacheln (Jobs, Fleiß-Uhr, Limonadenstand) mit paarweise verschiedenen Bildern, jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; „Jobs“ ist offen (kein Schloss, nicht abgedunkelt), ebenso die Fleiß-Uhr (seit AP11) und der Limonadenstand (seit AP12) – kein Ort des Fleißsterns gesperrt; ein Tipp auf den Limonadenstand öffnet sein Spiel (ohne es zu spielen, kehrt das Kind mit dem Zurück-Pfeil zurück; die Spiele prüfen die Abnahmen AP11 und AP12); ein Tipp auf die Sprechblase liest die Vorstellung erneut vor; „Jobs“ öffnet sich auf einen Tipp, der Zurück-Pfeil führt zurück; im Intro sagt Kosmo die Regel („… jede Arbeit bringt Lohn!“), drei Job-Kacheln mit drei verschiedenen Bildern (noch nicht wählbar), drei leere Sterne, der Topf leer, „Los!“; nach „Los!“ ruft Kosmo zur Wahl; Blumen gießen: die Uhr im Kopf zeigt 60 und tickt, drei gedämpfte Knospen, jede angetippte Blume blüht hell auf (die Knospen daneben bleiben gedämpft) und bringt 1 € in den Topf (zählbare 1-€-Stücke ohne Ziffer), Kosmo schweigt bei der Arbeit und meldet danach den Lohn (3 Euro), der Stern wird voll; Roboter putzen: drei voll sichtbare Flecken, jeder Tipp putzt einen Fleck weg (aus der Szene verschwunden, die offenen stehen voll sichtbar da) und bringt 1 € → 6 Euro; Pakete sortieren: das Paket mit Farbpunkt, zwei Kisten mit verschiedenen Farbpunkten – die falsche Kiste wackelt, Kosmo erklärt ohne Vorwurf, das Paket bleibt, der Lohn auch; die richtige Kiste nimmt das Paket, drei Pakete → 9 Euro, Kosmo jubelt; Belohnung „Alle Jobs geschafft!“ mit 2 Sternen (ein Fehlversuch) und der Gießkanne; „Nochmal“ legt ein neues Spiel auf (leerer Topf, alle Sterne leer, Kosmo ruft zur Wahl), die zweite Runde ohne Fehler → 3 Sterne; „Weiter“ führt zum Fleißstern: Die Jobs-Kachel trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, der Fortschritt steht in der Datei und überlebt einen Neustart (Limonadenstand und Fleiß-Uhr offen ohne Haken, die Zinsinsel gesperrt), Kosmo stellt den Fleißstern nach dem Neustart wieder vor; keine Tastatur, jeder Knopf trägt ein Bild, der Lohn sind Münzen, nirgends ein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; komplett offline',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = jobsWerteJeStufe[0];
@@ -386,9 +386,9 @@ void main() {
       lauf.pruefeBlaseVollstaendig(wo);
 
       // 3. Die drei Kacheln: paarweise verschiedene Bilder, jedes ein
-      //    Touch-Ziel ≥ 48 dp, vollständig auf dem Bildschirm; „Jobs“ und
-      //    „Fleiß-Uhr“ offen (die Fleiß-Uhr seit AP11), nur der Limonadenstand
-      //    gesperrt (Schloss, abgedunkelt).
+      //    Touch-Ziel ≥ 48 dp, vollständig auf dem Bildschirm; alle drei
+      //    offen (die Fleiß-Uhr seit AP11, der Limonadenstand seit AP12) –
+      //    kein Schloss, nichts abgedunkelt.
       await lauf.bilderAufloesen();
       final bildschirm = Offset.zero & lauf.bildschirm;
       final bilderJeOrt = <String, Set<String>>{};
@@ -419,7 +419,7 @@ void main() {
               'erkennen.',
         );
         bilderJeOrt[ort] = pfade;
-        final istGesperrt = ort == 'limonadenstand';
+        const istGesperrt = false;
         expect(
           gesperrt(lauf, ort),
           istGesperrt,
@@ -467,47 +467,51 @@ void main() {
         reason: '$wo: In der Blase steht derselbe Satz.',
       );
 
-      // 5. Die gesperrte Kachel (Limonadenstand): Kosmo sagt kindgerecht
-      //    „noch zu“, kein Spiel öffnet sich, das Kind bleibt auf dem
-      //    Fleißstern. (Die Fleiß-Uhr ist seit AP11 offen – ihr Spiel prüft
-      //    die Abnahme AP11.)
-      for (final ort in const ['limonadenstand']) {
-        final zuvorOrt = lauf.gesprochen.length;
-        await tester.tap(lauf.ortKachel(ort));
-        await tester.pumpAndSettle();
-        expect(
-          lauf.gesprochen.length,
-          zuvorOrt + 1,
-          reason: '$wo: Kosmo reagiert auf den Tipp auf „$ort“ mit einem Satz.',
-        );
-        expect(
-          lauf.zuletztGesprochen(),
-          lauf.blasenText(),
-          reason: '$wo: Kosmo sagt per Sprachausgabe, was in der Blase steht.',
-        );
-        final hinweis = lauf.zuletztGesprochen();
-        expect(
-          hinweisIstSauber(hinweis),
-          isTrue,
-          reason: '$wo: Kosmos Satz ist kindgerecht („$hinweis“).',
-        );
-        expect(
-          hinweis.toLowerCase(),
-          contains('noch'),
-          reason: '$wo: Kosmo sagt, dass „$ort“ noch nicht fertig ist („$hinweis“).',
-        );
-        expect(
-          spielScreens(),
-          findsNothing,
-          reason: '$wo: Der Tipp auf den gesperrten Ort öffnet kein Spiel.',
-        );
-        expect(
-          find.text('Fleißstern'),
-          findsOneWidget,
-          reason: '$wo: Das Kind steht weiter auf dem Fleißstern.',
-        );
-        lauf.pruefeJobsLayout('$wo (nach dem Tipp auf „$ort“)');
-      }
+      // 5. Der Limonadenstand ist seit AP12 offen: Kein Schloss an der
+      //    Kachel, ein Tipp öffnet sein Spiel (nur öffnen, nicht spielen –
+      //    das Spiel prüft die Abnahme AP12), der Zurück-Pfeil führt zurück
+      //    auf den Fleißstern. (Die Fleiß-Uhr ist seit AP11 offen – ihr Spiel
+      //    prüft die Abnahme AP11.)
+      const ort = 'limonadenstand';
+      expect(
+        gesperrt(lauf, ort),
+        isFalse,
+        reason: '$wo: „$ort“ trägt kein Schloss – seit AP12 ein spielbarer Ort.',
+      );
+      expect(
+        lauf.ortKachel(ort).hitTestable(),
+        findsOneWidget,
+        reason: '$wo: Die Kachel „$ort“ ist treffbar.',
+      );
+      await tester.tap(lauf.ortKachel(ort));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('ort_screen_limonadenstand')),
+        findsOneWidget,
+        reason: '$wo: Ein Tipp auf die Kachel „$ort“ öffnet den Limonadenstand.',
+      );
+      expect(
+        find.byKey(const Key('ort_screen_jobs')),
+        findsNothing,
+        reason: '$wo: Nur ein Spiel ist offen.',
+      );
+      await lauf.tippen('spiel_zurueck_button');
+      expect(
+        find.byKey(const Key('ort_screen_limonadenstand')),
+        findsNothing,
+        reason: '$wo: Der Zurück-Pfeil verlässt den Limonadenstand.',
+      );
+      expect(
+        find.text('Fleißstern'),
+        findsOneWidget,
+        reason: '$wo: Das Kind steht wieder auf dem Fleißstern.',
+      );
+      expect(
+        lauf.hakenDerKachel(ort),
+        isFalse,
+        reason: '$wo: Nur geöffnet, nicht gespielt – die Kachel trägt keinen Haken.',
+      );
+      lauf.pruefeJobsLayout('$wo (nach dem Öffnen des Limonadenstands)');
 
       // 6. „Jobs“ öffnen, Zurück-Pfeil, erneut öffnen.
       await lauf.jobsOeffnen(wo: wo);
@@ -683,7 +687,7 @@ void main() {
       lauf.pruefeJobsLayout('$wo2 (Belohnung)', bereich: find.byKey(const Key('belohnung')));
 
       // 14. „Weiter“ → Fleißstern: Häkchen und 3 Sterne, HUD, Datei; der
-      //     Limonadenstand noch zu, die Fleiß-Uhr offen, die Zinsinsel gesperrt.
+      //     Limonadenstand und Fleiß-Uhr offen ohne Haken, die Zinsinsel gesperrt.
       await weiterZurKachel(
         lauf,
         sterne: 3,

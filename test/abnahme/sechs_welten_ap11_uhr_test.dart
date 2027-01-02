@@ -141,7 +141,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK1/AK3: Kind (7 Jahre) mit geschafftem Schnäppchen-Stern öffnet die App auf dem Fire HD 10: Auf dem Fleißstern (Kosmo stellt ihn vor) sind „Jobs“ und „Fleiß-Uhr“ offen (kein Schloss, nicht abgedunkelt), nur der Limonadenstand gesperrt (Schloss, Tipp sagt „noch zu“, öffnet kein Spiel); ein Tipp auf die Fleiß-Uhr-Kachel öffnet das Spiel: Kosmo erklärt per Sprachausgabe („Mehr Arbeit bringt mehr Lohn! …“), drei Aufgabenkarten mit drei verschiedenen Bildern und je einer 1-€-Münze (noch nicht wählbar), der Topf leer, die Uhr als leerer Kreisbogen auf 90 s, „Los!“; nach „Los!“ ruft Kosmo, die Karten sind wählbar, nach einer Sekunde ist der Bogen um 1/90 gewachsen; die erste Karte: ein Tipp lässt den Ring der Arbeit erscheinen (die Karte hell, die anderen gedämpft und gesperrt), nach zwei Sekunden steht der Haken und 1 € liegt im Topf, Kosmo nennt den Lohn und die weiterlaufende Uhr – die Uhr ist während der Arbeit mindestens 2 s weitergelaufen; zweite und dritte Karte → 2 € → 3 € (Tabelle 1: 3 Aufgaben, Lohn 3 €), drei Haken im Fortschritt; Belohnung „Alle Aufgaben geschafft!“ mit Sternen, die Uhr steht still; „Nochmal“ legt eine neue Runde an (leerer Topf, Uhr auf null, „Los!“); die zweite Runde → Belohnung; „Weiter“ führt zum Fleißstern: Die Fleiß-Uhr-Kachel trägt Häkchen und Sterne, das HUD zählt sie, der Fortschritt steht in der Datei und überlebt einen Neustart (Limonadenstand noch zu, Zinsinsel gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, der Lohn sind Münzen, die Zeit ein Bogen, nirgends ein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; komplett offline',
+    'AK1/AK3: Kind (7 Jahre) mit geschafftem Schnäppchen-Stern öffnet die App auf dem Fire HD 10: Auf dem Fleißstern (Kosmo stellt ihn vor) sind alle drei Orte offen (kein Schloss, nicht abgedunkelt – Jobs, Fleiß-Uhr und seit AP12 der Limonadenstand; ein Tipp auf den Limonadenstand öffnet sein Spiel, ohne es zu spielen kehrt das Kind zurück; sein Spiel prüft die Abnahme AP12); ein Tipp auf die Fleiß-Uhr-Kachel öffnet das Spiel: Kosmo erklärt per Sprachausgabe („Mehr Arbeit bringt mehr Lohn! …“), drei Aufgabenkarten mit drei verschiedenen Bildern und je einer 1-€-Münze (noch nicht wählbar), der Topf leer, die Uhr als leerer Kreisbogen auf 90 s, „Los!“; nach „Los!“ ruft Kosmo, die Karten sind wählbar, nach einer Sekunde ist der Bogen um 1/90 gewachsen; die erste Karte: ein Tipp lässt den Ring der Arbeit erscheinen (die Karte hell, die anderen gedämpft und gesperrt), nach zwei Sekunden steht der Haken und 1 € liegt im Topf, Kosmo nennt den Lohn und die weiterlaufende Uhr – die Uhr ist während der Arbeit mindestens 2 s weitergelaufen; zweite und dritte Karte → 2 € → 3 € (Tabelle 1: 3 Aufgaben, Lohn 3 €), drei Haken im Fortschritt; Belohnung „Alle Aufgaben geschafft!“ mit Sternen, die Uhr steht still; „Nochmal“ legt eine neue Runde an (leerer Topf, Uhr auf null, „Los!“); die zweite Runde → Belohnung; „Weiter“ führt zum Fleißstern: Die Fleiß-Uhr-Kachel trägt Häkchen und Sterne, das HUD zählt sie, der Fortschritt steht in der Datei und überlebt einen Neustart (Limonadenstand offen ohne Haken, Zinsinsel gesperrt); keine Tastatur, jeder Knopf trägt ein Bild, der Lohn sind Münzen, die Zeit ein Bogen, nirgends ein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; komplett offline',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = uhrWerteJeStufe[0];
@@ -171,9 +171,9 @@ void main() {
       );
 
       // 3. Die drei Kacheln: paarweise verschiedene Bilder, jedes ein
-      //    Touch-Ziel ≥ 48 dp, vollständig auf dem Bildschirm; „Jobs“ und
-      //    „Fleiß-Uhr“ offen (seit AP11 spielbar), nur der Limonadenstand
-      //    gesperrt (Schloss, abgedunkelt).
+      //    Touch-Ziel ≥ 48 dp, vollständig auf dem Bildschirm; alle drei
+      //    offen (die Fleiß-Uhr seit AP11, der Limonadenstand seit AP12) –
+      //    kein Schloss, nichts abgedunkelt.
       await lauf.bilderAufloesen();
       final bildschirm = Offset.zero & lauf.bildschirm;
       final bilderJeOrt = <String, Set<String>>{};
@@ -204,7 +204,7 @@ void main() {
               'erkennen.',
         );
         bilderJeOrt[ort] = pfade;
-        final istGesperrt = ort == 'limonadenstand';
+        const istGesperrt = false;
         expect(
           gesperrt(lauf, ort),
           istGesperrt,
@@ -233,26 +233,39 @@ void main() {
       lauf.pruefeUhrLayout('$wo (Fleißstern)');
       await lauf.fotografieren('ap11-0-1-fleissstern-uhr-offen');
 
-      // 4. Der gesperrte Limonadenstand: Kosmo sagt kindgerecht „noch zu“,
-      //    kein Spiel öffnet sich.
-      final zuvorOrt = lauf.gesprochen.length;
+      // 4. Der Limonadenstand ist seit AP12 offen: Kein Schloss an der
+      //    Kachel, ein Tipp öffnet sein Spiel (nur öffnen, nicht spielen –
+      //    das Spiel prüft die Abnahme AP12), der Zurück-Pfeil führt zurück
+      //    auf den Fleißstern; kein Haken an der Kachel.
+      expect(
+        gesperrt(lauf, 'limonadenstand'),
+        isFalse,
+        reason: '$wo: Der Limonadenstand trägt kein Schloss – seit AP12 ein spielbarer Ort.',
+      );
       await tester.tap(lauf.ortKachel('limonadenstand'));
       await tester.pumpAndSettle();
       expect(
-        lauf.gesprochen.length,
-        zuvorOrt + 1,
-        reason: '$wo: Kosmo reagiert auf den Tipp auf den Limonadenstand mit einem Satz.',
+        find.byKey(const Key('ort_screen_limonadenstand')),
+        findsOneWidget,
+        reason: '$wo: Ein Tipp auf die Limonadenstand-Kachel öffnet den Limonadenstand.',
       );
-      final hinweis = lauf.zuletztGesprochen();
-      expect(hinweis, lauf.blasenText(), reason: '$wo: Kosmo sagt per Sprachausgabe, was in der Blase steht.');
-      expect(hinweisIstSauber(hinweis), isTrue, reason: '$wo: Kosmos Satz ist kindgerecht („$hinweis“).');
+      await lauf.tippen('spiel_zurueck_button');
       expect(
-        hinweis.toLowerCase(),
-        contains('noch'),
-        reason: '$wo: Kosmo sagt, dass der Limonadenstand noch nicht fertig ist („$hinweis“).',
+        find.byKey(const Key('ort_screen_limonadenstand')),
+        findsNothing,
+        reason: '$wo: Der Zurück-Pfeil verlässt den Limonadenstand.',
       );
-      expect(spielScreens(), findsNothing, reason: '$wo: Der Tipp auf den gesperrten Ort öffnet kein Spiel.');
-      lauf.pruefeUhrLayout('$wo (nach dem Tipp auf den Limonadenstand)');
+      expect(
+        find.text('Fleißstern'),
+        findsOneWidget,
+        reason: '$wo: Das Kind steht wieder auf dem Fleißstern.',
+      );
+      expect(
+        lauf.hakenDerKachel('limonadenstand'),
+        isFalse,
+        reason: '$wo: Nur geöffnet, nicht gespielt – die Kachel trägt keinen Haken.',
+      );
+      lauf.pruefeUhrLayout('$wo (nach dem Öffnen des Limonadenstands)');
 
       // 5. Die Fleiß-Uhr öffnen; Zurück-Pfeil, erneut öffnen.
       await lauf.uhrOeffnen(wo: wo);
@@ -397,7 +410,8 @@ void main() {
       lauf.pruefeUhrLayout('$wo2 (Belohnung)', bereich: find.byKey(const Key('belohnung')));
 
       // 11. „Weiter“ → Fleißstern: Häkchen und Sterne, HUD, Datei; der
-      //     Limonadenstand noch zu, die Zinsinsel gesperrt.
+      //     Limonadenstand offen (seit AP12, hier nicht gespielt – kein Haken),
+      //     die Zinsinsel gesperrt.
       final bestes = sterne > sterne2 ? sterne : sterne2;
       await lauf.weiterZurKachel(
         stufe,
@@ -454,7 +468,12 @@ void main() {
         reason: 'Nach dem Neustart: Die Fleiß-Uhr-Kachel zeigt weiter $bestes Sterne.',
       );
       expect(gesperrt(lauf, 'fleissUhr'), isFalse, reason: 'Nach dem Neustart: Die Fleiß-Uhr ist weiter offen.');
-      expect(gesperrt(lauf, 'limonadenstand'), isTrue, reason: 'Nach dem Neustart: Der Limonadenstand ist weiter noch zu.');
+      expect(gesperrt(lauf, 'limonadenstand'), isFalse, reason: 'Nach dem Neustart: Der Limonadenstand ist weiter offen (seit AP12 spielbar, hier nicht gespielt).');
+      expect(
+        lauf.hakenDerKachel('limonadenstand'),
+        isFalse,
+        reason: 'Nach dem Neustart: Der Limonadenstand ist in diesem Ablauf nicht gespielt – kein Haken.',
+      );
       lauf.pruefeUhrLayout('Nach dem Neustart (Fleißstern)');
       waechter.pruefen();
       expect(lauf.netz.versuche, 0, reason: 'Alles läuft komplett offline.');
