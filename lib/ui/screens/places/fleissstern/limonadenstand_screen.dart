@@ -53,10 +53,16 @@ import 'fleissstern_orte.dart';
 /// (zur Spielwelt) und dem Drei-Schritt-Fortschritt; Spielfeld in fester
 /// Größe (688 × 576 dp, auf kleineren Flächen maßstäblich verkleinert) mit
 /// der Geld-Karte (Geldbeutel mit Restgeld, Kasse mit Einnahmen), der Szene
-/// (Krug-Karte mit Plus/Minus, Becher-Karte), der Kunden-Reihe (in der
-/// Ergebnis-Phase die Ergebnis-Karte) und der Knopf-Zeile („Los!“ / „Weiter“
-/// / „Verkaufen!“ / „Nochmal“, 64 dp hoch); Kosmo in der reservierten Fläche
-/// mit der Bild-Demo (Krug → Becher → Münze).
+/// (Krug-Karte mit Plus/Minus, Becher-Karte), der Kunden-Reihe und der
+/// Knopf-Zeile („Los!“ / „Weiter“ / „Verkaufen!“ / „Nochmal“, 64 dp hoch);
+/// Kosmo in der reservierten Fläche mit der Bild-Demo (Krug → Becher →
+/// Münze). Im Ergebnis (Gewinn, Gleichstand, Verlust) bleibt die Kunden-Reihe
+/// stehen – jeder Kunde mit seinem Ausgangs-Symbol (Haken, rotes X, leerer
+/// Becher), nichts mehr antippbar – und die Ergebnis-Karte tritt an die
+/// Stelle der Krug-Karte (dort stehen die Ausgaben der Krüge, die Einnahmen
+/// der Kasse und der Gewinn bzw. Verlust): So sieht das Kind die ganze
+/// Schlange neben der Rechnung, und nach „Nochmal“ ist dieselbe Schlange
+/// wieder da.
 ///
 /// Die Kunden zieht der injizierte Zufall ([LimonadenZustand]); die Logik hat
 /// keinen Timer – `pumpAndSettle` kommt in Widget-Tests zur Ruhe.
@@ -94,7 +100,7 @@ class LimonadenstandScreen extends StatefulWidget {
   /// Höhe der Szene (dp): Krug- und Becher-Karte.
   static const double szeneHoehe = 232;
 
-  /// Höhe der Kunden-Reihe bzw. der Ergebnis-Karte (dp).
+  /// Höhe der Kunden-Reihe (dp) – in jeder Phase, auch im Ergebnis.
   static const double kundenHoehe = 160;
 
   /// Höhe der Knopf-Zeile (dp).
@@ -437,7 +443,7 @@ class _LimonadenstandScreenState extends State<LimonadenstandScreen> {
           children: [
             _geldKarte(),
             _szene(),
-            _kundenOderErgebnis(),
+            _kundenBereich(),
             _knoepfe(),
           ],
         ),
@@ -492,13 +498,21 @@ class _LimonadenstandScreenState extends State<LimonadenstandScreen> {
     ),
   );
 
-  /// Die Szene: Krug-Karte (Einkaufen) und Becher-Karte (Vorrat bzw. Preis).
+  /// Steht das Ergebnis der Runde (Gewinn, Gleichstand, Verlust)?
+  bool get _amErgebnis =>
+      _spiel.phase == LimonadenPhase.geschafft ||
+      _spiel.phase == LimonadenPhase.nochmal;
+
+  /// Die Szene: Krug-Karte (Einkaufen) und Becher-Karte (Vorrat bzw. Preis);
+  /// im Ergebnis nimmt die Ergebnis-Karte den Platz der Krug-Karte ein (die
+  /// Krüge stehen darauf mit den Ausgaben) – die Becher-Karte bleibt, damit
+  /// das Kind den verkauften Vorrat weiter sieht.
   Widget _szene() => SizedBox(
     width: LimonadenstandScreen.feldBreite,
     height: LimonadenstandScreen.szeneHoehe,
     child: Row(
       children: [
-        Expanded(child: _krugKarte()),
+        Expanded(child: _amErgebnis ? _ergebnisKarte() : _krugKarte()),
         const SizedBox(width: AppSpacing.s16),
         Expanded(child: _becherKarte()),
       ],
@@ -683,16 +697,14 @@ class _LimonadenstandScreenState extends State<LimonadenstandScreen> {
     );
   }
 
-  /// Die Kunden-Reihe – oder im Ergebnis (Gewinn, Gleichstand, Verlust) die
-  /// Ergebnis-Karte mit Ausgaben, Einnahmen und dem Gewinn als Bild und
-  /// Münz-Reihe.
-  Widget _kundenOderErgebnis() => SizedBox(
+  /// Die Kunden-Reihe in jeder Phase – auch im Ergebnis: Jeder Kunde zeigt
+  /// dann, wie er gegangen ist (Haken, rotes X, leerer Becher), keiner lässt
+  /// sich mehr antippen. So bleibt die Schlange bis „Nochmal“ (dieselbe
+  /// Schlange, neuer Plan) oder „Weiter“ sichtbar.
+  Widget _kundenBereich() => SizedBox(
     width: LimonadenstandScreen.feldBreite,
     height: LimonadenstandScreen.kundenHoehe,
-    child: switch (_spiel.phase) {
-      LimonadenPhase.geschafft || LimonadenPhase.nochmal => _ergebnisKarte(),
-      _ => _kundenReihe(),
-    },
+    child: _kundenReihe(),
   );
 
   Widget _kundenReihe() => Row(
@@ -804,76 +816,73 @@ class _LimonadenstandScreenState extends State<LimonadenstandScreen> {
     );
   }
 
-  /// Die Ergebnis-Karte: das Ergebnis-Bild (Gewinn, Gleichstand oder
-  /// Verlust), daneben Ausgaben (Krug) und Einnahmen (Kasse) als Münz-Reihen
-  /// und der Gewinn bzw. Verlust als große Münz-Reihe – ohne Lesen: mehr
-  /// Münzen in der Kasse als im Krug-Einkauf heißt Gewinn.
+  /// Die Ergebnis-Karte (Platz der Krug-Karte): oben das Ergebnis-Bild
+  /// (Gewinn, Gleichstand oder Verlust) mit dem Gewinn bzw. Verlust als große
+  /// Münz-Reihe, darunter die Rechnung als Bilder – die Krüge (Ausgaben) und
+  /// die Kasse (Einnahmen) mit ihren Münz-Reihen. Ohne Lesen: mehr Münzen in
+  /// der Kasse als an den Krügen heißt Gewinn. Lange Reihen verkleinern sich,
+  /// statt überzulaufen.
   Widget _ergebnisKarte() => _karte(
     key: const Key('limo_ergebnis'),
-    kind: Row(
+    kind: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _Bild(
-          _ergebnisBild,
-          key: const Key('limo_ergebnis_bild'),
-          groesse: LimonadenstandScreen.ergebnisBildGroesse,
-        ),
-        const SizedBox(width: AppSpacing.s16),
-        // Ausgaben/Einnahmen und Gewinn teilen sich den Platz rechts vom
-        // Bild; große Reihen verkleinern sich, statt überzulaufen.
-        Flexible(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const _Bild(LimonadenstandScreen.krugBild, groesse: 36),
-                  const SizedBox(width: AppSpacing.s4),
-                  Flexible(
-                    child: MuenzReihe(
-                      key: const Key('limo_ergebnis_ausgaben'),
-                      cent: _spiel.ausgabenCent,
-                      groesse: LimonadenstandScreen.kundenMuenzGroesse,
-                      mitZiffer: _mitZiffer,
-                      einEuroStuecke: _einEuroStuecke,
-                      zifferStil: AppText.karte,
-                    ),
-                  ),
-                ],
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _Bild(
+              _ergebnisBild,
+              key: const Key('limo_ergebnis_bild'),
+              groesse: LimonadenstandScreen.ergebnisBildGroesse,
+            ),
+            const SizedBox(width: AppSpacing.s12),
+            Flexible(
+              child: MuenzReihe(
+                key: const Key('limo_ergebnis_betrag'),
+                cent: _spiel.gewinnCent.abs(),
+                groesse: LimonadenstandScreen.ergebnisMuenzGroesse,
+                mitZiffer: _mitZiffer,
+                einEuroStuecke: _einEuroStuecke,
+                zifferStil: AppText.zahl,
               ),
-              const SizedBox(height: AppSpacing.s4),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SymbolBild(Symbol.kasse, groesse: 28),
-                  const SizedBox(width: AppSpacing.s4),
-                  Flexible(
-                    child: MuenzReihe(
-                      key: const Key('limo_ergebnis_einnahmen'),
-                      cent: _spiel.einnahmenCent,
-                      groesse: LimonadenstandScreen.kundenMuenzGroesse,
-                      mitZiffer: _mitZiffer,
-                      einEuroStuecke: _einEuroStuecke,
-                      zifferStil: AppText.karte,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-        const SizedBox(width: AppSpacing.s16),
-        Flexible(
-          child: MuenzReihe(
-            key: const Key('limo_ergebnis_betrag'),
-            cent: _spiel.gewinnCent.abs(),
-            groesse: LimonadenstandScreen.ergebnisMuenzGroesse,
-            mitZiffer: _mitZiffer,
-            einEuroStuecke: _einEuroStuecke,
-            zifferStil: AppText.zahl,
-          ),
+        const SizedBox(height: AppSpacing.s12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const _Bild(LimonadenstandScreen.krugBild, groesse: 36),
+            const SizedBox(width: AppSpacing.s4),
+            Flexible(
+              child: MuenzReihe(
+                key: const Key('limo_ergebnis_ausgaben'),
+                cent: _spiel.ausgabenCent,
+                groesse: LimonadenstandScreen.kundenMuenzGroesse,
+                mitZiffer: _mitZiffer,
+                einEuroStuecke: _einEuroStuecke,
+                zifferStil: AppText.karte,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SymbolBild(Symbol.kasse, groesse: 28),
+            const SizedBox(width: AppSpacing.s4),
+            Flexible(
+              child: MuenzReihe(
+                key: const Key('limo_ergebnis_einnahmen'),
+                cent: _spiel.einnahmenCent,
+                groesse: LimonadenstandScreen.kundenMuenzGroesse,
+                mitZiffer: _mitZiffer,
+                einEuroStuecke: _einEuroStuecke,
+                zifferStil: AppText.karte,
+              ),
+            ),
+          ],
         ),
       ],
     ),
