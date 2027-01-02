@@ -7,6 +7,7 @@ import '../../core/fortschritt/freischaltung_regeln.dart';
 import '../../core/rakete/raketenteil.dart';
 import '../../core/services/service_scope.dart';
 import '../../core/services/speech.dart';
+import '../../core/spiele/welt5_schwierigkeit.dart';
 import '../../core/welten/welt_id.dart';
 import '../../core/welten/welt_katalog.dart';
 import '../theme.dart';
@@ -446,6 +447,44 @@ class KosmoTexte {
   /// Euro, wie in Tabelle 1) – und die Uhr läuft weiter.
   static String uhrAufgabeFertig(int lohnCent) =>
       'Stark! Im Topf liegen jetzt ${lohnCent ~/ 100} Euro. Die Uhr läuft weiter!';
+
+  /// Limonadenstand auf dem Fleißstern (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP12): Kosmo erklärt den Ort (Vorlage des Konzept-Entwurfs:
+  /// „Dein eigener Stand! Kauf ein, such dir einen Preis und verkaufe.“),
+  /// führt durch die drei Schritte – einkaufen ([limonadeEinkaufen], nach
+  /// jeder Änderung [limonadeKruege]), Preis festlegen ([limonadePreis], nach
+  /// jeder Änderung [limonadePreisGewaehlt]), verkaufen ([limonadeVerkaufen])
+  /// –, meldet jeden Kunden ([limonadeKauft], [limonadeZuTeuer],
+  /// [limonadeAusverkauft]) und das Ende ([limonadeGewinn],
+  /// [limonadeGleichstand], [limonadeVerlust], [limonadeNochmal]). Jeder Satz
+  /// kurz genug für die vier Zeilen der Seitenpalte auf dem Fire HD 10, ohne
+  /// Vorwurf; Beträge nennt Kosmo in Worten ([LimonadenRegeln.geldWorte]).
+  static const String limonadeAnleitung =
+      'Dein eigener Stand! Kauf Krüge, such dir einen Preis aus und verkaufe Limonade!';
+  static const String limonadeEinkaufen =
+      'Kauf Krüge mit Plus! Jeder Krug füllt vier Becher. Schau, wer in der Schlange wartet!';
+  static String limonadeKruege(int kruege, int ausgabenCent) =>
+      '${kruege == 1 ? 'Ein Krug' : '$kruege Krüge'} – ${kruege == 1 ? 'er kostet' : 'sie kosten'} ${LimonadenRegeln.geldWorte(ausgabenCent)}.';
+  static const String limonadePreis =
+      'Was kostet ein Becher? Die leuchtenden Kunden können ihn bezahlen!';
+  static String limonadePreisGewaehlt(int preisCent, int zahlende) =>
+      'Ein Becher kostet ${LimonadenRegeln.geldWorte(preisCent)}. $zahlende ${zahlende == 1 ? 'Kunde kann' : 'Kunden können'} ihn bezahlen.';
+  static const String limonadeVerkaufen =
+      'Tippe die Kunden an! Wer genug Geld hat, kauft einen Becher.';
+  static String limonadeKauft(int einnahmenCent) =>
+      'Der Kunde kauft! ${LimonadenRegeln.geldWorte(einnahmenCent)} liegen in der Kasse.';
+  static const String limonadeZuTeuer =
+      'Der Kunde hat zu wenig Geld – der Becher ist ihm zu teuer. Er geht ohne.';
+  static const String limonadeAusverkauft =
+      'Ausverkauft! Die Krüge sind leer – dieser Kunde geht ohne Becher.';
+  static String limonadeGewinn(int gewinnCent) =>
+      'Juhu! Du hast ${LimonadenRegeln.geldWorte(gewinnCent)} Gewinn! Die Kasse ist voller als dein Geldbeutel vorher.';
+  static const String limonadeGleichstand =
+      'Gleich viel! Die Kunden haben bezahlt, was die Krüge gekostet haben.';
+  static String limonadeVerlust(int verlustCent) =>
+      'Diesmal ${LimonadenRegeln.geldWorte(verlustCent)} Verlust: Die Krüge haben mehr gekostet als die Kunden bezahlt haben.';
+  static const String limonadeNochmal =
+      'Versuch es nochmal! Kauf weniger Krüge oder wähle einen anderen Preis!';
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

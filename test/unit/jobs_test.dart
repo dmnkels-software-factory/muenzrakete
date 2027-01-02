@@ -331,7 +331,7 @@ void main() {
       expect(WeltKatalog.orte(WeltId.fleissStern), ['jobs', 'fleissUhr', 'limonadenstand']);
     });
 
-    test('die Registry meldet alle drei Orte an: Jobs offen, die anderen nach ihrem Paket', () {
+    test('die Registry meldet alle drei Orte an: Jobs, Fleiß-Uhr und Limonadenstand offen', () {
       placeRegistry.zuruecksetzen();
       final jobs = placeRegistry.finde('jobs');
       expect(jobs, isA<JobsOrt>());
@@ -344,12 +344,12 @@ void main() {
       expect(uhr, isA<FleissUhrOrt>());
       expect(uhr!.nochZu, isFalse, reason: 'Die Fleiß-Uhr ist seit AP11 spielbar.');
       final limo = placeRegistry.finde('limonadenstand');
-      expect(limo, isA<LimonadenstandNochZuOrt>());
-      expect(limo!.nochZu, isTrue, reason: 'Der Limonadenstand kommt mit AP12.');
+      expect(limo, isA<LimonadenstandOrt>());
+      expect(limo!.nochZu, isFalse, reason: 'Der Limonadenstand ist seit AP12 spielbar.');
 
       expect(fleissSternOrte.map((o) => o.id), ['jobs', 'fleissUhr', 'limonadenstand']);
       expect(placeRegistry.weltenOrte.where((o) => o.nochZu).map((o) => o.id),
-          ['limonadenstand']);
+          isEmpty, reason: 'Alle Orte des Fleißsterns sind spielbar.');
     });
   });
 }

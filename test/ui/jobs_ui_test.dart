@@ -361,7 +361,7 @@ void main() {
   for (final (name: groessenName, groesse: groesse) in zielAufloesungen) {
     final wo = 'Fleißstern auf $groessenName';
     testWidgets(
-      'Fleißstern auf $groessenName: Nach dem Schnäppchen-Stern zeigt die Übersicht den freien Planeten, Kosmo stellt ihn per Sprachausgabe vor, die drei Orts-Kacheln tragen verschiedene Bilder ohne Lesen – Jobs ohne Schloss, Fleiß-Uhr (seit AP11) ohne Schloss, Limonadenstand mit Schloss; Tippen auf die geschlossene sagt „noch zu“ (AK1, AK2, AK5)',
+      'Fleißstern auf $groessenName: Nach dem Schnäppchen-Stern zeigt die Übersicht den freien Planeten, Kosmo stellt ihn per Sprachausgabe vor, die drei Orts-Kacheln tragen verschiedene Bilder ohne Lesen – Jobs, Fleiß-Uhr (seit AP11) und Limonadenstand (seit AP12) ohne Schloss; Tippen auf den Limonadenstand öffnet sein Spiel (AK1, AK2, AK5)',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
@@ -383,11 +383,7 @@ void main() {
           expect(kacheln[ort], isNotEmpty, reason: '$wo: Die Kachel „$ort“ trägt ein Bild (ohne Lesen erkennbar).');
           pruefeZiel(tester, kachel, '$wo, Kachel $ort');
           final schloss = find.descendant(of: kachel, matching: find.byKey(const Key('ort_schloss')));
-          if (ort == 'jobs' || ort == 'fleissUhr') {
-            expect(schloss, findsNothing, reason: '$wo: „$ort“ ist offen.');
-          } else {
-            expect(schloss, findsOneWidget, reason: '$wo: „$ort“ ist noch zu – Schloss sichtbar.');
-          }
+          expect(schloss, findsNothing, reason: '$wo: „$ort“ ist offen.');
           if (ort == 'jobs') {
             expect(
               kacheln[ort],
@@ -400,6 +396,13 @@ void main() {
               kacheln[ort],
               contains(FleissUhrOrt.uhrBild),
               reason: '$wo: Die Fleiß-Uhr-Kachel zeigt die Uhr.',
+            );
+          }
+          if (ort == 'limonadenstand') {
+            expect(
+              kacheln[ort],
+              containsAll([LimonadenstandOrt.krugBild, LimonadenstandOrt.becherBild]),
+              reason: '$wo: Die Limonadenstand-Kachel zeigt Krug und Becher.',
             );
           }
         }
@@ -423,11 +426,17 @@ void main() {
             ort: find.byKey(Key('ort_karte_$ort')),
         });
 
-        // Geschlossene Kachel: Kosmo sagt „noch zu“, die Welt bleibt.
+        // Der Limonadenstand öffnet sein Spiel; Kosmo erklärt es, der
+        // Zurück-Pfeil führt zurück auf den Fleißstern.
         final zuvor = sprache.aufrufe.length;
         await tippen(tester, find.byKey(const Key('ort_karte_limonadenstand')));
-        pruefeKosmo(tester, sprache, zuvor, KosmoTexte.ortNochZu, '$wo, Limonadenstand angetippt');
-        expect(find.byKey(const Key('ort_screen_limonadenstand')), findsNothing);
+        expect(find.byKey(const Key('ort_screen_limonadenstand')), findsOneWidget,
+            reason: '$wo: Die Kachel öffnet den Limonadenstand.');
+        pruefeKosmo(tester, sprache, zuvor, KosmoTexte.limonadeAnleitung, '$wo, Limonadenstand geöffnet');
+        await tippen(tester, find.byKey(const Key('spiel_zurueck_button')));
+        expect(find.byKey(const Key('ort_screen_limonadenstand')), findsNothing,
+            reason: '$wo: Der Zurück-Pfeil führt zurück.');
+        expect(find.text('Fleißstern'), findsOneWidget, reason: '$wo: zurück auf dem Fleißstern.');
         waechter.pruefen();
       },
     );

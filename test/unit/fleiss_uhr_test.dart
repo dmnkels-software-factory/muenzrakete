@@ -313,7 +313,7 @@ void main() {
   });
 
   group('Fleiß-Uhr: Ort und Baustein', () {
-    test('der Katalog kennt den Ort; die Registry meldet ihn offen, nur der Limonadenstand ist noch zu', () {
+    test('der Katalog kennt den Ort; die Registry meldet ihn offen, kein Ort des Fleißsterns ist mehr zu', () {
       expect(WeltKatalog.orte(WeltId.fleissStern), ['jobs', 'fleissUhr', 'limonadenstand']);
       placeRegistry.zuruecksetzen();
       final ort = placeRegistry.finde('fleissUhr');
@@ -322,7 +322,8 @@ void main() {
       expect(ort.name, 'Fleiß-Uhr');
       expect(ort.unterzeile, isNotEmpty);
       expect(ort.pictogram, isA<Widget>());
-      expect(placeRegistry.weltenOrte.where((o) => o.nochZu).map((o) => o.id), ['limonadenstand']);
+      expect(placeRegistry.weltenOrte.where((o) => o.nochZu).map((o) => o.id),
+          isEmpty, reason: 'Seit AP12 ist auch der Limonadenstand offen.');
       expect(fleissSternOrte.map((o) => o.id), ['jobs', 'fleissUhr', 'limonadenstand']);
     });
 

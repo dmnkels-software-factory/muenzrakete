@@ -391,6 +391,189 @@ Float32List _uhr() {
   return l.bild;
 }
 
+// ---------- Limonadenstand (AP12) ----------
+
+const _zitrone = Farbe(255, 235, 120);
+const _haut = Farbe(255, 214, 170);
+const _lila = Farbe(170, 120, 230);
+const _orange = Farbe(255, 150, 60);
+
+/// Ein Limonadenkrug: Glas mit gelber Limonade, Henkel rechts, weißer Deckel
+/// mit Zitrone und Ausguss links – „hier ist Limonade drin“.
+Float32List _krug() {
+  final l = _Leinwand();
+  // Henkel (Bogen rechts).
+  l.form(_strichForm((196, 110), (224, 150), 22), _kontur);
+  l.form(_strichForm((224, 150), (198, 196), 22), _kontur);
+  l.form(_strichForm((196, 110), (224, 150), 12), _fenster);
+  l.form(_strichForm((224, 150), (198, 196), 12), _fenster);
+  // Körper (Glas) mit Limonade.
+  l.form((x, y) => _rr(40, 96, 200, 232, 28)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(40, 96, 200, 232, 28)(x, y, 0), _fenster);
+  l.form((x, y) => _rr(46, 140, 194, 226, 22)(x, y, 0), _gelb);
+  // Deckel.
+  l.form((x, y) => _rr(44, 72, 196, 104, 16)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(44, 72, 196, 104, 16)(x, y, 0), _weiss);
+  // Zitrone auf dem Deckel.
+  l.mitKontur(_kr(120, 56, 22), _zitrone);
+  l.form(_kreisForm(112, 48, 6), _weiss);
+  // Ausguss links.
+  l.form(_strichForm((56, 100), (30, 80), 22), _kontur);
+  l.form(_strichForm((56, 100), (30, 80), 13), _fenster);
+  // Glanzstreifen.
+  l.form(_strichForm((64, 150), (64, 210), 8), _glanz);
+  return l.bild;
+}
+
+/// Ein Becher Limonade mit weißem Deckel und rotem Strohhalm – „ein Becher
+/// zum Verkaufen“.
+Float32List _becher() {
+  final l = _Leinwand();
+  // Strohhalm.
+  l.form(_strichForm((158, 16), (130, 104), 18), _kontur);
+  l.form(_strichForm((158, 16), (130, 104), 11), _rot);
+  l.form(_strichForm((150, 38), (142, 60), 11), _weiss);
+  // Becher mit Limonade.
+  l.form((x, y) => _rr(68, 92, 188, 236, 22)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(68, 92, 188, 236, 22)(x, y, 0), _fenster);
+  l.form((x, y) => _rr(74, 124, 182, 230, 18)(x, y, 0), _gelb);
+  // Schaum.
+  l.form((x, y) => _rr(74, 112, 182, 134, 10)(x, y, 0), _weiss);
+  // Deckel.
+  l.form((x, y) => _rr(60, 84, 196, 104, 10)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(60, 84, 196, 104, 10)(x, y, 0), _weiss);
+  // Glanz.
+  l.form(_strichForm((92, 150), (92, 210), 8), _glanz);
+  return l.bild;
+}
+
+/// Ein Kunde: Kopf mit Haaren, Augen und Lächeln, Körper in [kleidung] –
+/// „jemand, der Limonade kaufen möchte“. Vier Varianten mit verschiedenen
+/// Farben unterscheiden die Kunden der Schlange.
+Float32List _kunde(Farbe kleidung, Farbe haar) {
+  final l = _Leinwand();
+  // Körper.
+  l.form((x, y) => _rr(56, 128, 200, 236, 40)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(56, 128, 200, 236, 40)(x, y, 0), kleidung);
+  // Haare (ragen oben heraus), dann das Gesicht.
+  l.mitKontur(_kr(128, 70, 56), haar);
+  l.form(_kreisForm(128, 88, 50), _haut);
+  // Augen.
+  l.form(_kreisForm(110, 84, 7), _kontur);
+  l.form(_kreisForm(146, 84, 7), _kontur);
+  // Lächeln.
+  l.form(_strichForm((110, 104), (120, 112), 6), _kontur);
+  l.form(_strichForm((120, 112), (136, 112), 6), _kontur);
+  l.form(_strichForm((136, 112), (146, 104), 6), _kontur);
+  return l.bild;
+}
+
+/// Ein runder Knopf mit weißem Plus (grün) oder Minus (rot) – „mehr“ / „weniger“.
+Float32List _zeichen(bool plus) {
+  final l = _Leinwand();
+  l.mitKontur(_kr(128, 128, 100), plus ? _erfolg : _rot);
+  l.form(_strichForm((72, 128), (184, 128), 26), _weiss);
+  if (plus) l.form(_strichForm((128, 72), (128, 184), 26), _weiss);
+  return l.bild;
+}
+
+/// Gewinn: dicker grüner Pfeil nach oben mit einer Münze – „mehr Geld als
+/// vorher“.
+Float32List _gewinn() {
+  final l = _Leinwand();
+  for (final farbe in [_kontur, _erfolg]) {
+    final breite = farbe == _kontur ? 48.0 : 36.0;
+    l.form(_strichForm((100, 232), (100, 100), breite), farbe);
+    l.form(_strichForm((36, 112), (100, 40), breite), farbe);
+    l.form(_strichForm((164, 112), (100, 40), breite), farbe);
+  }
+  l.mitKontur(_kr(196, 196, 40), _gelb);
+  l.form(_strichForm((196, 172), (196, 220), 8), _dunkelgelb);
+  l.form(_strichForm((172, 196), (220, 196), 8), _dunkelgelb);
+  return l.bild;
+}
+
+/// Verlust: dicker roter Pfeil nach unten mit einer Münze, die durchgestrichen
+/// ist – „weniger Geld als vorher“.
+Float32List _verlust() {
+  final l = _Leinwand();
+  for (final farbe in [_kontur, _rot]) {
+    final breite = farbe == _kontur ? 48.0 : 36.0;
+    l.form(_strichForm((100, 40), (100, 172), breite), farbe);
+    l.form(_strichForm((36, 160), (100, 232), breite), farbe);
+    l.form(_strichForm((164, 160), (100, 232), breite), farbe);
+  }
+  l.mitKontur(_kr(196, 196, 40), _gelb);
+  l.form(_strichForm((176, 176), (216, 216), 8), _dunkelgelb);
+  l.form(_strichForm((216, 176), (176, 216), 8), _dunkelgelb);
+  return l.bild;
+}
+
+/// Gleichstand: eine Waage mit zwei gleich schweren Münzen – „genauso viel
+/// Geld wie vorher“.
+Float32List _gleichstand() {
+  final l = _Leinwand();
+  // Mast und Fuß.
+  l.form(_strichForm((128, 60), (128, 200), 22), _kontur);
+  l.form(_strichForm((128, 60), (128, 200), 14), _grau);
+  l.form((x, y) => _rr(64, 196, 192, 224, 12)(x, y, 5), _kontur);
+  l.form((x, y) => _rr(64, 196, 192, 224, 12)(x, y, 0), _grauDunkel);
+  // Balken.
+  l.form(_strichForm((40, 64), (216, 64), 20), _kontur);
+  l.form(_strichForm((40, 64), (216, 64), 12), _grau);
+  // Ketten.
+  l.form(_strichForm((52, 70), (52, 120), 8), _kontur);
+  l.form(_strichForm((204, 70), (204, 120), 8), _kontur);
+  // Zwei gleiche Münzen.
+  for (final cx in [52.0, 204.0]) {
+    l.mitKontur(_kr(cx, 160, 44), _gelb);
+    l.form(_strichForm((cx - 22, 160), (cx + 22, 160), 10), _dunkelgelb);
+  }
+  return l.bild;
+}
+
+/// Ein rotes X mit dunkler Kontur – „hat nicht geklappt“ (der Kunde geht ohne
+/// Kauf, weil der Becher ihm zu teuer ist).
+Float32List _xRot() {
+  final l = _Leinwand();
+  for (final farbe in [_kontur, _rot]) {
+    final breite = farbe == _kontur ? 52.0 : 38.0;
+    l.form(_strichForm((48, 48), (208, 208), breite), farbe);
+    l.form(_strichForm((208, 48), (48, 208), breite), farbe);
+  }
+  return l.bild;
+}
+
+/// Ein leerer, gekippter Becher ohne Limonade – „ausverkauft, kein Becher
+/// mehr“.
+Float32List _becherLeer() {
+  final l = _Leinwand();
+  // Strohhalm (ragt seitlich heraus).
+  l.form(_strichForm((170, 70), (214, 44), 18), _kontur);
+  l.form(_strichForm((170, 70), (214, 44), 11), _grau);
+  // Becher (gekippt: über die rundRect-Fläche gedreht – hier als schräg
+  // liegendes rundes Rechteck mit Hilfe einer Drehung der Punkte).
+  double gedreht(double px, double py, double extra) {
+    final dx = px - 128, dy = py - 128;
+    final c = math.cos(0.5), s = math.sin(0.5);
+    final x = 128 + dx * c - dy * s, y = 128 + dx * s + dy * c;
+    return _rundRect(x, y, 60 - extra, 100 - extra, 196 + extra, 176 + extra, 18 + extra);
+  }
+
+  l.form((x, y) => gedreht(x, y, 5), _kontur);
+  l.form((x, y) => gedreht(x, y, 0), _fenster);
+  // Boden (jetzt links oben) als Streifen.
+  l.form(_strichForm((70, 88), (110, 68), 12), _grau);
+  // Glanz.
+  l.form(_strichForm((110, 150), (180, 116), 8), _glanz);
+  // Rotes X darüber.
+  l.form(_strichForm((150, 150), (214, 214), 20), _kontur);
+  l.form(_strichForm((214, 150), (150, 214), 20), _kontur);
+  l.form(_strichForm((150, 150), (214, 214), 12), _rot);
+  l.form(_strichForm((214, 150), (150, 214), 12), _rot);
+  return l.bild;
+}
+
 // ---------- PNG-Encoder (wie tools/gen_welt2_bilder.dart) ----------
 
 final Uint32List _crcTabelle = _crcTabelleBauen();
@@ -470,6 +653,21 @@ void main() {
     'kiste.png': _kiste(),
     // Fleiß-Uhr: die Kachel bis das Spiel kommt (AP11).
     'uhr.png': _uhr(),
+    // Limonadenstand (AP12): Krug und Becher, vier Kunden, Plus/Minus,
+    // Gewinn / Verlust / Gleichstand.
+    'krug.png': _krug(),
+    'becher.png': _becher(),
+    'kunde_1.png': _kunde(_blau, _braun),
+    'kunde_2.png': _kunde(_rosa, _kontur),
+    'kunde_3.png': _kunde(_gruen, _dunkelgelb),
+    'kunde_4.png': _kunde(_lila, _orange),
+    'plus.png': _zeichen(true),
+    'minus.png': _zeichen(false),
+    'gewinn.png': _gewinn(),
+    'verlust.png': _verlust(),
+    'gleichstand.png': _gleichstand(),
+    'x_rot.png': _xRot(),
+    'becher_leer.png': _becherLeer(),
   };
   final ziel = Directory('assets/images')..createSync(recursive: true);
   for (final eintrag in dateien.entries) {
