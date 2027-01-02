@@ -40,7 +40,10 @@ import 'welten_ap5_kit.dart';
 ///   [SechsWeltenAp10Schritte.falscheKisteTippen]: der Fehlversuch mit dem
 ///   Wackler; [SechsWeltenAp10Schritte.richtigeKisteTippen].
 /// - [SechsWeltenAp10Schritte.uhrAblaufenLassen]: die Uhr läuft ab – Kosmo
-///   bietet „Nochmal“ an; [SechsWeltenAp10Schritte.nochmalTippen].
+///   bietet „Nochmal“ an; [SechsWeltenAp10Schritte.nochmalTippen];
+///   [SechsWeltenAp10Schritte.pruefeLohnImTopf]: jeder Lohn bleibt im Topf,
+///   auch nach abgebrochenen Jobs (viel Lohn), zählbar und am rechten Rand die
+///   Fortschritts-Spalte.
 /// - [SechsWeltenAp10Schritte.pruefeJobsOhneLesen]: keine Tastatur, jeder
 ///   Knopf trägt ein Bild, die Jobs sind Bilder, der Lohn sind Münzen, der
 ///   Fortschritt nur Sterne; kein Rechenausdruck.
@@ -479,6 +482,66 @@ extension SechsWeltenAp10Schritte on Ap5Lauf {
         reason:
             '$wo: Ab Stufe 3 steht die Ziffer „${MuenzReihe.kurz(cent)}“ neben '
             'den Münzen (gelesen: ${lohnZiffer()}).',
+      );
+    }
+  }
+
+  /// Prüft, dass der Lohn im Topf bleibt, egal wie viel darin liegt (jeder
+  /// abgebrochene Job lässt seinen Lohn stehen): Jedes Stück liegt
+  /// vollständig im Topf (`jobs_lohntopf`), ist auf dem Bildschirm und mindestens
+  /// [mindestens] dp hoch und breit – zählbar, nicht zusammengequetscht; die
+  /// Fortschritts-Spalte (Balken und Sternchen) steht weiter am rechten Rand
+  /// des Topfes, ohne von der Münz-Reihe verdrängt zu werden.
+  void pruefeLohnImTopf({required double mindestens, required String wo}) {
+    final topf = tester.getRect(find.byKey(const Key('jobs_lohntopf')));
+    final bildschirm = Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    final stuecke = lohnStuecke();
+    expect(stuecke, isNotEmpty, reason: '$wo: Es liegt Lohn im Topf.');
+    for (var i = 0; i < stuecke.length; i++) {
+      final stueck = find.descendant(
+        of: find.byKey(const Key('jobs_lohn')),
+        matching: find.byKey(Key('muenz_$i')),
+      );
+      expect(stueck, findsOneWidget, reason: '$wo: Stück $i steht da.');
+      final rect = tester.getRect(stueck);
+      expect(
+        topf.contains(rect.topLeft) && topf.contains(rect.bottomRight),
+        isTrue,
+        reason: '$wo: Stück $i liegt vollständig im Topf ($rect in $topf).',
+      );
+      expect(
+        bildschirm.contains(rect.topLeft) && bildschirm.contains(rect.bottomRight),
+        isTrue,
+        reason: '$wo: Stück $i liegt auf dem Bildschirm ($rect).',
+      );
+      expect(
+        rect.height,
+        greaterThanOrEqualTo(mindestens),
+        reason: '$wo: Stück $i ist nur ${rect.height} dp hoch – zählbar ab $mindestens dp.',
+      );
+      expect(
+        rect.width,
+        greaterThanOrEqualTo(mindestens),
+        reason: '$wo: Stück $i ist nur ${rect.width} dp breit – zählbar ab $mindestens dp.',
+      );
+    }
+    final spalte = tester.getRect(find.byKey(const Key('jobs_einheiten')));
+    expect(
+      topf.contains(spalte.topLeft) && topf.contains(spalte.bottomRight),
+      isTrue,
+      reason: '$wo: Der Fortschritts-Balken liegt vollständig im Topf ($spalte in $topf).',
+    );
+    for (var i = 0; i < einheitenSternchen(); i++) {
+      final stern = tester.getRect(find.byKey(Key('jobs_einheit_stern_$i')));
+      expect(
+        topf.contains(stern.topLeft) && topf.contains(stern.bottomRight),
+        isTrue,
+        reason: '$wo: Das Sternchen $i liegt vollständig im Topf ($stern in $topf).',
+      );
+      expect(
+        stern.width,
+        greaterThanOrEqualTo(20),
+        reason: '$wo: Das Sternchen $i ist nicht zusammengequetscht ($stern).',
       );
     }
   }

@@ -815,6 +815,182 @@ void main() {
   }
 
   // -------------------------------------------------------------------------
+  // AK3/AK4/AK5: Zeitdruck nach Alter mit seiner Folge – die Uhr läuft ab.
+  //          Ein Kind von 9 Jahren (50 s je Job, Tabelle 1) putzt im
+  //          Roboter-Job einen Fleck und trödelt: Kosmo sagt ohne Vorwurf, dass
+  //          die Zeit um ist, „Nochmal“ trägt ein Symbol, der Lohn bleibt, der
+  //          Job steht wieder zur Wahl; das Kind spielt die Runde zu Ende –
+  //          13 € als dreizehn 1-€-Stücke im Topf, bei jedem Schritt vollständig
+  //          im Topf und zählbar; ein Fehler (die Uhr) → 2 Sterne. In jeder
+  //          Phase sind alle Touch-Ziele ≥ 48 dp, treffbar, nichts überlappt.
+  // -------------------------------------------------------------------------
+
+  testWidgets(
+    'AK3/AK4/AK5: Kind (9 Jahre) auf dem Fire HD 10 in „Jobs“: nach „Los!“ Blumen gießen (vier Knospen, Uhr 50) → 4 €; Roboter putzen: ein Fleck → 5 €, dann trödelt das Kind – die Uhr läuft ab: Kosmo sagt „Die Zeit ist um! …“ ohne Vorwurf (gesprochen wie in der Blase), der „Nochmal“-Knopf steht mit Symbol, die Uhr ist weg, die Szene bleibt stehen, kein Fleck lässt sich antippen, der Lohn bleibt 5 €, keine Belohnung; „Nochmal“ → die Job-Wahl (Blumen mit Haken, nicht mehr wählbar; Roboter und Pakete wählbar), der Lohn bleibt, keine Uhr, Kosmo ruft zur Wahl; der Roboter-Job neu (Uhr 50, vier Flecke → 9 €, Kosmo nennt den Lohn), Pakete sortieren (vier Pakete → 13 €) → Belohnung „Alle Jobs geschafft!“ mit 2 Sternen (ein Fehler: die Uhr); die 13 1-€-Stücke liegen bei jedem Schritt vollständig im Topf und bleiben zählbar, der Fortschritts-Balken bleibt am rechten Rand; „Weiter“ → die Jobs-Kachel trägt Häkchen und 2 Sterne, das HUD zählt sie, die Datei hält den Ort; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; keine Tastatur, jeder Knopf trägt ein Bild, kein Rechenausdruck; komplett offline',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      final stufe = jobsWerteJeStufe[1];
+      final lauf = await jobsFuerKind(tester, waechter, stufe.alter);
+      final wo = 'Jobs, 9 Jahre, Uhr läuft ab';
+      const stueckMindestens = 24.0;
+      final hudSterneDavor = lauf.hauptdateiLesen()!['sterne'] as int;
+
+      // 1. Intro, „Los!“, Blumen gießen → 4 €.
+      pruefeIntro(lauf, stufe, wo: wo);
+      lauf.pruefeJobsLayout('$wo (Intro)');
+      await lauf.losTippen(wo: wo);
+      lauf.pruefeJobsLayout('$wo (Wahl)');
+      await lauf.jobWaehlen(stufe, 'blumen', wo: wo);
+      await lauf.einheitenDurchspielen(stufe, lohnDanach: 400, wo: '$wo (Blumen)');
+      await lauf.pruefeJobGeschafft(0, lohnCent: 400, letzter: false, wo: '$wo (Blumen)');
+      lauf.pruefeJobsLayout('$wo (Wahl nach Blumen)');
+
+      // 2. Roboter putzen: ein Fleck → 5 €, dann trödelt das Kind.
+      await lauf.jobWaehlen(stufe, 'roboter', wo: wo);
+      lauf.pruefeJobSzene(stufe, 'roboter', wo: wo);
+      await lauf.einheitTippen(stufe, 0, lohnDanach: 500, jobFertig: false, wo: '$wo, Fleck 1');
+      lauf.pruefeLohnImTopf(mindestens: stueckMindestens, wo: '$wo (5 € im Topf)');
+
+      // 3. Die Uhr läuft ab: Kosmo sagt es, „Nochmal“ steht da, der Lohn
+      //    bleibt, nichts lässt sich mehr antippen.
+      final zuvorZeitUm = lauf.gesprochen.length;
+      await lauf.uhrAblaufenLassen(stufe, wo: wo);
+      expect(
+        lauf.gesprochen.length,
+        zuvorZeitUm + 1,
+        reason: '$wo: Kosmo sagt genau einen Satz zur abgelaufenen Uhr.',
+      );
+      expect(
+        lauf.zuletztGesprochen(),
+        KosmoTexte.jobsZeitUm,
+        reason: '$wo: Kosmo sagt den Satz zur abgelaufenen Uhr.',
+      );
+      expect(
+        lauf.sprache.hatGesprochen(KosmoTexte.jobsZeitUm),
+        isTrue,
+        reason: '$wo: Der Satz ist an die Sprachausgabe gegangen.',
+      );
+      expect(
+        lauf.symboleAuf('jobs_nochmal'),
+        {'nochmal'},
+        reason: '$wo: „Nochmal“ trägt das Kreispfeil-Symbol – ohne Lesen erkennbar.',
+      );
+      expect(
+        lauf.einheitenErledigt(),
+        1,
+        reason: '$wo: Die unterbrochene Szene steht unverändert – das Kind sieht, '
+            'wie weit es kam (ein Haken von ${stufe.einheiten}).',
+      );
+      expect(
+        lauf.lohnCent(),
+        500,
+        reason: '$wo: Der Lohn für den geputzten Fleck bleibt im Topf.',
+      );
+      lauf.pruefeJobsOhneLesen(stufe: stufe, wo: '$wo (Zeit um)');
+      lauf.pruefeLohnImTopf(mindestens: stueckMindestens, wo: '$wo (Zeit um, 5 € im Topf)');
+      lauf.pruefeJobsLayout('$wo (Zeit um)');
+      await lauf.bilderAufloesen();
+      await lauf.fotografieren('ap10-0-7-jobs-zeit-abgelaufen-nochmal');
+
+      // 4. „Nochmal“ → die Job-Wahl mit dem Lohn.
+      await lauf.nochmalTippen(wo: wo);
+      expect(lauf.lohnCent(), 500, reason: '$wo: Die 5 € bleiben im Topf.');
+      lauf.pruefeJobsOhneLesen(stufe: stufe, wo: '$wo (Nochmal: Wahl)');
+      lauf.pruefeLohnImTopf(mindestens: stueckMindestens, wo: '$wo (Nochmal: Wahl)');
+      lauf.pruefeJobsLayout('$wo (Nochmal: Wahl)');
+
+      // 5. Der Roboter-Job neu: Uhr 50, vier Flecke → 9 €.
+      final woRoboter = '$wo (Roboter nochmal)';
+      await lauf.jobWaehlen(stufe, 'roboter', wo: woRoboter);
+      lauf.pruefeJobSzene(stufe, 'roboter', wo: woRoboter);
+      expect(
+        lauf.einheitenErledigt(),
+        0,
+        reason: '$woRoboter: Der Job startet neu – alle ${stufe.einheiten} Flecke sind wieder da, '
+            'kein Haken im Topf.',
+      );
+      expect(
+        lauf.lohnCent(),
+        500,
+        reason: '$woRoboter: Der Lohn vom ersten Versuch bleibt im Topf.',
+      );
+      lauf.pruefeJobsLayout('$woRoboter');
+      for (var i = 0; i < stufe.einheiten; i++) {
+        await lauf.einheitTippen(
+          stufe,
+          i,
+          lohnDanach: 500 + 100 * (i + 1),
+          jobFertig: i == stufe.einheiten - 1,
+          wo: '$woRoboter, Fleck ${i + 1}',
+        );
+        lauf.pruefeLohnImTopf(
+          mindestens: stueckMindestens,
+          wo: '$woRoboter, Fleck ${i + 1}',
+        );
+        lauf.pruefeJobsLayout('$woRoboter, Fleck ${i + 1}');
+      }
+      await lauf.pruefeJobGeschafft(1, lohnCent: 900, letzter: false, wo: woRoboter);
+      lauf.pruefeLohn(stufe, 900, wo: '$wo (nach dem Roboter nochmal)');
+      lauf.pruefeJobsLayout('$wo (Wahl nach dem Roboter nochmal)');
+
+      // 6. Pakete sortieren: vier Pakete → 13 €.
+      final woPakete = '$wo (Pakete)';
+      await lauf.jobWaehlen(stufe, 'pakete', wo: wo);
+      lauf.pruefeJobSzene(stufe, 'pakete', wo: woPakete);
+      lauf.pruefeJobsLayout(woPakete);
+      for (var i = 0; i < stufe.einheiten; i++) {
+        await lauf.richtigeKisteTippen(
+          stufe,
+          lohnDanach: 900 + 100 * (i + 1),
+          jobFertig: i == stufe.einheiten - 1,
+          wo: '$woPakete, Paket ${i + 1}',
+        );
+        lauf.pruefeLohnImTopf(
+          mindestens: stueckMindestens,
+          wo: '$woPakete, Paket ${i + 1}',
+        );
+        if (i < stufe.einheiten - 1) {
+          lauf.pruefeJobSzene(stufe, 'pakete', wo: '$woPakete, Paket ${i + 2}');
+          lauf.pruefeJobsLayout('$woPakete, Paket ${i + 2}');
+        }
+      }
+      expect(
+        lauf.lohnStuecke(),
+        hasLength(13),
+        reason: '$wo: Mit 9 Jahren liegen 13 € als dreizehn 1-€-Stücke im Topf (gelesen: '
+            '${lauf.lohnStuecke()}).',
+      );
+      await lauf.pruefeJobGeschafft(2, lohnCent: 1300, letzter: true, wo: woPakete);
+      lauf.pruefeLohn(stufe, 1300, wo: '$wo (nach Paketen)');
+      lauf.pruefeBelohnung(sterneFuerFehler(1), wo: wo);
+      expect(
+        lauf.zuletztGesprochen(),
+        KosmoTexte.jobsFertig,
+        reason: '$wo: Kosmo jubelt über die drei Jobs.',
+      );
+      lauf.pruefeJobsOhneLesen(stufe: stufe, wo: '$wo (Belohnung)');
+      lauf.pruefeLohnImTopf(mindestens: stueckMindestens, wo: '$wo (Belohnung, 13 € im Topf)');
+      lauf.pruefeJobsLayout('$wo (Belohnung)', bereich: find.byKey(const Key('belohnung')));
+      await lauf.warteAufDatei(
+        (d) =>
+            lauf.dateiJobs()?['geschafft'] == true &&
+            lauf.dateiJobs()?['sterne'] == sterneFuerFehler(1),
+        'Der geschaffte Fortschritt von Jobs (Uhr einmal abgelaufen → 2 Sterne)',
+      );
+
+      // 7. „Weiter“ → Kachel mit Häkchen und 2 Sternen.
+      await weiterZurKachel(
+        lauf,
+        sterne: sterneFuerFehler(1),
+        hudSterneDavor: hudSterneDavor,
+        wo: wo,
+      );
+      waechter.pruefen();
+      expect(lauf.netz.versuche, 0, reason: 'Alles läuft komplett offline.');
+    },
+  );
+
+  // -------------------------------------------------------------------------
   // AK5: Auf dem Lenovo Tab M10 Plus (1920×1200 dp) derselbe Ablauf mit
   // Fehlversuch – in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar,
   // nichts überlappt.
