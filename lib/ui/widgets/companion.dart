@@ -8,6 +8,7 @@ import '../../core/rakete/raketenteil.dart';
 import '../../core/services/service_scope.dart';
 import '../../core/services/speech.dart';
 import '../../core/spiele/welt5_schwierigkeit.dart';
+import '../../core/spiele/welt6_schwierigkeit.dart';
 import '../../core/welten/welt_id.dart';
 import '../../core/welten/welt_katalog.dart';
 import '../theme.dart';
@@ -292,8 +293,7 @@ class KosmoTexte {
   /// nicht reicht ([einkaufswagenZuTeuer]).
   static const String einkaufswagenAnleitung =
       'Willkommen im Laden! Kauf erst das auf dem Zettel und pass auf dein Geld auf!';
-  static const String einkaufswagenRein =
-      'Gut! Das steht auf dem Zettel.';
+  static const String einkaufswagenRein = 'Gut! Das steht auf dem Zettel.';
   static const String einkaufswagenWunsch =
       'Das ist ein Wunsch – das steht nicht auf dem Zettel.';
   static const String einkaufswagenZuTeuer =
@@ -402,8 +402,7 @@ class KosmoTexte {
   /// Satz. Den Lohn nennt Kosmo mit Zahl ([jobsJobGeschafft]).
   static const String jobsAnleitung =
       'Willkommen auf dem Fleißstern! Such dir einen Job aus – jede Arbeit bringt Lohn!';
-  static const String jobsWaehlen =
-      'Welchen Job machst du? Tippe ein Bild an!';
+  static const String jobsWaehlen = 'Welchen Job machst du? Tippe ein Bild an!';
   static const String jobsBlumenAnleitung =
       'Gieße alle Blumen! Tippe jede Blume an, bevor die Zeit um ist!';
   static const String jobsRoboterAnleitung =
@@ -434,8 +433,7 @@ class KosmoTexte {
   /// die vier Zeilen der Seitenpalte auf dem Fire HD 10, ohne Vorwurf.
   static const String uhrAnleitung =
       'Mehr Arbeit bringt mehr Lohn! Tippe eine Aufgabe an – aber die Uhr läuft weiter!';
-  static const String uhrLos =
-      'Die Uhr läuft! Tippe eine Aufgabe an!';
+  static const String uhrLos = 'Die Uhr läuft! Tippe eine Aufgabe an!';
   static const String uhrFertig =
       'Juhu! Alle Aufgaben geschafft! Mehr Arbeit, mehr Lohn – und noch Zeit übrig!';
   static const String uhrZeitUm =
@@ -485,6 +483,35 @@ class KosmoTexte {
       'Diesmal ${LimonadenRegeln.geldWorte(verlustCent)} Verlust: Die Krüge haben mehr gekostet als die Kunden bezahlt haben.';
   static const String limonadeNochmal =
       'Versuch es nochmal! Kauf weniger Krüge oder wähle einen anderen Preis!';
+
+  /// Bäumchen-Bank auf der Zinsinsel (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP13): Kosmo erklärt den Ort (Vorlage des Konzept-
+  /// Entwurfs: „Leg dein Geld an. Mit der Zeit wächst es!“), meldet das
+  /// angelegte Geld ([bankGeldAngelegt]), jeden vergangenen Tag
+  /// ([bankTagVergegangen]), die reifen Früchte als Zinsen
+  /// ([bankFruechteReif]), ein zu frühes Ernten ([bankZuFrueh]) und die
+  /// Ernte ([bankFertig]). Jeder Satz kurz genug für die vier Zeilen der
+  /// Seitenpalte auf dem Fire HD 10, ohne Vorwurf; Beträge nennt Kosmo in
+  /// Worten ([BankRegeln.geldWorte]).
+  static const String bankAnleitung =
+      'Leg dein Geld in die Erde! Lass dann Tage vergehen – dein Geld wächst!';
+  static String bankMuenzeGelegt(int angelegtCent, int restStuecke) =>
+      'Schon ${BankRegeln.geldWorte(angelegtCent)} in der Erde! '
+      '${restStuecke == 1 ? 'Noch ein Stück' : 'Noch $restStuecke Stück'}.';
+  static String bankGeldAngelegt(int angelegtCent) =>
+      '${BankRegeln.geldWorte(angelegtCent)} liegen in der Erde. Tippe die Sonne, dann vergeht ein Tag!';
+  static String bankTagVergegangen(int tag, int restTage) =>
+      'Tag $tag: Das Bäumchen wächst! '
+      '${restTage == 1 ? 'Noch ein Tag' : 'Noch $restTage Tage'} bis die Früchte reif sind.';
+  static String bankFruechteReif(int zinsenCent) =>
+      'Schau, Früchte! Das sind deine Zinsen: ${BankRegeln.geldWorte(zinsenCent)} dazu. Ernte sie!';
+  static const String bankZuFrueh =
+      'Noch nicht! Das Geld braucht Zeit zum Wachsen. Lass erst die Tage vergehen!';
+  static String bankFertig(int zinsenCent, int gewachsenCent) =>
+      'Juhu! Du hast ${BankRegeln.geldWorte(zinsenCent)} Zinsen geerntet: Jetzt sind es ${BankRegeln.geldWorte(gewachsenCent)}!';
+  static const String bankNochmal =
+      'Alles auf Anfang! Leg dein Geld wieder in die Erde!';
+
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.

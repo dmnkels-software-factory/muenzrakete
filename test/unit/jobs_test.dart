@@ -348,8 +348,11 @@ void main() {
       expect(limo!.nochZu, isFalse, reason: 'Der Limonadenstand ist seit AP12 spielbar.');
 
       expect(fleissSternOrte.map((o) => o.id), ['jobs', 'fleissUhr', 'limonadenstand']);
+      expect(fleissSternOrte.where((o) => o.nochZu), isEmpty,
+          reason: 'Alle Orte des Fleißsterns sind spielbar.');
       expect(placeRegistry.weltenOrte.where((o) => o.nochZu).map((o) => o.id),
-          isEmpty, reason: 'Alle Orte des Fleißsterns sind spielbar.');
+          unorderedEquals(['leihen', 'sparenOderLeihen']),
+          reason: 'Nur die zwei noch nicht gebauten Orte der Zinsinsel (AP14/AP15) sind noch zu.');
     });
   });
 }

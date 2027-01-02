@@ -1585,6 +1585,22 @@ android/                        Android-App: minSdk 28, eigenes Icon (Adaptive
                                 app/build.gradle.kts signiert den release-Typ
                                 nicht (kein Schlüssel im Build – die Factory
                                 signiert die APK erst beim Ausliefern)
+    screens/places/zinsinsel/   Orte der Zinsinsel (Welt 6, Issue „Sechs
+                                neue Welten“, AP13): `zinsinsel_orte.dart`
+                                meldet `BaeumchenBankOrt` (offen, Piktogramm
+                                Bäumchen mit Früchten plus Münze; öffnet
+                                `baeumchen_bank_screen.dart`: Geldbeutel mit
+                                tippbaren Stücken, Bäumchen in vier
+                                Wachstumsstufen auf der Erde mit dem
+                                angelegten Geld als Münz-Reihe, Zins-Karte,
+                                Sonnen-Knopf „Nächster Tag“ und „Ernten“),
+                                `LeihenOrt` und `SparenOderLeihenOrt` (noch
+                                zu, Schloss; AP14/AP15). Werte je Altersstufe
+                                in `core/spiele/welt6_schwierigkeit.dart`
+                                (5/10/20 € anlegen, 3/4/5 Tage, 1/2/4 €
+                                Zinsen; dazu Leih- und Spar-oder-Leih-Werte),
+                                Logik in `core/spiele/baeumchen_bank_logik.dart`,
+                                Bilder aus `tools/gen_welt6_bilder.dart`.
     screens/places/fleissstern/  Orte des Fleißsterns (Welt 5, Issue „Sechs
                                 neue Welten“, AP10): `fleissstern_orte.dart`
                                 meldet die drei Orte in Katalog-Reihenfolge –
@@ -2864,6 +2880,20 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP13 – Zinsinsel betreten und Bäumchen-Bank** (Issue „Sechs neue Welten
+  mit 18 Minispielen“): Die Zinsinsel ist nach dem Fleißstern betretbar und
+  zeigt drei Orte (Kosmo stellt sie per `weltIntroZinsinsel` vor). Die
+  Bäumchen-Bank ist spielbar: Münzen aus dem Beutel in die Erde tippen, mit
+  dem Sonnen-Knopf Tage vergehen lassen (das Bäumchen wächst in vier
+  Stufen), nach der Spardauer Früchte als Zinsen ernten; zu frühes Ernten
+  erklärt Kosmo und kostet Sterne. Betrag, Spardauer und Zinsen je
+  Altersstufe nach Tabelle 1 (5/10/20 €, 3/4/5 Tage, 1/2/4 €); Leihen und
+  Sparen-oder-Leihen sind noch zu (AP14/AP15). Tests:
+  `test/unit/welt6_schwierigkeit_test.dart`,
+  `test/unit/baeumchen_bank_test.dart`,
+  `test/ui/baeumchen_bank_ui_test.dart` (25 Tests grün; der volle Prüflauf
+  `flutter test --exclude-tags langsam` wurde in diesem Lauf nicht
+  ausgeführt).
 - **AP12 – Limonadenstand: Ziffern ab Stufe 3 in 40 sp** (Issue „Sechs neue
   Welten mit 18 Minispielen“; Review zu PR #51, Foto ap12-0-7): Die Ziffern
   der Münz-Reihen im Limonadenstand standen in 20 sp (`AppText.karte`),
