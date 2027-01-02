@@ -1030,15 +1030,23 @@ lib/
                                 Sternen nach Fehlversuchen), „Nochmal“; Werte
                                 in `AngebotsDetektivWerte` (welt4_schwierigkeit)
     spiele/welt5_schwierigkeit.dart
-                                Schwierigkeit der Jobs auf dem Fleißstern
-                                (Welt 5, Issue „Sechs neue Welten“, AP10) nach
-                                Alter: `JobsWerte` (Zeitlimit je Job, Einheiten
-                                je Job, Lohn je Einheit in Cent, Zahl der
-                                Kisten beim Pakete sortieren) und
-                                `JobsRegeln.werte` – Tabelle 1, Spalten 1–3
-                                über `tabelle_stufe.dart`: 60 / 50 / 45 s,
+                                Schwierigkeit der Spiele auf dem Fleißstern
+                                (Welt 5, Issue „Sechs neue Welten“, AP10–
+                                AP12) nach Alter: `JobsWerte` (Zeitlimit je
+                                Job, Einheiten je Job, Lohn je Einheit in
+                                Cent, Zahl der Kisten beim Pakete sortieren)
+                                und `JobsRegeln.werte` – Tabelle 1, Spalten
+                                1–3 über `tabelle_stufe.dart`: 60 / 50 / 45 s,
                                 3 / 4 / 5 Einheiten, 1 / 1 / 2 € je Einheit,
-                                2 / 3 / 3 Kisten
+                                2 / 3 / 3 Kisten; `UhrWerte` und `UhrRegeln`
+                                (AP11: 90 / 80 / 70 s, 3 / 4 / 5 Aufgaben,
+                                Lohn 3 / 4 / 6 €); `LimonadenWerte` und
+                                `LimonadenRegeln` (AP12: 5 / 8 / 10 € Start,
+                                Krug 1 / 2 / 2 €, vier Becher je Krug, Becher
+                                1–2 € / 1–3 € / 0,50–3 € in 1-€- bzw.
+                                50-ct-Schritten, 4 / 5 / 6 Kunden mit 1–2 € /
+                                1–3 € / 0,50–3 € dabei; Sterne nach Ergebnis:
+                                Gewinn 3, Gleichstand 2, Verlust 0)
     spiele/jobs_logik.dart      Zustand und Regeln von „Jobs“ (AP10):
                                 `JobArt` (blumen, roboter, pakete),
                                 `JobsZustand` (ChangeNotifier; Phasen intro,
@@ -1069,6 +1077,22 @@ lib/
                                 (`UhrWerte`, `UhrRegeln`: 90 / 80 / 70 s,
                                 3 / 4 / 5 Aufgaben, 3 / 4 / 6 €) stehen in
                                 `welt5_schwierigkeit.dart`
+    spiele/limonadenstand_logik.dart
+                                Zustand und Regeln des Limonadenstands
+                                (AP12): `LimonadenPhase` (intro, einkaufen,
+                                preis, verkaufen, geschafft, nochmal),
+                                `KundenAusgang` (kauft, zuTeuer, ausverkauft),
+                                `Kunde` (Geld und Bild), `LimonadenZustand`
+                                (ChangeNotifier): Krüge plus/minus in den
+                                Grenzen des Startkapitals, Becherpreis in der
+                                Spanne der Stufe, Kunden einer nach dem
+                                anderen bedienen (`kundeBedienen`: kauft, wenn
+                                Geld reicht und ein Becher voll ist), Gewinn
+                                = Einnahmen minus Ausgaben (`gewinnCent`;
+                                Verlust → Phase nochmal mit derselben
+                                Schlange, `neu` nach der Feier mit neuer);
+                                die Schlange zieht der injizierte Random, die
+                                Logik hat keinen Timer
   ui/
     theme.dart                  Zentrales Design-System (UI-Überholung): Tokens
                                 (AppColors, AppSpacing, AppRadius, AppShadows,
@@ -1570,8 +1594,23 @@ android/                        Android-App: minSdk 28, eigenes Icon (Adaptive
                                 `fleiss_uhr_screen.dart`: Aufgabenkarten mit
                                 2-s-Ring, Topf mit Münz-Reihe links, Uhr als
                                 Kreisbogen rechts, Ticken und Glocke, „Los!“ /
-                                „Nochmal“) und `LimonadenstandNochZuOrt`
-                                (AP12, Schloss, Saft-Glas); `jobs_screen.dart`
+                                „Nochmal“) und `LimonadenstandOrt` (AP12,
+                                offen, Piktogramm Krug und Becher; öffnet
+                                `limonadenstand_screen.dart`: Geld-Karte mit
+                                Restgeld und Kasse, Krug-Karte mit Plus/Minus,
+                                Becher-Vorrat, Kunden-Reihe; „Los!“ →
+                                Einkauf → „Preis festlegen“ (zahlende Kunden
+                                leuchten) → „Verkaufen!“ (Kunden der Reihe
+                                nach antippen: Haken, rotes X, leerer Becher);
+                                Ergebnis-Karte mit Gewinn, Gleichstand oder
+                                Verlust als Bild plus Münz-Reihe, „Nochmal“
+                                nach einem Verlust mit derselben Schlange;
+                                Ziffern ab Stufe 3 in 40 sp `AppText.zahl` –
+                                Becherpreis und Gewinn-Betrag mit der Ziffer
+                                unter den Münzen, beim Kunden die Ziffer unter
+                                seinen Münzen, allein auf die Kartenbreite
+                                verkleinert);
+                                `jobs_screen.dart`
                                 baut den Screen `ort_screen_jobs`: Intro mit
                                 „Los!“ → Wahl aus drei Kacheln → Blumen gießen
                                 (Knospen blühen nach Tipp), Roboter putzen
@@ -1713,16 +1752,20 @@ tools/gen_welt4_bilder.dart     Zeichnet die kleinen Grafiken der Welt 4
                                 committet, nicht Teil des Builds
 tools/gen_welt5_bilder.dart     Zeichnet die kleinen Grafiken der Welt 5
                                 (Fleißstern, Issue „Sechs neue Welten“,
-                                AP10) als 256-px-PNG nach assets/images/:
+                                AP10/AP12) als 256-px-PNG nach assets/images/:
                                 `giesskanne.png`, `blume.png` (Blumen gießen),
                                 `roboter.png`, `fleck.png`, `schwamm.png`
                                 (Roboter putzen), `paket.png`, `kiste.png`
                                 (Pakete sortieren; Farbpunkte aus den
                                 Bereichsfarben der App), `uhr.png` (Kachel
-                                „Fleiß-Uhr“ bis AP11); gleicher PNG-Encoder
-                                wie gen_welt4_bilder.dart; Aufruf `dart run
-                                tools/gen_welt5_bilder.dart`, Ergebnis wird
-                                committet, nicht Teil des Builds
+                                „Fleiß-Uhr“); für den Limonadenstand `krug.png`,
+                                `becher.png`, `becher_leer.png`,
+                                `kunde_1.png` … `kunde_4.png`, `plus.png`,
+                                `minus.png`, `gewinn.png`, `verlust.png`,
+                                `gleichstand.png`, `x_rot.png`; gleicher
+                                PNG-Encoder wie gen_welt4_bilder.dart; Aufruf
+                                `dart run tools/gen_welt5_bilder.dart`,
+                                Ergebnis wird committet, nicht Teil des Builds
 tools/android_sdk_setup.dart    Bootstrapped das Android-SDK auf dem
                                 Build-Runner (Download + Entpacken + Lizenzen;
                                 exponiert aapt2 am Standardpfad der
@@ -1907,7 +1950,29 @@ test/unit/jobs_test.dart        Jobs auf dem Fleißstern (Issue „Sechs neue
                                 bleibendem Lohn, neu mit leerem Topf, Stufe 3
                                 mit fünf Einheiten und drei Kisten, Farbpunkte
                                 nur aus dem Seed), Orte des Fleißsterns in
-                                Katalog und Registry (nur „Jobs“ offen)
+                                Katalog und Registry (seit AP12 alle drei
+                                offen)
+test/unit/fleiss_uhr_test.dart  Fleiß-Uhr auf dem Fleißstern (Issue „Sechs
+                                neue Welten“, AP11; 31 Tests): Tabelle-1-Werte
+                                (90/80/70 s, 3/4/5 Aufgaben, 3/4/6 €),
+                                Viertel-Marken, Sterne nach der übrig
+                                behaltenen Zeit, Logik über Runden, Zeitablauf
+                                und Nochmal, Ort in der Registry, Baustein
+                                `UhrAnzeige`
+test/unit/limonadenstand_test.dart  Limonadenstand auf dem Fleißstern
+                                (Issue „Sechs neue Welten“, AP12; 20 Tests):
+                                Werte je Altersstufe gegen Tabelle 1, Spalten
+                                1–3 (5/8/10 € Start, Krug 1/2/2 €, Becher
+                                1–2 / 1–3 / 0,50–3 €, 4/5/6 Kunden, 1-€-
+                                Schritte bis Stufe 2, 50 ct ab Stufe 3), Sterne
+                                nach Ergebnis und Beträge in Worten, Logik
+                                (Intro, Krüge plus/minus in den Grenzen des
+                                Startkapitals, Preis in der Spanne, alle
+                                Kunden kaufen → Gewinn, zu teuer, ausverkauft,
+                                Verlust → Nochmal mit derselben Schlange,
+                                Gleichstand mit zwei Sternen, neu mit neuer
+                                Schlange, jede Änderung meldet genau einmal),
+                                Ort in Katalog und Registry
 test/ui/sparschwein_rennen_ui_test.dart  Sparschwein-Rennen (Issue „Sechs
                                 neue Welten“, AP2; Rolle Entwicklung): Ablauf
                                 auf 1280×800 und 1920×1200 – Intro, „Los!“,
@@ -2262,8 +2327,9 @@ test/ui/jobs_ui_test.dart       Jobs auf dem Fleißstern (Issue „Sechs neue
                                 auf 1280×800 und 1920×1200 der Fleißstern nach
                                 dem Schnäppchen-Stern – Kosmo-Intro per
                                 Sprach-Fake, drei Kacheln mit verschiedenen
-                                Bildern (Jobs offen, Fleiß-Uhr und Limonadenstand
-                                mit Schloss, „noch zu“ beim Antippen); mit
+                                Bildern (Jobs, Fleiß-Uhr und Limonadenstand
+                                seit AP11/AP12 ohne Schloss; Tippen auf den
+                                Limonadenstand öffnet sein Spiel); mit
                                 7 Jahren durch alle drei Jobs (Wahl, Blumen
                                 blühen, Flecken weg, falsche Kiste wackelt mit
                                 Kosmo-Erklärung, richtige Kiste) bis zur
@@ -2282,6 +2348,51 @@ test/ui/jobs_ui_test.dart       Jobs auf dem Fleißstern (Issue „Sechs neue
                                 mit Koralle-Symbol, Belohnung weiß auf Lila – in
                                 jeder Phase Touch-Ziele ≥ 48 dp, keine
                                 Überlappungen, Kosmos Sätze passen in die Blase
+test/ui/fleiss_uhr_ui_test.dart Fleiß-Uhr auf dem Fleißstern (Issue „Sechs
+                                neue Welten“, AP11; Rolle Entwicklung; 4
+                                Abläufe): mit 7 Jahren auf 1280×800 und
+                                1920×1200 durch die Runde („Los!“ startet die
+                                Uhr 90 s, jede Aufgabe mit Ring, Haken und Lohn
+                                im Topf, drei Aufgaben → Belohnung „Alle
+                                Aufgaben geschafft!“ mit drei Sternen, „Weiter“
+                                zum Fleißstern mit Häkchen, Zinsinsel gesperrt);
+                                mit 9 Jahren vier Aufgaben, 80 s, Ticken bei 20
+                                und 40 s, volle Uhr während einer Arbeit
+                                („Nochmal“, Lohn bleibt), zweite Runde mit
+                                weniger Sternen; mit 10 Jahren fünf Aufgaben,
+                                70 s, Ziffern, letzte Aufgabe 2 €; in jeder
+                                Phase Touch-Ziele ≥ 48 dp, keine Überlappungen,
+                                Kosmos Sätze passen in die Blase
+test/ui/limonadenstand_ui_test.dart  Limonadenstand auf dem Fleißstern (Issue
+                                „Sechs neue Welten“, AP12; Rolle Entwicklung;
+                                6 Abläufe): mit 7 Jahren auf 1280×800 und
+                                1920×1200 durch die Runde – Kachel ohne
+                                Schloss, Kosmo-Anleitung, „Los!“, Plus/Minus
+                                bis fünf Krügen (Restgeld zählt mit, 20
+                                Becher), „Preis festlegen“ (1 € / 2 €, nur die
+                                zahlenden Kunden leuchten), „Verkaufen!“ (nur
+                                der Kunde an der Reihe ist antippbar, Tipphand,
+                                Haken, Kasse 1 € → 4 €), Belohnung „Gewinn
+                                gemacht!“ mit drei Sternen, Ergebnis-Karte
+                                (3 € Gewinn, Ausgaben, Einnahmen), „Weiter“ zum
+                                Fleißstern mit Häkchen, Zinsinsel gesperrt; mit
+                                9 Jahren Preis 2 € (Kunden mit 1 €: rotes X,
+                                Kasse und Ergebnis folgen den Käufen, „Nochmal“
+                                bzw. Belohnung nach Vorzeichen) sowie Verlust
+                                (vier Krüge) → „Nochmal“ mit derselben
+                                Schlange → ein Krug: vier Käufe, fünfter Kunde
+                                mit leerem Becher, Gewinn; mit 10 Jahren sechs
+                                Kunden, Ziffern in 40 sp (`AppText.zahl`:
+                                Restgeld, Kasse, Krugpreis, Becherpreis und
+                                Ergebnis in voller Größe, beim Kunden unter
+                                seinen 28-dp-Münzen), 0,50 € als halbe Münze,
+                                50-ct-Schritte bis 3 €, Gleichstand; sind Jobs
+                                und Fleiß-Uhr geschafft, schafft der Gewinn den
+                                Fleißstern (Welt-Feier liegt an, Zinsinsel
+                                frei, drei Häkchen); die Schlange liest der
+                                Test aus den Münz-Reihen; in jeder Phase
+                                Touch-Ziele ≥ 48 dp, keine Überlappungen,
+                                Kosmos Sätze passen in die Blase
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,
                                 Überlappung, Kosmo-Leiste, 12-dp-Abstand
                                 (pruefeMindestAbstand) und Reihe/Raster
@@ -2753,6 +2864,82 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP12 – Limonadenstand: Ziffern ab Stufe 3 in 40 sp** (Issue „Sechs neue
+  Welten mit 18 Minispielen“; Review zu PR #51, Foto ap12-0-7): Die Ziffern
+  der Münz-Reihen im Limonadenstand standen in 20 sp (`AppText.karte`),
+  der Entwurf verlangt 40–56 sp. Jetzt nutzen Restgeld, Kasse, Krugpreis,
+  Becherpreis, Ausgaben, Einnahmen und das Abzeichen der Belohnung
+  `AppText.zahl` (40 sp); der Becherpreis trägt die Ziffer unter Becher und
+  Münzen (zwischen Plus/Minus), der Gewinn-Betrag der Ergebnis-Karte unter
+  seinen Münzen, das Geld jedes Kunden die Ziffer unter seinen 28-dp-Münzen –
+  dort allein auf die 108-dp-Karte verkleinert, weil sechs Kunden nebeneinander
+  keine 40-sp-Ziffer neben den Münzen fassen; die Münzen bleiben zählbar.
+  Dafür sind die Geld-Karte 84 dp, die Kunden-Reihe 176 dp (Kunden-Bild 64
+  dp), der kleine Vorrat über der Preiswahl elf Becher je Zeile und die
+  Ergebnis-Reihen mit 28-/36-dp-Münzen; Keys unverändert
+  (`limo_becher_preis`, `limo_kunde_geld_$i`, `limo_ergebnis_betrag` liegen
+  jetzt auf der Gruppe aus Münzen und Ziffer). Keine Änderung am Baustein
+  `MuenzReihe`, keine neuen Abhängigkeiten. Tests:
+  `test/ui/limonadenstand_ui_test.dart` prüft mit 10 Jahren jede Ziffer auf
+  `AppText.zahl`, Restgeld, Kasse, Krugpreis, Becherpreis und Ergebnis auf
+  unverkleinerte 52-dp-Zeilen und die Kunden-Ziffer unter ihren Münzen in
+  der Karte (6 Abläufe grün); die AP12-Abnahmetests der Rolle Test laufen
+  unverändert grün (6/6).
+- **AP12 – Limonadenstand** (Issue „Sechs neue Welten mit 18 Minispielen“):
+  Der dritte Ort des Fleißsterns ist spielbar – `LimonadenstandOrt`
+  (`lib/ui/screens/places/fleissstern/fleissstern_orte.dart`, ohne Schloss,
+  Piktogramm Krug und Becher) öffnet
+  `lib/ui/screens/places/fleissstern/limonadenstand_screen.dart` (Key
+  `ort_screen_limonadenstand`, Aufbau im `MinigameRahmen` wie die Fleiß-Uhr,
+  Spielfeld 688 × 576 dp): Kosmo erklärt den Stand
+  (`KosmoTexte.limonadeAnleitung`), nach „Los!“ führt das Kind den Stand in
+  drei Schritten (Fortschritts-Chip Krug → Becher → Kunde): **Einkaufen** –
+  Krüge zum Krugpreis mit Plus/Minus (mindestens einer, das Startkapital
+  grenzt ein; jeder Krug füllt vier Becher, das Restgeld im Geldbeutel zählt
+  mit); **Preis festlegen** – Becherpreis in der Spanne der Altersstufe mit
+  Plus/Minus, die Kunden, die ihn bezahlen können, leuchten auf; **Verkaufen**
+  – die Kunden der Schlange einer nach dem anderen antippen: Wer genug Geld
+  hat, kauft (Münzklang, Haken über dem Kunden, Becher weniger, Münzen in
+  der Kasse), wem der Becher zu teuer ist, geht mit rotem X, sind die Krüge
+  leer, geht einer mit leerem Becher. Am Ende steht das Ergebnis als Bild
+  plus Münz-Reihe auf der Ergebnis-Karte (Gewinn = grüner Pfeil,
+  Gleichstand = Waage, Verlust = roter Pfeil; dazu Ausgaben an den Krügen
+  und Einnahmen der Kasse), die Schlange bleibt mit ihren Ausgängen sichtbar:
+  Gewinn und Gleichstand feiern die Belohnung „Gewinn gemacht!“ /
+  „Gleichstand!“ (3 bzw. 2 Sterne, +30 XP, +0,20 €; Ort im Spielstand →
+  Sterne, Fortschrittsring, Raketenteil, Feier und – als dritter Ort – die
+  Freischaltung der Zinsinsel über den bestehenden Mechanismus), ein
+  Verlust bietet „Nochmal“ mit derselben Schlange (neuer Plan), „Nochmal“
+  in der Belohnung startet eine Runde mit neuer Schlange. Alles ohne Lesen:
+  Bilder, Münz-Reihen (bis Stufe 2 in 1-€-Stücken, ab Stufe 3 zusätzlich
+  Ziffern, 50 ct als halbe Münze). Werte je Altersstufe in
+  `lib/core/spiele/welt5_schwierigkeit.dart` (`LimonadenWerte`,
+  `LimonadenRegeln`; Tabelle 1, Spalten 1–3): 5 / 8 / 10 € Startkapital,
+  Krug 1 / 2 / 2 €, Becher 1–2 € / 1–3 € / 0,50–3 €, 4 / 5 / 6 Kunden mit
+  1–2 € / 1–3 € / 0,50–3 € dabei. Logik
+  `lib/core/spiele/limonadenstand_logik.dart` (`LimonadenZustand`, Phasen
+  intro / einkaufen / preis / verkaufen / geschafft / nochmal; die Kunden
+  zieht der injizierte Zufall, kein Timer), Kosmo-Sätze `KosmoTexte.
+  limonade…` (wie bei AP1–AP11 ohne eigene Sprachdatei, System-Sprachausgabe).
+  Grafiken aus `tools/gen_welt5_bilder.dart`: `krug.png`, `becher.png`,
+  `becher_leer.png`, `kunde_1.png` … `kunde_4.png`, `plus.png`, `minus.png`,
+  `gewinn.png`, `verlust.png`, `gleichstand.png`, `x_rot.png`. Keine neuen
+  Abhängigkeiten. Tests: `test/unit/limonadenstand_test.dart` (20 Tests:
+  Tabelle-1-Werte, Sterne, Logik über alle Ausgänge, Nochmal, neu, Ort in
+  der Registry) und `test/ui/limonadenstand_ui_test.dart` (6 Abläufe: 7
+  Jahre auf beiden Tablets bis zur Belohnung mit Häkchen; 9 Jahre mit Preis
+  2 € und gemischten Ausgängen, Verlust → „Nochmal“ → Gewinn; 10 Jahre mit
+  Ziffern, halber Münze und Gleichstand; Welt-Abschluss mit Zinsinsel frei;
+  in jeder Phase Touch-Ziele ≥ 48 dp, keine Überlappungen, Kosmos Sätze
+  passen in die Blase; die Schlange liest der Test aus den Münz-Reihen, da
+  der Screen echten Zufall nutzt). Die Abnahmetests der Rolle Test
+  (`test/abnahme/sechs_welten_ap12_limonadenstand_test.dart`,
+  `sechs_welten_ap12_kit.dart`) prüfen alle vier Kriterien des Pakets
+  einschließlich Welt-Abschluss mit Feier; `sechs_welten_ap10_jobs_test.dart`
+  und `sechs_welten_ap11_uhr_test.dart` erwarten den Limonadenstand jetzt
+  offen (angepasst von der Rolle Test). README: Projektstruktur um
+  Limonadenstand (Ort, Logik, Werte, Grafiken, Tests) und die bisher
+  fehlenden AP11-Test-Einträge ergänzt.
 - **AP11a – Mehr Arbeit, mehr Lohn, einfache Uhr (Teil 1: Spiel, Logik,
   Baustein UhrAnzeige, Unit- und UI-Tests)** (Issue „Sechs neue Welten mit
   18 Minispielen“): Der Ort „Fleiß-Uhr“ auf dem Fleißstern ist spielbar –
@@ -2795,11 +2982,9 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   fünf Aufgaben, Ziffern und 2-€-Aufgabe; in jeder Phase Touch-Ziele
   ≥ 48 dp, keine Überlappungen, Kosmos Sätze passen in die Blase);
   `test/unit/jobs_test.dart` und `test/ui/jobs_ui_test.dart` erwarten die
-  Fleiß-Uhr jetzt offen (nur der Limonadenstand trägt das Schloss).
-  Offen (AP11b): der volle Prüflauf `flutter test --exclude-tags langsam`
-  über alle Dateien (in diesem Lauf nur die betroffenen Dateien ausgeführt),
-  die Abnahme `sechs_welten_ap10_jobs_test.dart` erwartet die Fleiß-Uhr noch
-  mit Schloss (überholt, Rolle Test) und die AP11-Abnahmetests der Rolle Test.
+  Fleiß-Uhr jetzt offen. AP11b (voller Prüflauf, AP11-Abnahmetests der Rolle
+  Test in `sechs_welten_ap11_uhr_test.dart`, angepasste
+  `sechs_welten_ap10_jobs_test.dart`) ist mit Pull Request #49 abgeschlossen.
 - **AP10 – Fleißstern betreten und Jobs spielen** (Issue „Sechs neue Welten
   mit 18 Minispielen“): Der Fleißstern ist nach dem Schnäppchen-Stern
   betretbar (bestehender Welt-Screen, Kosmo-Intro `KosmoTexte.

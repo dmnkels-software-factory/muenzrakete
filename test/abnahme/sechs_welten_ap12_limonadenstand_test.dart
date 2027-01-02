@@ -561,7 +561,9 @@ void main() {
   //          halber Münze), Kundenzahl (4 / 5 / 6), Kauf-Grenze am
   //          Startkapital; dann ein sicheres Ende (Gewinn / Gewinn /
   //          Gleichstand) – in jeder Phase sind alle Touch-Ziele ≥ 48 dp,
-  //          treffbar und nichts überlappt.
+  //          treffbar und nichts überlappt; ab 10 Jahren jede Ziffer in
+  //          40 sp (AppText.zahl), in den Reihen unverkleinert, in ihrer
+  //          Karte, nichts überlappend (pruefeLimoZiffern im Kit).
   // -------------------------------------------------------------------------
 
   for (final stufe in limoWerteJeStufe) {
@@ -580,7 +582,7 @@ void main() {
         ? KosmoTexte.limonadeGewinn(gewinnSicher)
         : KosmoTexte.limonadeGleichstand;
     testWidgets(
-      'AK2/AK3: Kind (${stufe.alter} Jahre) auf dem Fire HD 10 öffnet den Limonadenstand: Der Geldbeutel zeigt ${MuenzReihe.kurz(stufe.startCent - stufe.krugCent)} als ${stufe.einEuroStuecke ? 'zählbare 1-€-Stücke ohne Ziffer' : 'Münzen mit Ziffer daneben'} (Tabelle 1: ${MuenzReihe.kurz(stufe.startCent)} Startkapital minus der erste Krug zu ${MuenzReihe.kurz(stufe.krugCent)}), der Krug ${MuenzReihe.kurz(stufe.krugCent)} (Tabelle 1), ${stufe.kunden} Kunden (Tabelle 1); nach „Los!“ Plus am Krug bis ${maxKruege} Krüge – der Beutel leer, Plus gesperrt (Kauf-Grenze am Startkapital), Minus zurück auf einen; „Preis festlegen“: der niedrigste Preis ${MuenzReihe.kurz(stufe.preisMinCent)}${stufe.preisMinCent == 50 ? ' als halbe Münze' : ''}, Plus ${plusSchritte}× bis ${MuenzReihe.kurz(stufe.preisMaxCent)} – Plus gesperrt (Tabelle 1: Becher ${MuenzReihe.kurz(stufe.preisMinCent)}–${MuenzReihe.kurz(stufe.preisMaxCent)}), Kosmo nennt bei jedem Schritt Preis und zahlende Kunden, Minus ${plusSchritte}× zurück – Minus gesperrt; „Verkaufen!“: ein Krug zum Preis von ${MuenzReihe.kurz(preisSicher)} – die ersten vier Kunden kaufen (die übrigen gehen ohne Becher: ausverkauft), ${MuenzReihe.kurz(einnahmenSicher)} in der Kasse, ${MuenzReihe.kurz(ausgabenSicher)} am Krug → $bildSicher; Belohnung „$titelSicher“ mit $sterneSicher Sternen, Kosmo sagt das Ergebnis; „Weiter“ → die Limonadenstand-Kachel trägt Häkchen und Sterne, das HUD zählt sie, die Datei hält den Ort; in jeder Phase (Intro, Einkaufen, Preis, Verkauf, Belohnung, Fleißstern danach) sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; keine Tastatur, jeder Knopf trägt ein Bild, kein Rechenausdruck; komplett offline',
+      'AK2/AK3: Kind (${stufe.alter} Jahre) auf dem Fire HD 10 öffnet den Limonadenstand: Der Geldbeutel zeigt ${MuenzReihe.kurz(stufe.startCent - stufe.krugCent)} als ${stufe.einEuroStuecke ? 'zählbare 1-€-Stücke ohne Ziffer' : 'Münzen mit 40-sp-Ziffer daneben (AppText.zahl, unverkleinert)'} (Tabelle 1: ${MuenzReihe.kurz(stufe.startCent)} Startkapital minus der erste Krug zu ${MuenzReihe.kurz(stufe.krugCent)}), der Krug ${MuenzReihe.kurz(stufe.krugCent)} (Tabelle 1), ${stufe.kunden} Kunden (Tabelle 1); nach „Los!“ Plus am Krug bis ${maxKruege} Krüge – der Beutel leer, Plus gesperrt (Kauf-Grenze am Startkapital), Minus zurück auf einen; „Preis festlegen“: der niedrigste Preis ${MuenzReihe.kurz(stufe.preisMinCent)}${stufe.preisMinCent == 50 ? ' als halbe Münze' : ''}, Plus ${plusSchritte}× bis ${MuenzReihe.kurz(stufe.preisMaxCent)} – Plus gesperrt (Tabelle 1: Becher ${MuenzReihe.kurz(stufe.preisMinCent)}–${MuenzReihe.kurz(stufe.preisMaxCent)}), Kosmo nennt bei jedem Schritt Preis und zahlende Kunden, Minus ${plusSchritte}× zurück – Minus gesperrt; „Verkaufen!“: ein Krug zum Preis von ${MuenzReihe.kurz(preisSicher)} – die ersten vier Kunden kaufen (die übrigen gehen ohne Becher: ausverkauft), ${MuenzReihe.kurz(einnahmenSicher)} in der Kasse, ${MuenzReihe.kurz(ausgabenSicher)} am Krug → $bildSicher; Belohnung „$titelSicher“ mit $sterneSicher Sternen, Kosmo sagt das Ergebnis; „Weiter“ → die Limonadenstand-Kachel trägt Häkchen und Sterne, das HUD zählt sie, die Datei hält den Ort; in jeder Phase (Intro, Einkaufen, Preis, Verkauf, Belohnung, Fleißstern danach) sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt${stufe.mitZiffer ? ', und jede Ziffer auf dem Screen steht in 40 sp (AppText.zahl), in den Reihen in voller Größe (52-dp-Zeile), bei den Kunden unter den zählbaren Münzen, vollständig in ihrer Karte und nichts überlappend' : ''}; keine Tastatur, jeder Knopf trägt ein Bild, kein Rechenausdruck; komplett offline',
       (tester) async {
         final waechter = LayoutWaechter();
         final lauf = await limoFuerKind(tester, waechter, stufe.alter);
@@ -642,6 +644,7 @@ void main() {
         // 4. Verkaufen: ein Krug zum niedrigsten Preis – die ersten vier
         //    Kunden kaufen, die übrigen gehen ohne Becher.
         await lauf.limoWeiterVerkaufen(wo: wo);
+        lauf.pruefeLimoLayout('$wo (Verkaufen, Kunde 1 dran)');
         var einnahmen = 0;
         for (var i = 0; i < stufe.kunden; i++) {
           final kauft = i < 4;
