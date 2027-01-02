@@ -7,8 +7,10 @@ import 'package:muenzrakete/ui/widgets/entscheid_knopf.dart';
 import 'package:muenzrakete/ui/widgets/muenz_reihe.dart';
 import 'package:muenzrakete/ui/widgets/primary_cta_button.dart';
 import 'package:muenzrakete/ui/widgets/sparschwein.dart';
+import 'package:muenzrakete/ui/theme.dart' show AppSpacing;
 import 'package:muenzrakete/ui/widgets/symbol_bild.dart';
 
+import '../ui/helpers/ui_checks.dart' show kantenToleranz, ueberlappenSichtbar;
 import 'sechs_welten_ap1_kit.dart';
 import 'sechs_welten_ap6_kit.dart' show SechsWeltenAp6Schritte, assetNameVon;
 import 'sechs_welten_ap13_kit.dart';
@@ -44,7 +46,13 @@ import 'welten_ap5_kit.dart';
 /// - [SechsWeltenAp14Schritte.pruefeLeihLayout]: Touch-Ziele ≥ 48 dp,
 ///   treffbar, nichts überlappt – abgeschaltete Flächen (unter einem
 ///   `IgnorePointer`: der gedämpfte „Fertig“-Knopf, solange noch Stücke beim
-///   Kind liegen) sind keine Touch-Ziele und müssen nur untreffbar sein.
+///   Kind liegen) sind keine Touch-Ziele und müssen nur untreffbar sein;
+///   dazu die Karten der Szene gegen die Rahmen-Deko
+///   ([SechsWeltenAp14Schritte.pruefeLeihKarten]): Kosmos Figur überlappt
+///   seine Angebots-Karte nicht (mindestens 12 dp dazwischen – mit der
+///   40-sp-Ziffer ab Stufe 3 wächst die Karte nach oben) und hält 12 dp zur
+///   Kopfzeile; Angebot, Rückgabe-Leiste, „Dein Geld“ und Knopf-Zeile
+///   überlappen einander nicht.
 ///
 /// Die Member tragen den Vorsatz `leih`, weil andere Kits (AP13: `bank…`)
 /// Extensionen auf demselben [Ap5Lauf] sind.
@@ -712,9 +720,88 @@ extension SechsWeltenAp14Schritte on Ap5Lauf {
 
   /// Touch-Ziele ≥ 48 dp, treffbar, nichts überlappt – auf dem ganzen
   /// Bildschirm oder (unter der Belohnung) im erreichbaren Bereich [bereich]
-  /// (die Prüfung aus dem AP13-Kit, für die Screens dieses Pakets).
-  void pruefeLeihLayout(String wo, {Finder? bereich}) =>
-      pruefeBankLayout(wo, bereich: bereich);
+  /// (die Prüfung aus dem AP13-Kit, für die Screens dieses Pakets) – und
+  /// dazu die nicht interaktiven Karten der Szene gegen die Rahmen-Deko
+  /// ([pruefeLeihKarten]).
+  void pruefeLeihLayout(String wo, {Finder? bereich}) {
+    pruefeBankLayout(wo, bereich: bereich);
+    pruefeLeihKarten(wo);
+  }
+
+  /// Die Karten der Szene überlappen nichts, was keine Tipp-Fläche ist: Die
+  /// Angebots-Karte („leihen_angebot“) schneidet Kosmos Raketenfigur
+  /// („leihen_kosmo“) nicht und beginnt mindestens 12 dp unter ihr – mit der
+  /// 40-sp-Ziffer ab Stufe 3 wächst die Karte nach oben, auf dem Fire HD 10
+  /// (1280×800 dp) stand sie bei 10 Jahren an der Flamme (Sichtprüfung zu
+  /// PR #53, Foto ap14-0-7); Kosmo beginnt mindestens 12 dp unter der
+  /// Kopfzeile; Angebot, Rückgabe-Leiste und „Dein Geld“ überlappen einander
+  /// nicht, „Dein Geld“ nicht die Knopf-Zeile. Nur gemessen, solange der
+  /// Leihen-Screen und seine Karten stehen (nicht auf dem Welt-Screen).
+  void pruefeLeihKarten(String wo) {
+    if (find.byKey(const Key('ort_screen_leihen')).evaluate().isEmpty) return;
+    final kosmoFinder = find.byKey(const Key('leihen_kosmo'));
+    final angebotFinder = find.byKey(const Key('leihen_angebot'));
+    if (kosmoFinder.evaluate().isEmpty || angebotFinder.evaluate().isEmpty) {
+      return;
+    }
+    final kosmo = tester.getRect(kosmoFinder);
+    final angebot = tester.getRect(angebotFinder);
+    expect(
+      ueberlappenSichtbar(kosmo, angebot),
+      isFalse,
+      reason: '$wo: Die Angebots-Karte überlappt Kosmos Figur nicht ($angebot in $kosmo).',
+    );
+    expect(
+      kosmo.bottom,
+      lessThanOrEqualTo(angebot.top - AppSpacing.s12 + kantenToleranz),
+      reason:
+          '$wo: Mindestens 12 dp zwischen Kosmos Flamme und der Angebots-Karte – '
+          'die Karte beginnt ${angebot.top - kosmo.bottom} dp unter der Figur.',
+    );
+    final kopfFinder = find.byKey(const Key('spiel-kopf'));
+    if (kopfFinder.evaluate().isNotEmpty) {
+      final kopf = tester.getRect(kopfFinder);
+      expect(
+        ueberlappenSichtbar(kopf, kosmo),
+        isFalse,
+        reason: '$wo: Kosmos Figur überlappt die Kopfzeile nicht ($kosmo in $kopf).',
+      );
+      expect(
+        kosmo.top,
+        greaterThanOrEqualTo(kopf.bottom + AppSpacing.s12 - kantenToleranz),
+        reason:
+            '$wo: Mindestens 12 dp zwischen der Kopfzeile und Kosmo '
+            '(${kosmo.top - kopf.bottom} dp).',
+      );
+    }
+    final rueckgabeFinder = find.byKey(const Key('leihen_rueckgabe'));
+    final deinGeldFinder = find.byKey(const Key('leihen_dein_geld'));
+    final knoepfeFinder = find.byKey(const Key('leihen_knoepfe'));
+    final rueckgabe =
+        rueckgabeFinder.evaluate().isEmpty ? null : tester.getRect(rueckgabeFinder);
+    final deinGeld =
+        deinGeldFinder.evaluate().isEmpty ? null : tester.getRect(deinGeldFinder);
+    final knoepfe =
+        knoepfeFinder.evaluate().isEmpty ? null : tester.getRect(knoepfeFinder);
+    final bloecke = <String, Rect>{
+      'Angebots-Karte': angebot,
+      'Rückgabe-Leiste': ?rueckgabe,
+      '„Dein Geld“': ?deinGeld,
+      'Knopf-Zeile': ?knoepfe,
+    };
+    final eintraege = bloecke.entries.toList();
+    for (var i = 0; i < eintraege.length; i++) {
+      for (var j = i + 1; j < eintraege.length; j++) {
+        expect(
+          ueberlappenSichtbar(eintraege[i].value, eintraege[j].value),
+          isFalse,
+          reason:
+              '$wo: ${eintraege[i].key} und ${eintraege[j].key} überlappen nicht '
+              '(${eintraege[i].value} und ${eintraege[j].value}).',
+        );
+      }
+    }
+  }
 
   // -------------------------------------------------------------------------
   // Schritte: Los, Geld nehmen, Stück zurück, Fertig ohne die rote Münze,
