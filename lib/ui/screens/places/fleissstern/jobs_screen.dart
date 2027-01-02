@@ -634,7 +634,9 @@ class _JobsScreenState extends State<JobsScreen> {
   );
 
   /// Roboter putzen: links der Roboter mit dem Schwamm darunter, rechts die
-  /// Flecken; jeder angetippte Fleck ist weg (Haken).
+  /// Flecken; die offenen stehen voll sichtbar da, jeder angetippte Fleck
+  /// ist weg (blendet aus, Haken im Topf) – der Fortschritt ist ohne Lesen
+  /// an der Szene zu sehen.
   Widget _roboter() => Row(
     key: const Key('jobs_szene_roboter'),
     children: [
@@ -659,7 +661,13 @@ class _JobsScreenState extends State<JobsScreen> {
           children: [
             for (var i = 0; i < _spiel.werte.einheiten; i++) ...[
               if (i > 0) const SizedBox(width: AppSpacing.s8),
-              Expanded(child: _einheitsZelle(i, kind: const _Bild(JobsScreen.fleckBild, groesse: JobsScreen.einheitGroesse))),
+              Expanded(
+                child: _einheitsZelle(
+                  i,
+                  erledigtAusblenden: true,
+                  kind: const _Bild(JobsScreen.fleckBild, groesse: JobsScreen.einheitGroesse),
+                ),
+              ),
             ],
           ],
         ),
@@ -722,14 +730,20 @@ class _JobsScreenState extends State<JobsScreen> {
     );
   }
 
-  /// Eine Einheiten-Zelle (Blume bzw. Fleck): offen → gedämpft und tippbar
-  /// (Tippfläche ≥ 48 dp, `jobs_einheit_$i`), erledigt → hell mit Pop und
-  /// nicht mehr tippbar.
-  Widget _einheitsZelle(int i, {required Widget kind}) {
+  /// Eine Einheiten-Zelle (Blume bzw. Fleck): offen → tippbar (Tippfläche
+  /// ≥ 48 dp, `jobs_einheit_$i`), erledigt → nicht mehr tippbar.
+  ///
+  /// Blumen (Standard): Knospe gedämpft, die gegossene Blume blüht hell auf
+  /// (Pop). Flecken ([erledigtAusblenden]): Der offene Fleck steht voll
+  /// sichtbar da, der weggeputzte blendet aus – der Fortschritt ist ohne
+  /// Lesen an der Szene zu sehen.
+  Widget _einheitsZelle(int i, {required Widget kind, bool erledigtAusblenden = false}) {
     final erledigt = i < _spiel.erledigt;
     final naechste = i == _spiel.erledigt && _spiel.phase == JobsPhase.spielen;
     final inhalt = AnimatedOpacity(
-      opacity: erledigt ? 1 : JobsScreen.offenOpazitaet,
+      opacity: erledigt
+          ? (erledigtAusblenden ? 0 : 1)
+          : (erledigtAusblenden ? 1 : JobsScreen.offenOpazitaet),
       duration: AppMotion.normal,
       curve: AppMotion.kurve,
       child: kind,
@@ -742,7 +756,9 @@ class _JobsScreenState extends State<JobsScreen> {
         child: KeyedSubtree(
           key: ValueKey<bool>(erledigt),
           child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: erledigt ? 0.6 : 1.0, end: 1.0),
+            // Der Pop gehört zur aufblühenden Blume; ein Fleck, der
+            // verschwindet, skaliert nicht.
+            tween: Tween(begin: erledigt && !erledigtAusblenden ? 0.6 : 1.0, end: 1.0),
             duration: AppMotion.normal,
             curve: AppMotion.kurve,
             builder: (context, t, child) => Transform.scale(scale: t, child: child),

@@ -2739,7 +2739,8 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   `ort_screen_jobs`) ist ein Ort mit drei Geschicklichkeitsspielen: Intro
   mit „Los!“ → Wahl aus drei Kacheln → **Blumen gießen** (Knospen als
   gedämpfte Blumen, jede angetippte blüht auf), **Roboter putzen** (Roboter
-  mit Flecken, jeder angetippte Fleck ist weg, Haken), **Pakete sortieren**
+  mit voll sichtbaren Flecken, jeder angetippte Fleck verschwindet aus der
+  Szene, Haken im Topf), **Pakete sortieren**
   (Paket mit Farbpunkt in einer Bereichsfarbe, Kisten mit Farbpunkten als
   Knöpfe; die falsche Kiste wackelt, Kosmo erklärt den Farbpunkt, das Paket
   bleibt). Jede erledigte Einheit bringt Lohn als Münz-Reihe in den
@@ -2758,15 +2759,18 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   `tools/gen_welt5_bilder.dart` (`dart run tools/gen_welt5_bilder.dart`):
   `giesskanne.png`, `blume.png`, `roboter.png`, `fleck.png`, `schwamm.png`,
   `paket.png`, `kiste.png`, `uhr.png`. Abweichung vom Entwurf: „Flecken
-  wegwischen“ ist ein Tipp (mit Pop-Rückmeldung) statt eines Ziehens – für
-  6-Jährige direkter und ohne Lesen; Hinweis an das Design. Tests:
+  wegwischen“ ist ein Tipp (der Fleck blendet aus, der Haken erscheint im
+  Topf) statt eines Ziehens – für 6-Jährige direkter und ohne Lesen; Hinweis
+  an das Design. Tests:
   `test/unit/jobs_test.dart` (21 Tests: Tabelle-1-Werte, Logik über alle
   Jobs, Zeitablauf, Sterne, Orte) und `test/ui/jobs_ui_test.dart`
-  (14 Abläufe: Fleißstern mit drei Kacheln und Kosmo-Intro auf beiden
+  (15 Abläufe: Fleißstern mit drei Kacheln und Kosmo-Intro auf beiden
   Tablets, Durchlauf mit 7 Jahren inklusive Fehlversuch bis zur Belohnung
   und Häkchen, 9 Jahre mit „Nochmal“, 10 Jahre mit Ziffer und drei Kisten,
   Ablauf der Uhr, Lohntopf mit 13 € und 21 €, Balkenfüllung von links,
-  Gießkanne unter der Blumenreihe, Koralle-Symbol auf „Nochmal“; in jeder
+  Gießkanne unter der Blumenreihe, Koralle-Symbol auf „Nochmal“, im
+  Roboter-Job verschwindet der weggeputzte Fleck bei voll sichtbaren offenen
+  Flecken, beim Blumen gießen bleibt Knospe gedämpft und Blüte hell; in jeder
   Phase Touch-Ziele ≥ 48 dp, keine Überlappungen, Kosmos Sätze passen in
   die Blase) sowie `test/unit/primary_cta_button_test.dart` (2 Tests zum
   Schalter `symbolFarbe`). Keine neuen Abhängigkeiten; `test/abnahme`
@@ -2792,7 +2796,17 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
   XP). `world_screen.dart` baut jetzt beide Feiern erst, wenn die
   Spielwelt vorn liegt; die Flag wartet im Spielstand, mit der Rückkehr
   feiert die Spielwelt. Test: `test/ui/welt_screen_ui_test.dart`
-  („Level-Feier wartet auf die Rückkehr …“).
+  („Level-Feier wartet auf die Rückkehr …“). *Dritte Nachbesserung (Review
+  zu PR #48, Roboter-Job):* Die Einblend-Animation der Einheiten war für
+  den Roboter-Job vertauscht – ein weggeputzter Fleck stand voll da, die
+  offenen gedämpft, sodass der Fortschritt in der Szene nicht zu sehen war.
+  `_einheitsZelle` hat dafür den Schalter `erledigtAusblenden` (nur
+  `_roboter()` setzt ihn): offene Flecken voll sichtbar, der weggeputzte
+  blendet aus (200 ms) und ist nicht mehr tippbar; die Blumen bleiben
+  unverändert (Knospe gedämpft, gegossene Blüte hell mit Pop). Tests in
+  `test/ui/jobs_ui_test.dart`: zwei neue Abläufe („Roboter putzen: Ein
+  weggeputzter Fleck verschwindet …“, „Blumen gießen bleibt unverändert
+  …“) plus Sichtbarkeitsprüfungen im 7-Jahre-Durchlauf.
 
 - **AP9c – Angebots-Detektiv (Nachbesserung aus dem Review zu PR #47:
   Knopf-Beschriftung)** (Issue „Sechs neue Welten mit 18 Minispielen“): Auf

@@ -1,4 +1,4 @@
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderAnimatedOpacity, RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:muenzrakete/app.dart';
@@ -37,7 +37,8 @@ import 'helpers/ui_checks.dart';
 /// Schnäppchen-Stern geschafft → Fleißstern antippen (Kosmo-Intro) → drei
 /// Kacheln, nur „Jobs“ ohne Schloss → Intro mit drei Job-Kacheln (nicht
 /// wählbar) und „Los!“ → Wahl → Blumen gießen (drei Knospen, jede angetippte
-/// blüht, Lohn 3 €) → Roboter putzen (drei Flecken weg, Lohn 6 €) → Pakete
+/// blüht, Lohn 3 €) → Roboter putzen (drei Flecken, jeder weggeputzte
+/// verschwindet aus der Szene, Lohn 6 €) → Pakete
 /// sortieren (falsche Kiste wackelt, Kosmo erklärt; richtige Kiste nimmt das
 /// Paket; Lohn 9 €) → Belohnung „Alle Jobs geschafft!“ mit 2 Sternen →
 /// „Weiter“ zum Fleißstern mit Häkchen, Zinsinsel bleibt gesperrt. Dazu mit
@@ -110,6 +111,29 @@ void main() {
       reason: '$wo: Das Element ist ein Touch-Ziel ≥ 48 dp ($rect).',
     );
     expect(ziel.hitTestable(), findsOneWidget, reason: '$wo: Das Element ist treffbar.');
+  }
+
+  /// Wie sichtbar das Bild in der Einheit [i] gerade gerendert wird (1 =
+  /// voll sichtbar, 0 = unsichtbar): der aktuelle Stand der Einblend-Animation.
+  double sichtbarkeit(WidgetTester tester, int i) => tester
+      .renderObject<RenderAnimatedOpacity>(
+        find.descendant(
+          of: find.byKey(Key('jobs_einheit_$i')),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      )
+      .opacity
+      .value;
+
+  /// Prüft, welche Einheiten (Blumen bzw. Flecken) voll sichtbar sind und
+  /// welche nicht: [voll] und [weg] sind die Indizes.
+  void pruefeSichtbarkeit(WidgetTester tester, {required List<int> voll, required List<int> weg, required String wo}) {
+    for (final i in voll) {
+      expect(sichtbarkeit(tester, i), closeTo(1, 0.001), reason: '$wo: Einheit $i ist voll sichtbar.');
+    }
+    for (final i in weg) {
+      expect(sichtbarkeit(tester, i), closeTo(0, 0.001), reason: '$wo: Einheit $i ist nicht mehr zu sehen.');
+    }
   }
 
   /// Kosmos Satz steht vollständig in der Sprechblase (nicht gekürzt).
@@ -465,6 +489,14 @@ void main() {
             reason: '$wo, Blumen: Nur die nächste Blume ist tippbar (Reihenfolge von links).',
           );
         }
+        // Knospen stehen gedämpft da (Blumen-Logik: Knospe gedämpft → Blüte hell).
+        for (var i = 0; i < 3; i++) {
+          expect(
+            sichtbarkeit(tester, i),
+            closeTo(JobsScreen.offenOpazitaet, 0.001),
+            reason: '$wo, Blumen Start: Knospe $i ist gedämpft.',
+          );
+        }
         pruefeLayout(tester, '$wo, Blumen Start');
         for (var i = 0; i < 3; i++) {
           zuvor = sprache.aufrufe.length;
@@ -476,6 +508,16 @@ void main() {
             reason: '$wo, Blume $i: Der Fortschritt zeigt den Haken.',
           );
           if (i < 2) {
+            // Die gegossene Blume blüht hell, die Knospen dahinter bleiben gedämpft
+            // (Blumen-Logik: Knospe gedämpft → Blüte hell).
+            pruefeSichtbarkeit(tester, voll: List.generate(i + 1, (j) => j), weg: const [], wo: '$wo, Blume $i');
+            for (var j = i + 1; j < 3; j++) {
+              expect(
+                sichtbarkeit(tester, j),
+                closeTo(JobsScreen.offenOpazitaet, 0.001),
+                reason: '$wo, Blume $i: Knospe $j bleibt gedämpft.',
+              );
+            }
             expect(sprache.aufrufe.length, zuvor, reason: '$wo, Blume $i: Kosmo schweigt während der Arbeit.');
             pruefeLayout(tester, '$wo, Blume $i');
           }
@@ -511,11 +553,35 @@ void main() {
           {JobsScreen.fleckBild},
           reason: '$wo: Der Fleck ist ohne Lesen erkennbar.',
         );
+        // Alle drei Flecken stehen voll sichtbar da (nicht gedämpft wie Knospen).
+        pruefeSichtbarkeit(tester, voll: [0, 1, 2], weg: const [], wo: '$wo, Roboter Start');
         pruefeLayout(tester, '$wo, Roboter Start');
         for (var i = 0; i < 3; i++) {
           zuvor = sprache.aufrufe.length;
           await tippen(tester, find.byKey(Key('jobs_einheit_$i')));
           pruefeLohn(tester, 300 + 100 * (i + 1), stufe3: false, wo: '$wo, Fleck $i');
+          expect(
+            tester.widget<SymbolBild>(find.byKey(Key('jobs_einheit_stern_$i'))).symbol,
+            Symbol.haken,
+            reason: '$wo, Fleck $i: Der Fortschritt zeigt den Haken.',
+          );
+          if (i < 2) {
+            // Der weggeputzte Fleck ist aus der Szene verschwunden, die offenen
+            // stehen weiter voll da – der Fortschritt ist ohne Lesen zu sehen.
+            pruefeSichtbarkeit(
+              tester,
+              voll: [for (var j = i + 1; j < 3; j++) j],
+              weg: [for (var j = 0; j <= i; j++) j],
+              wo: '$wo, Fleck $i',
+            );
+            expect(
+              find.byKey(Key('jobs_einheit_$i')).hitTestable(),
+              findsNothing,
+              reason: '$wo, Fleck $i: Der weggeputzte Fleck ist nicht mehr tippbar.',
+            );
+            expect(sprache.aufrufe.length, zuvor, reason: '$wo, Fleck $i: Kosmo schweigt während der Arbeit.');
+            pruefeLayout(tester, '$wo, Fleck $i');
+          }
         }
         pruefeKosmo(tester, sprache, zuvor, KosmoTexte.jobsJobGeschafft(600), '$wo, Roboter fertig');
         expect(find.byKey(const Key('jobs_kachel_haken_roboter')), findsOneWidget);
@@ -1035,5 +1101,114 @@ void main() {
         );
         waechter.pruefen();
       },
+  );
+
+  // -------------------------------------------------------------------------
+  // Fortschritt in der Szene ohne Lesen: Flecken verschwinden, Blumen bleiben.
+  // -------------------------------------------------------------------------
+
+  testWidgets(
+    'Roboter putzen: Ein weggeputzter Fleck verschwindet aus der Szene und ist nicht mehr tippbar; die offenen Flecken stehen voll sichtbar da (AK3)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, querKlein.groesse);
+      await jobsOeffnen(tester);
+      await tippen(tester, los);
+
+      // Roboter auswählen: drei Flecken, alle voll sichtbar (kein gedämpfter
+      // „Fleck“ wie eine Knospe).
+      await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_roboter')));
+      expect(find.byKey(const Key('jobs_szene_roboter')), findsOneWidget, reason: 'Der Roboter-Job läuft.');
+      for (var i = 0; i < 3; i++) {
+        expect(find.byKey(Key('jobs_einheit_$i')), findsOneWidget, reason: 'Fleck $i steht in der Szene.');
+      }
+      pruefeSichtbarkeit(tester, voll: [0, 1, 2], weg: const [], wo: 'Roboter Start');
+      pruefeLayout(tester, 'Roboter Start');
+
+      // Erster Fleck weggeputzt: nicht mehr zu sehen, nicht mehr tippbar;
+      // die zwei offenen stehen unberührt voll da.
+      await tippen(tester, find.byKey(const Key('jobs_einheit_0')));
+      pruefeSichtbarkeit(tester, voll: [1, 2], weg: [0], wo: 'Fleck 0 weg');
+      expect(
+        find.byKey(const Key('jobs_einheit_0')).hitTestable(),
+        findsNothing,
+        reason: 'Fleck 0 weg: Der weggeputzte Fleck ist nicht mehr tippbar.',
+      );
+      expect(
+        find.byKey(const Key('jobs_einheit_1')).hitTestable(),
+        findsOneWidget,
+        reason: 'Fleck 0 weg: Der nächste offene Fleck ist tippbar.',
+      );
+      expect(
+        tester.widget<SymbolBild>(find.byKey(const Key('jobs_einheit_stern_0'))).symbol,
+        Symbol.haken,
+        reason: 'Fleck 0 weg: Der Topf zeigt den Haken.',
+      );
+      pruefeLayout(tester, 'Fleck 0 weg');
+
+      // Zweiter Fleck weggeputzt: nur der dritte steht noch da.
+      await tippen(tester, find.byKey(const Key('jobs_einheit_1')));
+      pruefeSichtbarkeit(tester, voll: [2], weg: [0, 1], wo: 'Fleck 1 weg');
+      expect(
+        find.byKey(const Key('jobs_einheit_2')).hitTestable(),
+        findsOneWidget,
+        reason: 'Fleck 1 weg: Der letzte offene Fleck ist tippbar.',
+      );
+      pruefeLayout(tester, 'Fleck 1 weg');
+
+      // Dritter Fleck: Job fertig, zurück in der Wahl.
+      await tippen(tester, find.byKey(const Key('jobs_einheit_2')));
+      expect(find.byKey(const Key('jobs_kachel_haken_roboter')), findsOneWidget, reason: 'Alle Flecken weg – Job geschafft.');
+      waechter.pruefen();
+    },
+  );
+
+  testWidgets(
+    'Blumen gießen bleibt unverändert: Knospen stehen gedämpft da, jede gegossene Blume blüht hell auf und bleibt sichtbar (AK3)',
+    (tester) async {
+      final waechter = LayoutWaechter();
+      addTearDown(waechter.stoppen);
+      alsAufloesung(tester, querKlein.groesse);
+      await jobsOeffnen(tester);
+      await tippen(tester, los);
+
+      await tippen(tester, find.byKey(const Key('jobs_kachel_fläche_blumen')));
+      expect(find.byKey(const Key('jobs_szene_blumen')), findsOneWidget, reason: 'Der Blumen-Job läuft.');
+      for (var i = 0; i < 3; i++) {
+        expect(
+          sichtbarkeit(tester, i),
+          closeTo(JobsScreen.offenOpazitaet, 0.001),
+          reason: 'Blumen Start: Knospe $i ist gedämpft.',
+        );
+      }
+
+      // Erste Blume gegossen: blüht hell; die zwei Knospen bleiben gedämpft.
+      await tippen(tester, find.byKey(const Key('jobs_einheit_0')));
+      expect(sichtbarkeit(tester, 0), closeTo(1, 0.001), reason: 'Blume 0: Die gegossene Blume ist hell.');
+      for (var i = 1; i < 3; i++) {
+        expect(
+          sichtbarkeit(tester, i),
+          closeTo(JobsScreen.offenOpazitaet, 0.001),
+          reason: 'Blume 0: Knospe $i bleibt gedämpft.',
+        );
+      }
+      expect(
+        find.byKey(const Key('jobs_einheit_0')).hitTestable(),
+        findsNothing,
+        reason: 'Blume 0: Die gegossene Blume ist nicht mehr tippbar.',
+      );
+
+      // Zweite Blume gegossen: zwei helle Blüten, eine Knospe.
+      await tippen(tester, find.byKey(const Key('jobs_einheit_1')));
+      pruefeSichtbarkeit(tester, voll: [0, 1], weg: const [], wo: 'Blume 1');
+      expect(
+        sichtbarkeit(tester, 2),
+        closeTo(JobsScreen.offenOpazitaet, 0.001),
+        reason: 'Blume 1: Knospe 2 bleibt gedämpft.',
+      );
+      pruefeLayout(tester, 'Blume 1');
+      waechter.pruefen();
+    },
   );
 }
