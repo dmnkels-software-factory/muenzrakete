@@ -5,6 +5,7 @@ import '../../../theme.dart';
 import '../../../widgets/coin.dart';
 import 'fleiss_uhr_screen.dart';
 import 'jobs_screen.dart';
+import 'limonadenstand_screen.dart';
 
 /// Ort „Jobs“ auf dem Fleißstern (Issue „Sechs neue Welten mit 18
 /// Minispielen“, AP10): Die Kachel öffnet direkt die drei Jobs – Blumen
@@ -92,16 +93,20 @@ class FleissUhrOrt extends Place {
   Widget buildScreen(BuildContext context) => const FleissUhrScreen();
 }
 
-/// Ort „Limonadenstand“ auf dem Fleißstern (AP12): noch zu – die Kachel trägt
-/// das Schloss, Kosmo sagt beim Antippen, dass hier noch gebaut wird.
-class LimonadenstandNochZuOrt extends Place {
-  const LimonadenstandNochZuOrt();
+/// Ort „Limonadenstand“ auf dem Fleißstern (AP12 „Limonadenstand“): Die Kachel
+/// öffnet direkt das Minispiel – Krüge kaufen, Preis festlegen, verkaufen
+/// ([LimonadenstandScreen]). Bis AP11 war die Kachel noch zu (Schloss).
+class LimonadenstandOrt extends Place {
+  const LimonadenstandOrt();
 
-  /// Stabile Orts-ID – Schlüssel im Welt-Katalog (`limonadenstand`).
+  /// Stabile Orts-ID – Schlüssel im Welt-Katalog (`limonadenstand`), im
+  /// Spielstand (`fortschritt`), in der Ort-Registry und in den Test-Keys
+  /// (`ort_karte_limonadenstand`).
   static const String idWert = 'limonadenstand';
 
-  /// Bild-Datei der Kachel: das Glas Saft des Einkaufsladens.
-  static const String saftBild = 'assets/images/saft.png';
+  /// Bild-Dateien (tools/gen_welt5_bilder.dart): Krug und Becher der Kachel.
+  static const String krugBild = 'assets/images/krug.png';
+  static const String becherBild = 'assets/images/becher.png';
 
   @override
   String get id => idWert;
@@ -112,21 +117,22 @@ class LimonadenstandNochZuOrt extends Place {
   @override
   String get unterzeile => 'Limonade verkaufen';
 
-  /// Ein Glas Limonade – ohne Lesen erkennbar.
+  /// Krug und Becher – ohne Lesen erkennbar: „Hier gibt es Limonade zu
+  /// verkaufen“ (die Bilder unterscheiden die Kachel von Jobs und Fleiß-Uhr,
+  /// die ebenfalls eine Münze zeigt).
   @override
-  Widget get pictogram => Row(
-    key: const Key('limonadenstand_piktogramm'),
+  Widget get pictogram => const Row(
+    key: Key('limonadenstand_piktogramm'),
     mainAxisSize: MainAxisSize.min,
-    children: const [
-      _Bild(LimonadenstandNochZuOrt.saftBild, key: Key('limonadenstand_saft'), groesse: 96),
+    children: [
+      _Bild(LimonadenstandOrt.krugBild, key: Key('limonadenstand_krug'), groesse: 96),
+      SizedBox(width: AppSpacing.s8),
+      _Bild(LimonadenstandOrt.becherBild, key: Key('limonadenstand_becher'), groesse: 72),
     ],
   );
 
   @override
-  bool get nochZu => true;
-
-  @override
-  Widget buildScreen(BuildContext context) => const SizedBox.shrink();
+  Widget buildScreen(BuildContext context) => const LimonadenstandScreen();
 }
 
 /// Ein Bild aus `assets/images/` in der Kantenlänge [groesse].
@@ -150,12 +156,12 @@ class _Bild extends StatelessWidget {
 }
 
 /// Die drei Orte des Fleißsterns (Welt 5) in der Reihenfolge des
-/// Welt-Katalogs: Jobs (AP10) und Fleiß-Uhr (AP11) sind spielbar; der
-/// Limonadenstand (AP12) ist noch zu. Die Liste liegt in einer eigenen
-/// Datei, damit die Registry sie ohne Kreis zwischen den Spiel-Dateien
-/// importiert (`place_registry.dart`).
+/// Welt-Katalogs: Jobs (AP10), Fleiß-Uhr (AP11) und Limonadenstand (AP12)
+/// sind spielbar. Die Liste liegt in einer eigenen Datei, damit die Registry
+/// sie ohne Kreis zwischen den Spiel-Dateien importiert
+/// (`place_registry.dart`).
 const List<Place> fleissSternOrte = [
   JobsOrt(),
   FleissUhrOrt(),
-  LimonadenstandNochZuOrt(),
+  LimonadenstandOrt(),
 ];
