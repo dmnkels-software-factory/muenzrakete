@@ -27,6 +27,7 @@ class PreisSchild extends StatelessWidget {
     required this.kind,
     this.preis,
     this.mitZiffer = false,
+    this.zifferStil,
     this.einEuroStuecke = false,
   });
 
@@ -38,6 +39,12 @@ class PreisSchild extends StatelessWidget {
 
   /// Zeigt den Preis zusätzlich als Ziffer (ab Altersstufe 3).
   final bool mitZiffer;
+
+  /// Textstil der Ziffer (Entwurf Abschnitt 5: Zahlen ab Stufe 3 in 40–56 sp,
+  /// also [AppText.zahl]); `null` → [AppText.titel] wie bisher – durchgereicht
+  /// an [MuenzReihe.zifferStil], damit die Ziffer eines Schilds genauso groß
+  /// ist wie die benachbter Reihen (AP13, Zins-Karte der Bäumchen-Bank).
+  final TextStyle? zifferStil;
 
   /// Stückelung der Stufen 1–2 (Tabelle 1; `tabellenStufe < 3`): jeder ganze
   /// Euro als eigenes 1-€-Stück, damit das Kind den Preis zählen kann –
@@ -70,6 +77,7 @@ class PreisSchild extends StatelessWidget {
               key: muenzReihe,
               cent: preis ?? 0,
               mitZiffer: mitZiffer,
+              zifferStil: zifferStil,
               einEuroStuecke: einEuroStuecke,
             ),
           ],

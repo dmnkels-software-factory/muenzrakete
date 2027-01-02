@@ -5,6 +5,7 @@ import '../../ui/screens/places/fleissstern/fleissstern_orte.dart';
 import '../../ui/screens/places/geldstadt/geldstadt.dart';
 import '../../ui/screens/places/schnaepchenstern/schnaepchenstern_orte.dart';
 import '../../ui/screens/places/wunschmond/eisdiele_screen.dart';
+import '../../ui/screens/places/zinsinsel/zinsinsel_orte.dart';
 import 'modules.dart';
 
 /// Registry aller Orte der Spielwelt (AK10, Anforderung 4).
@@ -82,7 +83,8 @@ class PlaceRegistry {
   /// Tests, die zusätzliche Orte angemeldet haben: die drei Orte der
   /// bisherigen Welt, die bereits gebauten Orte der neuen Welten (Wunschmond,
   /// Brauchwas, Schnäppchen-Stern und Fleißstern komplett, AP1 bis AP12 –
-  /// Jobs, Fleiß-Uhr und Limonadenstand spielbar).
+  /// Jobs, Fleiß-Uhr und Limonadenstand spielbar; Zinsinsel mit der
+  /// Bäumchen-Bank spielbar, Leihen und Sparen-oder-Leihen noch zu, AP13).
   void zuruecksetzen() {
     _orte
       ..clear()
@@ -92,7 +94,8 @@ class PlaceRegistry {
       ..addAll(wunschmondOrte)
       ..addAll(brauchwasOrte)
       ..addAll(schnaepchenSternOrte)
-      ..addAll(fleissSternOrte);
+      ..addAll(fleissSternOrte)
+      ..addAll(zinsinselOrte);
   }
 }
 

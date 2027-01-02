@@ -322,8 +322,11 @@ void main() {
       expect(ort.name, 'Fleiß-Uhr');
       expect(ort.unterzeile, isNotEmpty);
       expect(ort.pictogram, isA<Widget>());
+      expect(fleissSternOrte.where((o) => o.nochZu), isEmpty,
+          reason: 'Seit AP12 ist auch der Limonadenstand offen: Kein Ort des Fleißsterns ist mehr zu.');
       expect(placeRegistry.weltenOrte.where((o) => o.nochZu).map((o) => o.id),
-          isEmpty, reason: 'Seit AP12 ist auch der Limonadenstand offen.');
+          unorderedEquals(['leihen', 'sparenOderLeihen']),
+          reason: 'Nur die zwei noch nicht gebauten Orte der Zinsinsel (AP14/AP15) sind noch zu.');
       expect(fleissSternOrte.map((o) => o.id), ['jobs', 'fleissUhr', 'limonadenstand']);
     });
 
