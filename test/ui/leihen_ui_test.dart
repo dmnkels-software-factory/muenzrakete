@@ -25,7 +25,8 @@ import 'helpers/ui_checks.dart';
 /// Fehlversuch), gibt die rote Münze aus seinem eigenen Beutel dazu und hat
 /// den Ort geschafft – ohne Lesen, mit den Werten seiner Altersstufe, auf
 /// beiden Tablet-Größen ohne Layout-Fehler (Touch-Ziele ≥ 48 dp, nichts
-/// überlappt). Mit 9 Jahren dieselben Beträge, mit 10 Jahren fünf 2-€-Stücke
+/// überlappt, Kosmo hält Abstand zu seiner Angebots-Karte und zur Kopfzeile).
+/// Mit 9 Jahren dieselben Beträge, mit 10 Jahren fünf 2-€-Stücke
 /// (10 € / 12 €) und Ziffern.
 void main() {
   final los = find.byKey(const Key('leihen_los'));
@@ -156,11 +157,41 @@ void main() {
     return stuecke;
   }
 
+  /// Kosmo (Raketenfigur mit der Flamme unten) und seine Angebots-Karte
+  /// halten Abstand (AK3; Sichtprüfung zu PR #53, Foto ap14-0-7 – mit den
+  /// Ziffern ab der dritten Stufe stand die höhere Karte an der Flamme): Die
+  /// Karte überlappt die Figur nicht und beginnt mindestens 12 dp unter ihr
+  /// (Kriterium 5: mindestens 12 dp zwischen getrennten Blöcken; die Szene
+  /// setzt 16 dp, in der eingepassten Intro-Zeile entsprechend mitverkleinert),
+  /// und auch zur Kopfzeile des Rahmens hält die Figur mindestens 12 dp.
+  void pruefeKosmoKarte(WidgetTester tester, String wo) {
+    final kosmo = tester.getRect(find.byKey(const Key('leihen_kosmo')));
+    final angebot = tester.getRect(find.byKey(const Key('leihen_angebot')));
+    final kopf = tester.getRect(find.byKey(const Key('spiel-kopf')));
+    expect(
+      ueberlappenSichtbar(kosmo, angebot),
+      isFalse,
+      reason: '$wo: Die Angebots-Karte überlappt Kosmo nicht ($angebot in $kosmo).',
+    );
+    expect(
+      kosmo.bottom,
+      lessThanOrEqualTo(angebot.top - AppSpacing.s12 + kantenToleranz),
+      reason: '$wo: Mindestens 12 dp zwischen Kosmos Flamme und der Angebots-Karte '
+          '(die Karte beginnt ${angebot.top - kosmo.bottom} dp unter der Figur).',
+    );
+    expect(
+      kosmo.top,
+      greaterThanOrEqualTo(kopf.bottom + AppSpacing.s12 - kantenToleranz),
+      reason: '$wo: Mindestens 12 dp zwischen der Kopfzeile und Kosmo '
+          '(${kosmo.top - kopf.bottom} dp).',
+    );
+  }
+
   /// Layout ohne Overlay (AK3): Jedes Touch-Ziel des Screens ist mindestens
   /// 48 × 48 dp, die Tipp-Flächen überlappen einander nicht, die Karten der
-  /// Szene und die Knopf-Zeile überlappen nicht, Kosmos Satz ist nicht
-  /// gekürzt. Im Overlay (Belohnung) sind dessen Knöpfe ≥ 48 dp und
-  /// überlappen nicht.
+  /// Szene und die Knopf-Zeile überlappen nicht, Kosmo hält Abstand zu seiner
+  /// Karte und zur Kopfzeile, Kosmos Satz ist nicht gekürzt. Im Overlay
+  /// (Belohnung) sind dessen Knöpfe ≥ 48 dp und überlappen nicht.
   void pruefeLayout(WidgetTester tester, String wo) {
     final imOverlay = find.byKey(const Key('belohnung')).evaluate().isNotEmpty;
     if (imOverlay) {
@@ -211,6 +242,7 @@ void main() {
         reason: '$wo: Rückgabe-Leiste und „Dein Geld“ überlappen nicht.');
     expect(deinGeld.overlaps(knoepfe), isFalse,
         reason: '$wo: „Dein Geld“ und die Knopf-Zeile überlappen nicht.');
+    pruefeKosmoKarte(tester, wo);
     pruefeBlase(tester, wo);
   }
 
@@ -431,6 +463,10 @@ void main() {
           await tippen(tester, find.byKey(const Key('leihen_geliehene_muenze_0')));
         }
         expect(slots(tester), [stueck, stueck, stueck, stueck, stueck, 0]);
+        // Alle Stücke zurück (Foto ap14-0-7 des Reviews): Die höhere Karte
+        // mit der 40-sp-Ziffer hält bei 10 Jahren auf dem Fire HD 10 Abstand
+        // zu Kosmos Flamme und zur Kopfzeile.
+        pruefeLayout(tester, '$alter Jahre, alle Stücke zurück');
         if (rueckgabeZiffer != null) {
           expect(tester.widget<Text>(find.byKey(const Key('leihen_rueckgabe_ziffer'))).data,
               '10 €', reason: 'AK2: Die Rückgabe zählt mit (noch ohne die rote Münze).');

@@ -2463,7 +2463,9 @@ test/ui/leihen_ui_test.dart  „Leihen kostet etwas“ auf der Zinsinsel (Issue
                                 rote Münze so groß wie ein Stück, Ziffern in
                                 40 sp („10 €“, „12 €“, „2 €“); in jeder Phase
                                 Touch-Ziele ≥ 48 dp, keine Überlappungen,
-                                Kosmos Sätze passen in die Blase; die
+                                Kosmo (Rakete) hält ≥ 12 dp Abstand zu seiner
+                                Angebots-Karte und zur Kopfzeile (Szene:
+                                16 dp), Kosmos Sätze passen in die Blase; die
                                 Zinsinsel-Kacheln (Leihen offen, Sparen-oder-
                                 Leihen mit Schloss, verschiedene Bilder)
 test/ui/helpers/ui_checks.dart  Messhelfer der UI-Tests: Treffer, 48 dp,

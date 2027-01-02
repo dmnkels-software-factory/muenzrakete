@@ -329,6 +329,15 @@ class _LeihenScreenState extends State<LeihenScreen> {
     ],
   );
 
+  /// Abstand zwischen Kosmo (Rakete mit Flamme unten) und seiner Angebots-
+  /// Karte. Die Flamme endet nur knapp über der Bild-Kante, und mit den
+  /// Ziffern ab der dritten Stufe wird die Karte höher – mit 8 dp stand ihre
+  /// Oberkante an der Flamme (Sichtprüfung zu PR #53, Foto ap14-0-7: 10 Jahre
+  /// auf dem Fire HD 10). 16 dp halten die Karte auch dann klar von der Figur
+  /// getrennt (in der eingepassten Intro-Zeile entsprechend mitverkleinert,
+  /// mindestens aber die 12 dp zwischen getrennten Blöcken).
+  static const double abstandKosmoKarte = AppSpacing.s16;
+
   /// Kosmo mit der Angebots-Karte: Solange er das Geld hält (Intro und
   /// „Geld nehmen“), liegen die Stücke auf der Karte; nach dem Nehmen ist
   /// die Hand leer (Platzhalter). Die Ziffer nennt weiter den Betrag, das
@@ -348,7 +357,7 @@ class _LeihenScreenState extends State<LeihenScreen> {
           fit: BoxFit.contain,
           filterQuality: FilterQuality.medium,
         ),
-        const SizedBox(height: AppSpacing.s8),
+        const SizedBox(height: abstandKosmoKarte),
         _karte(
           karteKey: const Key('leihen_angebot'),
           inhalt: Column(
