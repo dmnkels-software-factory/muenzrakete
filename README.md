@@ -1054,6 +1054,21 @@ lib/
                                 Uhr des Screens gemeldet, die Logik hat keinen
                                 Timer); die Farbpunkte der Pakete kommen aus
                                 dem injizierten Random
+    spiele/fleiss_uhr_logik.dart
+                                Zustand und Regeln der Fleiß-Uhr (AP11):
+                                `UhrZustand` (ChangeNotifier; Phasen intro,
+                                spielen, geschafft, nochmal) – Aufgaben
+                                nacheinander starten (`aufgabeStarten`) und
+                                fertig melden (`aufgabeFertig`: Lohn in den
+                                Topf, die letzte → geschafft mit Sternen nach
+                                der übrig behaltenen Zeit), die Uhr tickt über
+                                `zeitSchritt()` je Sekunde (Viertel-Marken
+                                `UhrSchritt.viertel`, Ablauf `abgelaufen`
+                                unterbricht eine laufende Arbeit), `nochmal`
+                                / `neu` starten eine Runde im Intro; die Werte
+                                (`UhrWerte`, `UhrRegeln`: 90 / 80 / 70 s,
+                                3 / 4 / 5 Aufgaben, 3 / 4 / 6 €) stehen in
+                                `welt5_schwierigkeit.dart`
   ui/
     theme.dart                  Zentrales Design-System (UI-Überholung): Tokens
                                 (AppColors, AppSpacing, AppRadius, AppShadows,
@@ -1267,6 +1282,13 @@ lib/
                                 in der Phone-Quer-Fußzeile gestapelt (Zahl
                                 über Balken, 64 dp breit), ein Frame je
                                 Sekunde, neu gestartet je Zug
+    widgets/uhr_anzeige.dart    Einfache Uhr (Issue „Sechs neue Welten“,
+                                AP11): die vergangene Zeit als Kreisbogen um
+                                das Uhr-Bild (`CircularProgressIndicator`,
+                                `uhr_anzeige_bogen`; Farbe mint → gold → rot
+                                wie die Spiel-Uhr, ab Stufe 3 die Sekunden als
+                                Ziffer `uhr_anzeige_ziffer`); reine Anzeige
+                                ohne Timer, ein Wert je Sekunde vom Screen
     widgets/reward.dart         Belohnungs-Overlay („Geschafft!“): Sterne,
                                 Zähler, Konfetti, Jingle (AP5); „Nochmal“/
                                 „Weiter“ je 56 dp (UI-Überholung AP2; Gestalt
@@ -1543,8 +1565,12 @@ android/                        Android-App: minSdk 28, eigenes Icon (Adaptive
                                 neue Welten“, AP10): `fleissstern_orte.dart`
                                 meldet die drei Orte in Katalog-Reihenfolge –
                                 `JobsOrt` (offen, Piktogramm Gießkanne, Roboter
-                                und Paket), `FleissUhrNochZuOrt` (AP11, Schloss,
-                                Uhr-Bild) und `LimonadenstandNochZuOrt`
+                                und Paket), `FleissUhrOrt` (AP11, offen,
+                                Piktogramm Uhr plus Münze; öffnet
+                                `fleiss_uhr_screen.dart`: Aufgabenkarten mit
+                                2-s-Ring, Topf mit Münz-Reihe links, Uhr als
+                                Kreisbogen rechts, Ticken und Glocke, „Los!“ /
+                                „Nochmal“) und `LimonadenstandNochZuOrt`
                                 (AP12, Schloss, Saft-Glas); `jobs_screen.dart`
                                 baut den Screen `ort_screen_jobs`: Intro mit
                                 „Los!“ → Wahl aus drei Kacheln → Blumen gießen
@@ -2727,6 +2753,53 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP11a – Mehr Arbeit, mehr Lohn, einfache Uhr (Teil 1: Spiel, Logik,
+  Baustein UhrAnzeige, Unit- und UI-Tests)** (Issue „Sechs neue Welten mit
+  18 Minispielen“): Der Ort „Fleiß-Uhr“ auf dem Fleißstern ist spielbar –
+  `FleissUhrOrt` (`lib/ui/screens/places/fleissstern/fleissstern_orte.dart`,
+  ohne Schloss, Piktogramm Uhr plus Münze) löst die „noch zu“-Kachel ab und
+  öffnet `lib/ui/screens/places/fleissstern/fleiss_uhr_screen.dart` (Key
+  `ort_screen_fleissUhr`): Intro mit „Los!“ → die einfache Uhr läuft → das
+  Kind tippt die Aufgabenkarten (Blumen gießen, Roboter putzen, Pakete
+  sortieren, Kiste tragen, Spielzeug aufräumen – je Stufe die ersten 3 / 4 /
+  5) eine nach der anderen an; jede Arbeit dauert 2 s (Ring über dem Bild,
+  die anderen Karten warten), dann steht der Haken und die Münze wandert in
+  den Topf (Geldsack mit Münz-Reihe, ab Stufe 3 mit Ziffer), Kosmo nennt den
+  Lohn. Rechts im Topf steht die Uhr als Kreisbogen, der sich mit der
+  vergangenen Zeit füllt (`lib/ui/widgets/uhr_anzeige.dart`, Baustein
+  `UhrAnzeige` des Entwurfs: `CircularProgressIndicator` um das Uhr-Bild,
+  Farbe mint → gold → rot wie die Spiel-Uhr, ab Stufe 3 die Sekunden als
+  Ziffer); Ticken (Klick) bei 25 / 50 / 75 %, Glocke (Hinweis-Ton) am Ende.
+  Sind alle Aufgaben vor Ablauf erledigt, feiert „Alle Aufgaben geschafft!“
+  (Sterne nach der übrig behaltenen Zeit: ≥ 50 % → 3, ≥ 25 % → 2, sonst 1;
+  +30 XP, +0,20 €; Ort im Spielstand → Sterne, Ring, Raketenteil und Feier
+  über den bestehenden Mechanismus, die Zinsinsel bleibt bis AP12 gesperrt).
+  Läuft die Uhr vorher voll, unterbricht sie eine laufende Arbeit (der Lohn
+  der fertigen Aufgaben bleibt), Kosmo bietet „Nochmal“ an: neue Runde im
+  Intro mit leerem Topf und Uhr auf null; „Nochmal“ in der Belohnung ebenso.
+  Werte je Altersstufe in `lib/core/spiele/welt5_schwierigkeit.dart`
+  (`UhrWerte`, `UhrRegeln`; Tabelle 1, Spalten 1–3): 90 / 80 / 70 s,
+  3 / 4 / 5 Aufgaben, Lohn 3 / 4 / 6 € – jede Aufgabe 1 €, ab Stufe 3 bringt
+  die letzte Aufgabe 2 € (Annahme der Entwicklung: Der Lohn der Tabelle ist
+  der Lohn der Runde). Logik `lib/core/spiele/fleiss_uhr_logik.dart`
+  (`UhrZustand`, Phasen intro / spielen / geschafft / nochmal; ohne Timer –
+  der Screen meldet `zeitSchritt()` je Sekunde und das Ende der Arbeit),
+  Kosmo-Sätze `KosmoTexte.uhr…` (wie bei AP1–AP10 ohne eigene Sprachdatei,
+  System-Sprachausgabe). Keine neuen Grafiken (Uhr, Gießkanne, Schwamm,
+  Paket, Kiste, Teddy, Geldsack sind vorhanden), keine neuen Abhängigkeiten.
+  Tests: `test/unit/fleiss_uhr_test.dart` (31 Tests: Tabelle-1-Werte,
+  Viertel-Marken, Sterne, Logik über Runden, Zeitablauf und Nochmal, Ort in
+  der Registry, `UhrAnzeige`), `test/ui/fleiss_uhr_ui_test.dart` (4 Abläufe:
+  7 Jahre auf beiden Tablets bis zur Belohnung mit Häkchen; 9 Jahre mit
+  Ticken, unterbrochener Arbeit, „Nochmal“ und zweiter Runde; 10 Jahre mit
+  fünf Aufgaben, Ziffern und 2-€-Aufgabe; in jeder Phase Touch-Ziele
+  ≥ 48 dp, keine Überlappungen, Kosmos Sätze passen in die Blase);
+  `test/unit/jobs_test.dart` und `test/ui/jobs_ui_test.dart` erwarten die
+  Fleiß-Uhr jetzt offen (nur der Limonadenstand trägt das Schloss).
+  Offen (AP11b): der volle Prüflauf `flutter test --exclude-tags langsam`
+  über alle Dateien (in diesem Lauf nur die betroffenen Dateien ausgeführt),
+  die Abnahme `sechs_welten_ap10_jobs_test.dart` erwartet die Fleiß-Uhr noch
+  mit Schloss (überholt, Rolle Test) und die AP11-Abnahmetests der Rolle Test.
 - **AP10 – Fleißstern betreten und Jobs spielen** (Issue „Sechs neue Welten
   mit 18 Minispielen“): Der Fleißstern ist nach dem Schnäppchen-Stern
   betretbar (bestehender Welt-Screen, Kosmo-Intro `KosmoTexte.

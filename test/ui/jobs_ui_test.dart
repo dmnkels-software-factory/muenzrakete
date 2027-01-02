@@ -25,8 +25,8 @@ import 'helpers/ui_checks.dart';
 /// Jobs auf dem Fleißstern (Issue „Sechs neue Welten mit 18 Minispielen“,
 /// AP10 – Akzeptanzkriterien 1 bis 5; der UI-Test des Screens): Der
 /// Fleißstern ist nach dem Schnäppchen-Stern betretbar, Kosmo stellt ihn per
-/// Sprachausgabe vor, drei Orte sind ohne Lesen erkennbar (Jobs offen, Fleiß-
-/// Uhr und Limonadenstand mit Schloss); Blumen gießen, Roboter putzen und
+/// Sprachausgabe vor, drei Orte sind ohne Lesen erkennbar (Jobs offen, die
+/// Fleiß-Uhr seit AP11 offen, der Limonadenstand mit Schloss); Blumen gießen, Roboter putzen und
 /// Pakete sortieren sind ohne Lesen spielbar und bringen Lohn in den Topf;
 /// Zeitlimit, Einheiten und Lohn richten sich nach der Altersstufe (Tabelle
 /// 1, Spalten 1–3: 60/50/45 s, 3/4/5 Einheiten, 1/1/2 €); die Touch-Ziele
@@ -361,7 +361,7 @@ void main() {
   for (final (name: groessenName, groesse: groesse) in zielAufloesungen) {
     final wo = 'Fleißstern auf $groessenName';
     testWidgets(
-      'Fleißstern auf $groessenName: Nach dem Schnäppchen-Stern zeigt die Übersicht den freien Planeten, Kosmo stellt ihn per Sprachausgabe vor, die drei Orts-Kacheln tragen verschiedene Bilder ohne Lesen – Jobs ohne Schloss, Fleiß-Uhr und Limonadenstand mit Schloss; Tippen auf die geschlossenen sagt „noch zu“ (AK1, AK2, AK5)',
+      'Fleißstern auf $groessenName: Nach dem Schnäppchen-Stern zeigt die Übersicht den freien Planeten, Kosmo stellt ihn per Sprachausgabe vor, die drei Orts-Kacheln tragen verschiedene Bilder ohne Lesen – Jobs ohne Schloss, Fleiß-Uhr (seit AP11) ohne Schloss, Limonadenstand mit Schloss; Tippen auf die geschlossene sagt „noch zu“ (AK1, AK2, AK5)',
       (tester) async {
         final waechter = LayoutWaechter();
         addTearDown(waechter.stoppen);
@@ -383,15 +383,24 @@ void main() {
           expect(kacheln[ort], isNotEmpty, reason: '$wo: Die Kachel „$ort“ trägt ein Bild (ohne Lesen erkennbar).');
           pruefeZiel(tester, kachel, '$wo, Kachel $ort');
           final schloss = find.descendant(of: kachel, matching: find.byKey(const Key('ort_schloss')));
+          if (ort == 'jobs' || ort == 'fleissUhr') {
+            expect(schloss, findsNothing, reason: '$wo: „$ort“ ist offen.');
+          } else {
+            expect(schloss, findsOneWidget, reason: '$wo: „$ort“ ist noch zu – Schloss sichtbar.');
+          }
           if (ort == 'jobs') {
-            expect(schloss, findsNothing, reason: '$wo: „Jobs“ ist offen.');
             expect(
               kacheln[ort],
               containsAll([JobsOrt.giesskanneBild, JobsOrt.roboterBild, JobsOrt.paketBild]),
               reason: '$wo: Die Jobs-Kachel zeigt Gießkanne, Roboter und Paket.',
             );
-          } else {
-            expect(schloss, findsOneWidget, reason: '$wo: „$ort“ ist noch zu – Schloss sichtbar.');
+          }
+          if (ort == 'fleissUhr') {
+            expect(
+              kacheln[ort],
+              contains(FleissUhrOrt.uhrBild),
+              reason: '$wo: Die Fleiß-Uhr-Kachel zeigt die Uhr.',
+            );
           }
         }
         expect(
@@ -416,9 +425,9 @@ void main() {
 
         // Geschlossene Kachel: Kosmo sagt „noch zu“, die Welt bleibt.
         final zuvor = sprache.aufrufe.length;
-        await tippen(tester, find.byKey(const Key('ort_karte_fleissUhr')));
-        pruefeKosmo(tester, sprache, zuvor, KosmoTexte.ortNochZu, '$wo, Fleiß-Uhr angetippt');
-        expect(find.byKey(const Key('ort_screen_fleissUhr')), findsNothing);
+        await tippen(tester, find.byKey(const Key('ort_karte_limonadenstand')));
+        pruefeKosmo(tester, sprache, zuvor, KosmoTexte.ortNochZu, '$wo, Limonadenstand angetippt');
+        expect(find.byKey(const Key('ort_screen_limonadenstand')), findsNothing);
         waechter.pruefen();
       },
     );

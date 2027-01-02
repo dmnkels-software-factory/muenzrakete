@@ -16,7 +16,8 @@ import 'package:muenzrakete/ui/screens/places/fleissstern/fleissstern_orte.dart'
 /// AP10): Die Werte je Altersstufe folgen Tabelle 1 (Spalten 1–3, denn die
 /// App hat drei Altersstufen – wie in AP1 bis AP9), die Logik führt durch
 /// alle drei Jobs mit Lohn, Zeitablauf und Fehlversuchen, und die drei Orte
-/// des Fleißsterns sind in der Registry angemeldet – nur „Jobs“ ist offen.
+/// des Fleißsterns sind in der Registry angemeldet – „Jobs“ und (seit AP11)
+/// die Fleiß-Uhr sind offen, der Limonadenstand noch zu.
 void main() {
   group('Jobs: Werte je Altersstufe (Tabelle 1, Zeile „Jobs (je Job)“)', () {
     /// Tabelle 1 nennt vier Stufen; die App hat drei Altersstufen. Spalte 1
@@ -330,7 +331,7 @@ void main() {
       expect(WeltKatalog.orte(WeltId.fleissStern), ['jobs', 'fleissUhr', 'limonadenstand']);
     });
 
-    test('die Registry meldet alle drei Orte an: Jobs offen, die anderen noch zu', () {
+    test('die Registry meldet alle drei Orte an: Jobs offen, die anderen nach ihrem Paket', () {
       placeRegistry.zuruecksetzen();
       final jobs = placeRegistry.finde('jobs');
       expect(jobs, isA<JobsOrt>());
@@ -340,15 +341,15 @@ void main() {
       expect(jobs.pictogram, isA<Widget>());
 
       final uhr = placeRegistry.finde('fleissUhr');
-      expect(uhr, isA<FleissUhrNochZuOrt>());
-      expect(uhr!.nochZu, isTrue, reason: 'Die Fleiß-Uhr kommt mit AP11.');
+      expect(uhr, isA<FleissUhrOrt>());
+      expect(uhr!.nochZu, isFalse, reason: 'Die Fleiß-Uhr ist seit AP11 spielbar.');
       final limo = placeRegistry.finde('limonadenstand');
       expect(limo, isA<LimonadenstandNochZuOrt>());
       expect(limo!.nochZu, isTrue, reason: 'Der Limonadenstand kommt mit AP12.');
 
       expect(fleissSternOrte.map((o) => o.id), ['jobs', 'fleissUhr', 'limonadenstand']);
       expect(placeRegistry.weltenOrte.where((o) => o.nochZu).map((o) => o.id),
-          ['fleissUhr', 'limonadenstand']);
+          ['limonadenstand']);
     });
   });
 }

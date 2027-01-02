@@ -421,6 +421,31 @@ class KosmoTexte {
   /// Kosmo [jobsFertig].
   static String jobsJobGeschafft(int lohnCent) =>
       'Stimmt, der Job ist fertig! Im Topf liegen jetzt ${lohnCent ~/ 100} Euro. Such dir den nächsten Job!';
+
+  /// Fleiß-Uhr auf dem Fleißstern (Issue „Sechs neue Welten mit 18
+  /// Minispielen“, AP11): Kosmo erklärt den Ort (Vorlage des Konzept-
+  /// Entwurfs: „Mehr Arbeit bringt mehr Lohn. Aber die Zeit läuft!“), ruft
+  /// nach „Los!“ zur ersten Aufgabe, nennt nach jeder erledigten Aufgabe den
+  /// Lohn im Topf (mit Zahl, [uhrAufgabeFertig]) und erinnert daran, dass die
+  /// Uhr weiterläuft; am Ende jubelt er ([uhrFertig]) oder bietet nach der
+  /// vollen Uhr „Nochmal“ an ([uhrZeitUm], [uhrNochmal]). Während der Arbeit
+  /// und beim Ticken der Viertel schweigt Kosmo – jeder Satz kurz genug für
+  /// die vier Zeilen der Seitenpalte auf dem Fire HD 10, ohne Vorwurf.
+  static const String uhrAnleitung =
+      'Mehr Arbeit bringt mehr Lohn! Tippe eine Aufgabe an – aber die Uhr läuft weiter!';
+  static const String uhrLos =
+      'Die Uhr läuft! Tippe eine Aufgabe an!';
+  static const String uhrFertig =
+      'Juhu! Alle Aufgaben geschafft! Mehr Arbeit, mehr Lohn – und noch Zeit übrig!';
+  static const String uhrZeitUm =
+      'Die Zeit ist um! Mehr Arbeit kostet auch Zeit. Versuch es nochmal!';
+  static const String uhrNochmal =
+      'Alles auf Anfang! Tippe Los, wenn du bereit bist!';
+
+  /// Eine Aufgabe ist erledigt: Im Topf liegen jetzt [lohnCent] Lohn (ganze
+  /// Euro, wie in Tabelle 1) – und die Uhr läuft weiter.
+  static String uhrAufgabeFertig(int lohnCent) =>
+      'Stark! Im Topf liegen jetzt ${lohnCent ~/ 100} Euro. Die Uhr läuft weiter!';
   /// Ein Ort, dessen Minispiel erst mit einem späteren Paket kommt (AP1:
   /// die beiden anderen Orte des Wunschmonds): Die Kachel ist geschlossen
   /// und Kosmo sagt beim Antippen kindgerecht, dass hier noch zu ist.
