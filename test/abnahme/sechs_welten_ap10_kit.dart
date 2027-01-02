@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderAnimatedOpacityMixin;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:muenzrakete/core/welten/welt_id.dart';
@@ -37,6 +38,10 @@ import 'welten_ap5_kit.dart';
 /// - [SechsWeltenAp10Schritte.jobWaehlen]: einen Job antippen – die Uhr
 ///   erscheint mit dem Zeitlimit, Kosmo erklärt den Job;
 ///   [SechsWeltenAp10Schritte.einheitTippen]: Blume gießen / Fleck putzen;
+///   [SechsWeltenAp10Schritte.sichtbarkeitEinheit]: wie sichtbar das Bild
+///   einer Einheit auf dem Bildschirm ankommt (der weggeputzte Fleck
+///   verschwindet, die gegossene Blume blüht auf) – der Fortschritt in der
+///   Szene ohne Lesen ([SechsWeltenAp10Schritte.pruefeEinheitenSichtbar]);
 ///   [SechsWeltenAp10Schritte.falscheKisteTippen]: der Fehlversuch mit dem
 ///   Wackler; [SechsWeltenAp10Schritte.richtigeKisteTippen].
 /// - [SechsWeltenAp10Schritte.uhrAblaufenLassen]: die Uhr läuft ab – Kosmo
@@ -366,6 +371,65 @@ extension SechsWeltenAp10Schritte on Ap5Lauf {
     return n;
   }
 
+  /// Wie sichtbar das Bild der Einheit [i] (Blume bzw. Fleck) gerade auf den
+  /// Bildschirm kommt: 1 heißt voll zu sehen, 0 heißt unsichtbar – die
+  /// Deckkraft aller Schaltstufen zwischen dem Bild und dem Bildschirm
+  /// multipliziert (der gerenderte Stand nach der Animation, nicht der
+  /// Spielzustand): So sieht das Kind die Szene.
+  double sichtbarkeitEinheit(int i) {
+    final bild = find.descendant(
+      of: find.byKey(Key('jobs_einheit_$i')),
+      matching: find.byType(Image),
+    );
+    expect(bild, findsOneWidget, reason: 'Die Einheit $i zeigt genau ein Bild.');
+    var deckkraft = 1.0;
+    tester.element(bild).visitAncestorElements((vorfahre) {
+      final render = vorfahre.renderObject;
+      if (render is RenderAnimatedOpacityMixin) deckkraft *= render.opacity.value;
+      return true;
+    });
+    return deckkraft;
+  }
+
+  /// Prüft, was das Kind in der Szene sieht – der Fortschritt ohne Lesen
+  /// (Entwurf, Welt 5: Blumen gießen „tippen → Blume blüht“, Roboter putzen
+  /// „Flecken wegwischen, putzend glänzt der Roboter“): [erledigt] Einheiten
+  /// sind schon erledigt.
+  /// - Roboter putzen: Die weggeputzten Flecken sind aus der Szene
+  ///   verschwunden, die offenen stehen voll sichtbar da – das Kind sieht auf
+  ///   einen Blick, was noch zu putzen ist.
+  /// - Blumen gießen: Die gegossenen Blumen blühen hell (voll sichtbar), die
+  ///   Knospen daneben bleiben gedämpft.
+  void pruefeEinheitenSichtbar(String job, {required int erledigt, required String wo}) {
+    expect(szeneDa(job), isTrue, reason: '$wo: Die Szene „$job“ steht da.');
+    final n = einheitenInSzene();
+    expect(n, greaterThan(erledigt), reason: '$wo: In der Szene stehen noch offene Einheiten.');
+    for (var i = 0; i < n; i++) {
+      final sichtbar = sichtbarkeitEinheit(i);
+      final fertig = i < erledigt;
+      if (job == 'roboter') {
+        expect(
+          sichtbar,
+          fertig ? closeTo(0, 0.01) : closeTo(1, 0.01),
+          reason: fertig
+              ? '$wo: Der weggeputzte Fleck $i ist aus der Szene verschwunden – ohne Lesen '
+                  'zu sehen, dass er weg ist (Deckkraft $sichtbar).'
+              : '$wo: Der offene Fleck $i steht voll sichtbar da – das Kind sieht, was '
+                  'noch zu putzen ist (Deckkraft $sichtbar).',
+        );
+      } else {
+        expect(
+          sichtbar,
+          fertig ? closeTo(1, 0.01) : inInclusiveRange(0.2, 0.9),
+          reason: fertig
+              ? '$wo: Die gegossene Blume $i blüht hell – voll sichtbar (Deckkraft $sichtbar).'
+              : '$wo: Die Knospe $i bleibt gedämpft – erst das Gießen lässt sie aufblühen '
+                  '(Deckkraft $sichtbar).',
+        );
+      }
+    }
+  }
+
   /// Der Kisten-Index des Farbpunkts am Paket (`jobs_paket_farbe`) bzw. an
   /// der Kiste [i] (`jobs_kiste_farbe_$i`): die Farbe des Punkts ist eine
   /// Bereichsfarbe – das Kind vergleicht die Farben.
@@ -583,6 +647,9 @@ extension SechsWeltenAp10Schritte on Ap5Lauf {
               'lässt sich antippen – erledigte und spätere nicht.',
         );
       }
+      // Was das Kind von den erledigten Einheiten sieht: Flecken weg,
+      // Blumen aufgeblüht.
+      pruefeEinheitenSichtbar(job, erledigt: erledigt, wo: wo);
       return;
     }
     final kistenZahl = kisten();
@@ -1052,6 +1119,13 @@ extension SechsWeltenAp10Schritte on Ap5Lauf {
       Symbol.haken,
       reason: '$wo: Die Einheit $i trägt im Topf den Haken.',
     );
+    // Die Szene zeigt den Fortschritt ohne Lesen: Der Fleck ist aus der Szene
+    // verschwunden (die offenen voll sichtbar), die Blume blüht hell.
+    pruefeEinheitenSichtbar(
+      szeneDa('roboter') ? 'roboter' : 'blumen',
+      erledigt: i + 1,
+      wo: wo,
+    );
     expect(
       gesprochen.length,
       zuvor,
@@ -1338,6 +1412,9 @@ extension SechsWeltenAp10Schritte on Ap5Lauf {
       for (var i = 0; i < stufe.einheiten; i++) {
         expect(einheitTippbar(i), isFalse, reason: '$wo: Die Einheit $i lässt sich nicht mehr antippen.');
       }
+      // Die stehengebliebene Szene zeigt weiter ohne Lesen, wie weit das Kind
+      // kam: weggeputzte Flecken weg, die offenen voll sichtbar.
+      pruefeEinheitenSichtbar(job, erledigt: einheitenErledigt(), wo: wo);
     }
     pruefeBlaseVollstaendig(wo);
     final satz = zuletztGesprochen();

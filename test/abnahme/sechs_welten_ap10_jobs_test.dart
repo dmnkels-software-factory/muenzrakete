@@ -29,7 +29,9 @@ import 'welten_ap5_kit.dart';
 /// „Gerätespeicher“. Gelesen wird nur, was auf dem Bildschirm steht: die drei
 /// Orts-Kacheln mit ihren Bildern, Schloss und Abdunkelung an den noch
 /// geschlossenen; die Job-Kacheln mit Bildern, der Lohntopf als Münz-Reihe,
-/// die Uhr im Kopf als Zahl, die Blumen und Flecken als Bilder, der Farbpunkt
+/// die Uhr im Kopf als Zahl, die Blumen und Flecken als Bilder und ihre
+/// Sichtbarkeit in der Szene (Knospe gedämpft, Blüte hell; weggeputzter Fleck
+/// verschwunden, offener Fleck voll da), der Farbpunkt
 /// am Paket und an den Kisten als Farbe (das Kind vergleicht Farben), das
 /// Wackeln der falschen Kiste, Kosmos Sätze über die Sprachausgabe. Die Werte
 /// kommen aus Tabelle 1 der Spezifikation ([jobsWerteJeStufe]).
@@ -317,7 +319,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK1/AK2/AK3/AK5: Kind (7 Jahre) mit geschafftem Schnäppchen-Stern öffnet die App auf dem Fire HD 10: Der Fleißstern trägt kein Schloss (die Zinsinsel dahinter bleibt gesperrt); das Kind tippt ihn an – Kosmo stellt ihn per Sprachausgabe vor (ein Satz, gesprochen wie in der Blase, beginnt mit „Willkommen“, nennt den Fleißstern, kindgerecht), unter der Planeten-Reihe steht „Fleißstern“; drei Orts-Kacheln (Jobs, Fleiß-Uhr, Limonadenstand) mit paarweise verschiedenen Bildern, jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; „Jobs“ ist offen (kein Schloss, nicht abgedunkelt), die beiden anderen gesperrt (Schloss, abgedunkelt) – ein Tipp darauf sagt kindgerecht „noch zu“ und öffnet kein Spiel; ein Tipp auf die Sprechblase liest die Vorstellung erneut vor; „Jobs“ öffnet sich auf einen Tipp, der Zurück-Pfeil führt zurück; im Intro sagt Kosmo die Regel („… jede Arbeit bringt Lohn!“), drei Job-Kacheln mit drei verschiedenen Bildern (noch nicht wählbar), drei leere Sterne, der Topf leer, „Los!“; nach „Los!“ ruft Kosmo zur Wahl; Blumen gießen: die Uhr im Kopf zeigt 60 und tickt, drei Knospen, jede angetippte Blume blüht und bringt 1 € in den Topf (zählbare 1-€-Stücke ohne Ziffer), Kosmo schweigt bei der Arbeit und meldet danach den Lohn (3 Euro), der Stern wird voll; Roboter putzen: drei Flecken, jeder Tipp 1 € → 6 Euro; Pakete sortieren: das Paket mit Farbpunkt, zwei Kisten mit verschiedenen Farbpunkten – die falsche Kiste wackelt, Kosmo erklärt ohne Vorwurf, das Paket bleibt, der Lohn auch; die richtige Kiste nimmt das Paket, drei Pakete → 9 Euro, Kosmo jubelt; Belohnung „Alle Jobs geschafft!“ mit 2 Sternen (ein Fehlversuch) und der Gießkanne; „Nochmal“ legt ein neues Spiel auf (leerer Topf, alle Sterne leer, Kosmo ruft zur Wahl), die zweite Runde ohne Fehler → 3 Sterne; „Weiter“ führt zum Fleißstern: Die Jobs-Kachel trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, der Fortschritt steht in der Datei und überlebt einen Neustart (Fleiß-Uhr und Limonadenstand noch zu, die Zinsinsel gesperrt), Kosmo stellt den Fleißstern nach dem Neustart wieder vor; keine Tastatur, jeder Knopf trägt ein Bild, der Lohn sind Münzen, nirgends ein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; komplett offline',
+    'AK1/AK2/AK3/AK5: Kind (7 Jahre) mit geschafftem Schnäppchen-Stern öffnet die App auf dem Fire HD 10: Der Fleißstern trägt kein Schloss (die Zinsinsel dahinter bleibt gesperrt); das Kind tippt ihn an – Kosmo stellt ihn per Sprachausgabe vor (ein Satz, gesprochen wie in der Blase, beginnt mit „Willkommen“, nennt den Fleißstern, kindgerecht), unter der Planeten-Reihe steht „Fleißstern“; drei Orts-Kacheln (Jobs, Fleiß-Uhr, Limonadenstand) mit paarweise verschiedenen Bildern, jede vollständig sichtbar, treffbar, ≥ 48 dp, nichts überlappt; „Jobs“ ist offen (kein Schloss, nicht abgedunkelt), die beiden anderen gesperrt (Schloss, abgedunkelt) – ein Tipp darauf sagt kindgerecht „noch zu“ und öffnet kein Spiel; ein Tipp auf die Sprechblase liest die Vorstellung erneut vor; „Jobs“ öffnet sich auf einen Tipp, der Zurück-Pfeil führt zurück; im Intro sagt Kosmo die Regel („… jede Arbeit bringt Lohn!“), drei Job-Kacheln mit drei verschiedenen Bildern (noch nicht wählbar), drei leere Sterne, der Topf leer, „Los!“; nach „Los!“ ruft Kosmo zur Wahl; Blumen gießen: die Uhr im Kopf zeigt 60 und tickt, drei gedämpfte Knospen, jede angetippte Blume blüht hell auf (die Knospen daneben bleiben gedämpft) und bringt 1 € in den Topf (zählbare 1-€-Stücke ohne Ziffer), Kosmo schweigt bei der Arbeit und meldet danach den Lohn (3 Euro), der Stern wird voll; Roboter putzen: drei voll sichtbare Flecken, jeder Tipp putzt einen Fleck weg (aus der Szene verschwunden, die offenen stehen voll sichtbar da) und bringt 1 € → 6 Euro; Pakete sortieren: das Paket mit Farbpunkt, zwei Kisten mit verschiedenen Farbpunkten – die falsche Kiste wackelt, Kosmo erklärt ohne Vorwurf, das Paket bleibt, der Lohn auch; die richtige Kiste nimmt das Paket, drei Pakete → 9 Euro, Kosmo jubelt; Belohnung „Alle Jobs geschafft!“ mit 2 Sternen (ein Fehlversuch) und der Gießkanne; „Nochmal“ legt ein neues Spiel auf (leerer Topf, alle Sterne leer, Kosmo ruft zur Wahl), die zweite Runde ohne Fehler → 3 Sterne; „Weiter“ führt zum Fleißstern: Die Jobs-Kachel trägt Häkchen und 3 Sterne, das HUD zählt 5 Sterne, der Fortschritt steht in der Datei und überlebt einen Neustart (Fleiß-Uhr und Limonadenstand noch zu, die Zinsinsel gesperrt), Kosmo stellt den Fleißstern nach dem Neustart wieder vor; keine Tastatur, jeder Knopf trägt ein Bild, der Lohn sind Münzen, nirgends ein Rechenausdruck; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; komplett offline',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = jobsWerteJeStufe[0];
@@ -826,7 +828,7 @@ void main() {
   // -------------------------------------------------------------------------
 
   testWidgets(
-    'AK3/AK4/AK5: Kind (9 Jahre) auf dem Fire HD 10 in „Jobs“: nach „Los!“ Blumen gießen (vier Knospen, Uhr 50) → 4 €; Roboter putzen: ein Fleck → 5 €, dann trödelt das Kind – die Uhr läuft ab: Kosmo sagt „Die Zeit ist um! …“ ohne Vorwurf (gesprochen wie in der Blase), der „Nochmal“-Knopf steht mit Symbol, die Uhr ist weg, die Szene bleibt stehen, kein Fleck lässt sich antippen, der Lohn bleibt 5 €, keine Belohnung; „Nochmal“ → die Job-Wahl (Blumen mit Haken, nicht mehr wählbar; Roboter und Pakete wählbar), der Lohn bleibt, keine Uhr, Kosmo ruft zur Wahl; der Roboter-Job neu (Uhr 50, vier Flecke → 9 €, Kosmo nennt den Lohn), Pakete sortieren (vier Pakete → 13 €) → Belohnung „Alle Jobs geschafft!“ mit 2 Sternen (ein Fehler: die Uhr); die 13 1-€-Stücke liegen bei jedem Schritt vollständig im Topf und bleiben zählbar, der Fortschritts-Balken bleibt am rechten Rand; „Weiter“ → die Jobs-Kachel trägt Häkchen und 2 Sterne, das HUD zählt sie, die Datei hält den Ort; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; keine Tastatur, jeder Knopf trägt ein Bild, kein Rechenausdruck; komplett offline',
+    'AK3/AK4/AK5: Kind (9 Jahre) auf dem Fire HD 10 in „Jobs“: nach „Los!“ Blumen gießen (vier Knospen, Uhr 50) → 4 €; Roboter putzen: ein Fleck → 5 €, dann trödelt das Kind – die Uhr läuft ab: Kosmo sagt „Die Zeit ist um! …“ ohne Vorwurf (gesprochen wie in der Blase), der „Nochmal“-Knopf steht mit Symbol, die Uhr ist weg, die Szene bleibt stehen (der geputzte Fleck weiter weg, die drei offenen Flecken voll sichtbar – ohne Lesen zu sehen, wie weit das Kind kam), kein Fleck lässt sich antippen, der Lohn bleibt 5 €, keine Belohnung; „Nochmal“ → die Job-Wahl (Blumen mit Haken, nicht mehr wählbar; Roboter und Pakete wählbar), der Lohn bleibt, keine Uhr, Kosmo ruft zur Wahl; der Roboter-Job neu (Uhr 50, vier Flecke → 9 €, Kosmo nennt den Lohn), Pakete sortieren (vier Pakete → 13 €) → Belohnung „Alle Jobs geschafft!“ mit 2 Sternen (ein Fehler: die Uhr); die 13 1-€-Stücke liegen bei jedem Schritt vollständig im Topf und bleiben zählbar, der Fortschritts-Balken bleibt am rechten Rand; „Weiter“ → die Jobs-Kachel trägt Häkchen und 2 Sterne, das HUD zählt sie, die Datei hält den Ort; in jeder Phase sind alle Touch-Ziele ≥ 48 dp, treffbar und nichts überlappt; keine Tastatur, jeder Knopf trägt ein Bild, kein Rechenausdruck; komplett offline',
     (tester) async {
       final waechter = LayoutWaechter();
       final stufe = jobsWerteJeStufe[1];
@@ -882,6 +884,20 @@ void main() {
             'wie weit es kam (ein Haken von ${stufe.einheiten}).',
       );
       expect(
+        lauf.sichtbarkeitEinheit(0),
+        closeTo(0, 0.01),
+        reason: '$wo: Der geputzte Fleck bleibt in der stehengebliebenen Szene '
+            'unsichtbar – ohne Lesen zu sehen, was schon geschafft ist.',
+      );
+      for (var i = 1; i < stufe.einheiten; i++) {
+        expect(
+          lauf.sichtbarkeitEinheit(i),
+          closeTo(1, 0.01),
+          reason: '$wo: Der offene Fleck $i steht voll sichtbar da – das Kind sieht, '
+              'was noch zu putzen ist.',
+        );
+      }
+      expect(
         lauf.lohnCent(),
         500,
         reason: '$wo: Der Lohn für den geputzten Fleck bleibt im Topf.',
@@ -914,7 +930,7 @@ void main() {
         500,
         reason: '$woRoboter: Der Lohn vom ersten Versuch bleibt im Topf.',
       );
-      lauf.pruefeJobsLayout('$woRoboter');
+      lauf.pruefeJobsLayout(woRoboter);
       for (var i = 0; i < stufe.einheiten; i++) {
         await lauf.einheitTippen(
           stufe,
