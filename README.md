@@ -1604,7 +1604,12 @@ android/                        Android-App: minSdk 28, eigenes Icon (Adaptive
                                 nach antippen: Haken, rotes X, leerer Becher);
                                 Ergebnis-Karte mit Gewinn, Gleichstand oder
                                 Verlust als Bild plus Münz-Reihe, „Nochmal“
-                                nach einem Verlust mit derselben Schlange);
+                                nach einem Verlust mit derselben Schlange;
+                                Ziffern ab Stufe 3 in 40 sp `AppText.zahl` –
+                                Becherpreis und Gewinn-Betrag mit der Ziffer
+                                unter den Münzen, beim Kunden die Ziffer unter
+                                seinen Münzen, allein auf die Kartenbreite
+                                verkleinert);
                                 `jobs_screen.dart`
                                 baut den Screen `ort_screen_jobs`: Intro mit
                                 „Los!“ → Wahl aus drei Kacheln → Blumen gießen
@@ -2377,7 +2382,10 @@ test/ui/limonadenstand_ui_test.dart  Limonadenstand auf dem Fleißstern (Issue
                                 (vier Krüge) → „Nochmal“ mit derselben
                                 Schlange → ein Krug: vier Käufe, fünfter Kunde
                                 mit leerem Becher, Gewinn; mit 10 Jahren sechs
-                                Kunden, Ziffern, 0,50 € als halbe Münze,
+                                Kunden, Ziffern in 40 sp (`AppText.zahl`:
+                                Restgeld, Kasse, Krugpreis, Becherpreis und
+                                Ergebnis in voller Größe, beim Kunden unter
+                                seinen 28-dp-Münzen), 0,50 € als halbe Münze,
                                 50-ct-Schritte bis 3 €, Gleichstand; sind Jobs
                                 und Fleiß-Uhr geschafft, schafft der Gewinn den
                                 Fleißstern (Welt-Feier liegt an, Zinsinsel
@@ -2856,6 +2864,27 @@ von `apk/icon` (`pruefungen/lib.sh` der Factory), nicht in der APK; der Bau,
 
 Änderungen (neueste oben):
 
+- **AP12 – Limonadenstand: Ziffern ab Stufe 3 in 40 sp** (Issue „Sechs neue
+  Welten mit 18 Minispielen“; Review zu PR #51, Foto ap12-0-7): Die Ziffern
+  der Münz-Reihen im Limonadenstand standen in 20 sp (`AppText.karte`),
+  der Entwurf verlangt 40–56 sp. Jetzt nutzen Restgeld, Kasse, Krugpreis,
+  Becherpreis, Ausgaben, Einnahmen und das Abzeichen der Belohnung
+  `AppText.zahl` (40 sp); der Becherpreis trägt die Ziffer unter Becher und
+  Münzen (zwischen Plus/Minus), der Gewinn-Betrag der Ergebnis-Karte unter
+  seinen Münzen, das Geld jedes Kunden die Ziffer unter seinen 28-dp-Münzen –
+  dort allein auf die 108-dp-Karte verkleinert, weil sechs Kunden nebeneinander
+  keine 40-sp-Ziffer neben den Münzen fassen; die Münzen bleiben zählbar.
+  Dafür sind die Geld-Karte 84 dp, die Kunden-Reihe 176 dp (Kunden-Bild 64
+  dp), der kleine Vorrat über der Preiswahl elf Becher je Zeile und die
+  Ergebnis-Reihen mit 28-/36-dp-Münzen; Keys unverändert
+  (`limo_becher_preis`, `limo_kunde_geld_$i`, `limo_ergebnis_betrag` liegen
+  jetzt auf der Gruppe aus Münzen und Ziffer). Keine Änderung am Baustein
+  `MuenzReihe`, keine neuen Abhängigkeiten. Tests:
+  `test/ui/limonadenstand_ui_test.dart` prüft mit 10 Jahren jede Ziffer auf
+  `AppText.zahl`, Restgeld, Kasse, Krugpreis, Becherpreis und Ergebnis auf
+  unverkleinerte 52-dp-Zeilen und die Kunden-Ziffer unter ihren Münzen in
+  der Karte (6 Abläufe grün); die AP12-Abnahmetests der Rolle Test laufen
+  unverändert grün (6/6).
 - **AP12 – Limonadenstand** (Issue „Sechs neue Welten mit 18 Minispielen“):
   Der dritte Ort des Fleißsterns ist spielbar – `LimonadenstandOrt`
   (`lib/ui/screens/places/fleissstern/fleissstern_orte.dart`, ohne Schloss,

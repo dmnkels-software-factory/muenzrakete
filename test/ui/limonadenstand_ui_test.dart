@@ -48,8 +48,10 @@ import 'helpers/ui_checks.dart';
 /// bis 3 €: zum Preis 2 € gehen Kunden mit 1 € ohne (rotes X), Kasse und
 /// Ergebnis folgen den Käufen; mit vier Krügen Verlust („Nochmal“, dieselbe
 /// Schlange), mit einem Krug Gewinn (der fünfte Kunde: leerer Becher).
-/// Mit 10 Jahren sechs Kunden, Ziffern, 50 ct als halbe Münze, ein Krug und
-/// Preis 0,50 € → Gleichstand. Sind Jobs und
+/// Mit 10 Jahren sechs Kunden, Ziffern in 40 sp ([AppText.zahl]: Restgeld,
+/// Kasse, Krugpreis, Becherpreis und Ergebnis in voller Größe, beim Kunden
+/// unter seinen Münzen; Review zu PR #51), 50 ct als halbe Münze, ein Krug
+/// und Preis 0,50 € → Gleichstand. Sind Jobs und
 /// Fleiß-Uhr schon geschafft, schafft der Gewinn den Fleißstern: Feier liegt
 /// an, die Zinsinsel ist frei.
 void main() {
@@ -1078,6 +1080,15 @@ void main() {
       expect(find.byKey(const Key('limo_kunde_5')), findsOneWidget);
       expect(find.byKey(const Key('limo_kunde_6')), findsNothing);
       p.pruefeLayout('10 Jahre, Intro');
+      // Review zu PR #51: Die Ziffern ab Stufe 3 in 40 sp – Restgeld, Kasse
+      // und Krugpreis in voller Größe; bei den Kunden unter den Münzen.
+      p.pruefeZiffern40sp(
+        '10 Jahre, Intro',
+        unskaliert: {'limo_restgeld', 'limo_einnahmen', 'limo_krug_preis'},
+      );
+      for (var i = 0; i < 6; i++) {
+        p.pruefeKundenZiffer(i, '10 Jahre, Intro');
+      }
 
       // Preis: 0,50 € als halbe Münze; Plus in 50-ct-Schritten bis 3 €.
       var zuvor = sprache.aufrufe.length;
@@ -1141,6 +1152,29 @@ void main() {
       );
       expect(p.zifferIn(p.reihe('limo_becher_preis')), '1,50 €');
       p.pruefeLayout('10 Jahre, Preis 1,50 €');
+      // Die Ziffer des Becherpreises steht unter Becher und Münzen, zwischen
+      // den Knöpfen – in voller Größe (Review zu PR #51).
+      p.pruefeZiffern40sp(
+        '10 Jahre, Preis 1,50 €',
+        unskaliert: {
+          'limo_becher_preis',
+          'limo_restgeld',
+          'limo_einnahmen',
+          'limo_krug_preis',
+        },
+      );
+      final becher = tester.getRect(p.reihe('limo_becher_preis_bild'));
+      final preisZiffer = tester.getRect(
+        find.descendant(
+          of: p.reihe('limo_becher_preis'),
+          matching: find.byKey(const Key('muenz_reihe_ziffer')),
+        ),
+      );
+      expect(
+        preisZiffer.top,
+        greaterThanOrEqualTo(becher.bottom - 0.5),
+        reason: '10 Jahre, Preis 1,50 €: Die Ziffer steht unter dem Becher.',
+      );
 
       // Weiter bis 3 € (Plus sperrt), dann zurück bis 0,50 €.
       var preis = 150;
@@ -1232,6 +1266,23 @@ void main() {
         p.zifferIn(p.reihe('limo_ergebnis_einnahmen')),
         '2 €',
         reason: '10 Jahre, Gleichstand: Die Einnahmen mit Ziffer.',
+      );
+      // Ergebnis-Karte: Gewinn-Betrag (Ziffer unter den Münzen), Ausgaben und
+      // Einnahmen mit Ziffer daneben – alles 40 sp in voller Größe.
+      p.pruefeZiffern40sp(
+        '10 Jahre, Gleichstand',
+        unskaliert: {
+          'limo_ergebnis_betrag',
+          'limo_ergebnis_ausgaben',
+          'limo_ergebnis_einnahmen',
+          'limo_restgeld',
+          'limo_einnahmen',
+        },
+      );
+      expect(
+        p.zifferIn(p.reihe('limo_ergebnis_betrag')),
+        '0 €',
+        reason: '10 Jahre, Gleichstand: Der Betrag ist 0 € – mit Ziffer.',
       );
       expect(
         p
@@ -1471,6 +1522,88 @@ class _Limo {
       final stueck = tester.widget<GeldStueckWidget>(muenze);
       if (stueck.cent == 50) return stueck.halb;
     }
+  }
+
+  /// Ab Stufe 3 stehen alle Ziffern des Screens in 40 sp ([AppText.zahl];
+  /// Entwurf: „Zahlen ab Stufe 3 40–56 sp“, Review zu PR #51) – und in den
+  /// Reihen [unskaliert] in voller Größe: die Zeile ist 52 dp hoch, nichts
+  /// verkleinert sie (globales Maß durch die FittedBoxen gerechnet).
+  void pruefeZiffern40sp(String wo, {required Set<String> unskaliert}) {
+    final ziffern = find.descendant(
+      of: find.byKey(const Key('ort_screen_limonadenstand')),
+      matching: find.byKey(const Key('muenz_reihe_ziffer')),
+    );
+    expect(ziffern, findsWidgets, reason: '$wo: Ab Stufe 3 stehen Ziffern.');
+    for (final e in ziffern.evaluate()) {
+      expect(
+        (e.widget as Text).style,
+        AppText.zahl,
+        reason:
+            '$wo: Jede Ziffer steht in 40 sp (AppText.zahl) – '
+            '„${(e.widget as Text).data}”.',
+      );
+    }
+    for (final name in unskaliert) {
+      final ziffer = find.descendant(
+        of: reihe(name),
+        matching: find.byKey(const Key('muenz_reihe_ziffer')),
+      );
+      expect(
+        ziffer,
+        findsOneWidget,
+        reason: '$wo: In „$name“ steht eine Ziffer.',
+      );
+      final rect = tester.getRect(ziffer);
+      expect(
+        rect.height,
+        greaterThanOrEqualTo(51.5),
+        reason:
+            '$wo: Die Ziffer in „$name“ steht in voller Größe (52-dp-Zeile, '
+            'nicht verkleinert): $rect.',
+      );
+    }
+  }
+
+  /// Das Geld der Kunden [i]: die Münzen stehen in voller Größe (28 dp), die
+  /// Ziffer (40 sp) darunter – allein auf die Kartenbreite verkleinert, falls
+  /// sie breiter ist als die Karte, und nie kleiner als die Münzen braucht.
+  void pruefeKundenZiffer(int i, String wo) {
+    final bereich = reihe('limo_kunde_geld_$i');
+    final muenzen = find.descendant(
+      of: bereich,
+      matching: find.byKey(const Key('muenz_0')),
+    );
+    final ziffer = find.descendant(
+      of: bereich,
+      matching: find.byKey(const Key('muenz_reihe_ziffer')),
+    );
+    expect(ziffer, findsOneWidget, reason: '$wo: Kunde $i hat eine Ziffer.');
+    expect(
+      tester.getSize(muenzen).height,
+      28,
+      reason: '$wo: Die Münzen des Kunden $i bleiben 28 dp – zählbar.',
+    );
+    final muenzenRect = tester.getRect(muenzen);
+    final zifferRect = tester.getRect(ziffer);
+    expect(
+      zifferRect.top,
+      greaterThanOrEqualTo(muenzenRect.bottom - 0.5),
+      reason: '$wo: Die Ziffer des Kunden $i steht unter den Münzen.',
+    );
+    final karte = tester.getRect(reihe('limo_kunde_$i'));
+    expect(
+      zifferRect.left >= karte.left - 0.5 &&
+          zifferRect.right <= karte.right + 0.5,
+      isTrue,
+      reason:
+          '$wo: Die Ziffer des Kunden $i liegt in der Karte ($zifferRect in $karte).',
+    );
+    expect(
+      zifferRect.height,
+      lessThanOrEqualTo(52.5),
+      reason:
+          '$wo: Die Ziffer des Kunden $i ist höchstens 40 sp ($zifferRect).',
+    );
   }
 
   int restgeld() => centIn(reihe('limo_restgeld'));
